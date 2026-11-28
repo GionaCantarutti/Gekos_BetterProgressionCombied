@@ -58,7 +58,7 @@ namespace gekos_api
                 new BaseProgressFix().Enable();
                 new ProgressValueFix().Enable();
                 new OnTriggerFix().Enable();
-                new Method4Fix().Enable();
+                new RealEarnedExpForLobbyFix().Enable();
                 new LevelProgressFix().Enable();
             }
 

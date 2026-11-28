@@ -1,9 +1,10 @@
+using SPTarkov.Server.Core.Utils.Json;
+using SPTarkov.Server.Core.Models.Spt.Tables;
 using GekosBetterProgression.AlgoRebalance;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 using SPTarkov.Server.Core.Models.Eft.Hideout;
 using SPTarkov.Server.Core.Models.Enums;
-using SPTarkov.Server.Core.Models.Spt.Server;
 using static GekosBetterProgression.AdvancedConfig;
 //using gekosbetterprogression.AlgoRebalancing.Types;
 
@@ -345,7 +346,7 @@ public static class Utils
         {
             Type = RewardType.AssortmentUnlock,
             Index = rewards.Count,
-            TraderId = traderId,
+            TraderId = new StringOrInt(traderId, null),
             Target = targetId,
             Items = new()
             {
@@ -388,11 +389,24 @@ public static class Utils
         string shortname,
         string description)
     {
-        Dictionary<string, string> locale = context.localeService.GetLocaleDb();
+        var locales = context.tables.Locales.Global;
 
-        locale[$"{id} Name"] = name;
-        locale[$"{id} ShortName"] = shortname;
-        locale[$"{id} Description"] = description;
+        // Same language GetLocaleDb() would pick, falling back to english
+        if (!locales.TryGetValue(context.localeService.GetDesiredGameLocale(), out var lazyLocale))
+        {
+            lazyLocale = locales["en"];
+        }
+
+        lazyLocale.AddTransformer(locale =>
+        {
+            if (locale is null) return locale;
+
+            locale[$"{id} Name"] = name;
+            locale[$"{id} ShortName"] = shortname;
+            locale[$"{id} Description"] = description;
+
+            return locale;
+        });
     }
 
     // ---------------------------------------------

@@ -28,7 +28,7 @@ namespace gekos_api.Patches
         [PatchPostfix]
         static void Postfix(ref TradingItemView __instance)
         {
-            TextMeshProUGUI currency = (TextMeshProUGUI)typeof(TradingItemView).GetField("_currency", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(__instance);
+            TextMeshProUGUI currency = __instance._currency;
             if (currency == null) return;
 
             bool missingAsset = gpAsset == null;

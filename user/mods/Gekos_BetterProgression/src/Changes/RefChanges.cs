@@ -1,3 +1,4 @@
+using SPTarkov.Server.Core.Services.InRaid;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Enums;
@@ -72,12 +73,20 @@ public class GainRefRepOnKillPatch() : AbstractPatch
 
     protected override MethodBase GetTargetMethod()
     {
-        return typeof(LocationLifecycleService).GetMethod(nameof(LocationLifecycleService.EndLocalRaid));
+        return typeof(LocationLifecycleService).GetMethod(nameof(LocationLifecycleService.EndLocalRaidAsync));
     }
 
     [PatchPostfix]
-    static void Postfix(MongoId sessionId, EndLocalRaidRequestData request)
+    static void Postfix(ref Task __result, MongoId sessionId, EndLocalRaidRequestData request)
     {
+        // The patched method is async, so the postfix runs before it has necessarily finished
+        __result = ApplyAfter(__result, sessionId, request);
+    }
+
+    private static async Task ApplyAfter(Task original, MongoId sessionId, EndLocalRaidRequestData request)
+    {
+        await original;
+
         string[] validKilledSides = new string[] { Sides.PmcUsec, Sides.PmcBear };
         IEnumerable<Victim> pmcKills = request.Results.Profile.Stats.Eft.Victims.Where((victim) => validKilledSides.Contains(victim.Role));
 

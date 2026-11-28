@@ -45,7 +45,7 @@ namespace gekos_api.Helpers
                 oldData = new Dictionary<string, T>();
             }
 
-            oldData[Utils.GetPlayerProfile().AccountId] = data;
+            oldData[ModUtils.GetPlayerProfile().AccountId] = data;
 
             SaveAllData(fileName, oldData);
         }
@@ -61,7 +61,7 @@ namespace gekos_api.Helpers
         {
             try
             {
-                data = LoadAllData<Dictionary<string, T>>(fileName)[Utils.GetPlayerProfile().AccountId];
+                data = LoadAllData<Dictionary<string, T>>(fileName)[ModUtils.GetPlayerProfile().AccountId];
                 return true;
             } catch (Exception ex) when (ex is KeyNotFoundException || ex is FileNotFoundException)
             {

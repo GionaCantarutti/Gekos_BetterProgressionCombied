@@ -1,5 +1,9 @@
+using SPTarkov.Server.Core.Models.Spt.Tables;
+using SPTarkov.Server.Core.Models.Spt.Config;
+using SPTarkov.Server.Core.Services.Locales;
+using SPTarkov.Server.Core.Helpers.Items;
+using SPTarkov.Server.Core.Helpers.Profile;
 using SPTarkov.Server.Core.Helpers;
-using SPTarkov.Server.Core.Models.Spt.Server;
 using SPTarkov.Server.Core.Servers;
 using SPTarkov.Server.Core.Services;
 using SPTarkov.Server.Core.Utils;
@@ -7,17 +11,27 @@ using SPTarkov.DI.Annotations;
 
 namespace GekosBetterProgression;
 
-[Injectable]
+/// <summary>
+/// The database tables the mod works on. SPT injects each table separately, this groups them in one place.
+/// </summary>
+public record DatabaseTables(
+    TemplateTable Templates,
+    TradersTable Traders,
+    HideoutTable Hideout,
+    GlobalTable Globals,
+    LocaleTable Locales
+);
+
+// Singleton: both loaders and the router callbacks have to share the same instance
+[Injectable(InjectionType.Singleton)]
 public class Context
 {
     
-    public DatabaseService databaseService;
-    public DatabaseServer databaseServer;
     public DatabaseTables tables;
     public ItemHelper itemHelper;
     public PresetHelper presetHelper;
     public ProfileHelper profileHelper;
-    public ConfigServer sptConfig;
+    public QuestConfig questConfig;
     public HashUtil hashUtil;
     public GekoConfig config;
     public AdvancedConfig advancedConfig;
@@ -31,7 +45,6 @@ public class Context
         ItemHelper _itemHelper,
         PresetHelper _presetHelper,
         ProfileHelper _profileHelper,
-        ConfigServer _sptConfig,
         HashUtil _hashUtil,
         GekoConfig _config,
         AdvancedConfig _advancedConfig,
@@ -41,7 +54,6 @@ public class Context
         this.itemHelper = _itemHelper;
         this.presetHelper = _presetHelper;
         this.profileHelper = _profileHelper;
-        this.sptConfig = _sptConfig;
         this.hashUtil = _hashUtil;
         this.config = _config;
         this.advancedConfig = _advancedConfig;
@@ -49,16 +61,14 @@ public class Context
     }
 
     public void PostInitialize(
-        DatabaseService _databaseService,
-        DatabaseServer _databaseServer,
         DatabaseTables _tables,
+        QuestConfig _questConfig,
         ILoggerWrapper _logger,
         LocaleService _localeService
     )
     {
-        this.databaseService = _databaseService;
-        this.databaseServer = _databaseServer;
         this.tables = _tables;
+        this.questConfig = _questConfig;
         this.logger = _logger;
         this.localeService = _localeService;
     }

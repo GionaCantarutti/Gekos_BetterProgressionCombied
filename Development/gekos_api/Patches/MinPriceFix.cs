@@ -1,5 +1,6 @@
 ﻿using EFT;
 using EFT.InventoryLogic;
+using EFT.Trading;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
 using SPT.Reflection.Patching;
@@ -17,22 +18,22 @@ namespace gekos_api.Patches
 
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(TraderClass), nameof(TraderClass.GetUserItemPrice));
+            return AccessTools.Method(typeof(Trader), nameof(Trader.GetUserItemPrice));
         }
 
         [PatchPostfix]
-        static void Postfix(ref TraderClass.GStruct300? __result, ref TraderClass __instance, Item item)
+        static void Postfix(ref Trader.ItemPrice? __result, ref Trader __instance, Item item)
         {
 			//Only bother doing the Postfix if necessary
             if (__result != null) return;
 
-            if (__instance.SupplyData_0 == null) return;
+            if (__instance._supplyData == null) return;
             if (!__instance.Info.CanBuyItem(item)) return;
 
             //If we've safely gotten to this point then the original logic must have retunred NULL because value was close to 0
             //Let us return a value of 1 instead of NULL
-			MongoID currencyId = GClass3130.GetCurrencyId(__instance.Settings.Currency);
-			__result = new TraderClass.GStruct300?(new TraderClass.GStruct300(new MongoID?(currencyId), Convert.ToInt32(1)));
+			MongoID currencyId = CurrencyUtil.GetCurrencyId(__instance.Settings.Currency);
+			__result = new Trader.ItemPrice?(new Trader.ItemPrice(new MongoID?(currencyId), Convert.ToInt32(1)));
 		}
 
     }

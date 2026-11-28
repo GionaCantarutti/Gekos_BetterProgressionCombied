@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace gekos_api.Helpers
 {
-    class Utils
+    class ModUtils
     {
 
         public static AssetBundle LoadBundle(string name)

@@ -44,24 +44,29 @@ public class FirChanges
         var locales = context.tables.Locales.Global;
 
         // Remove "in raid" from locale text
-        foreach (var lang in locales.Keys)
+        // Locales are lazy loaded and their cache can be cleared at any time, so edits have to be registered as transformers
+        foreach (var lang in locales.Values)
         {
-            var locale = locales[lang].Value;
-            if (locale is null) continue;
-
-            foreach (var key in locale.Keys.ToList())
+            lang.AddTransformer(locale =>
             {
-                string? text = locale[key];
-                if (string.IsNullOrEmpty(text))
+                if (locale is null) return locale;
+
+                foreach (var key in locale.Keys.ToList())
                 {
-                    continue;
+                    string? text = locale[key];
+                    if (string.IsNullOrEmpty(text))
+                    {
+                        continue;
+                    }
+
+                    if (foundInRaidRegex.IsMatch(text))
+                    {
+                        locale[key] = inRaidRegex.Replace(text, "");
+                    }
                 }
 
-                if (foundInRaidRegex.IsMatch(text))
-                {
-                    locale[key] = inRaidRegex.Replace(text, "");
-                }
-            }
+                return locale;
+            });
         }
 
         return true;
@@ -101,7 +106,7 @@ public class FirChanges
 
     public static bool RemoveFirFromRepeatables(Context context)
     {
-        var questConfig = context.sptConfig.GetConfig<QuestConfig>();
+        var questConfig = context.questConfig;
 
         if (questConfig?.RepeatableQuests == null)
         {
