@@ -36,7 +36,14 @@ namespace gekos_api.Patches
         {
             if (!config.enable) return;
 
-            HandlePointsText(__instance);
+            try
+            {
+                HandlePointsText(__instance);
+            }
+            catch (Exception e)
+            {
+                Plugin.LogSource.LogError($"Failed to show the available skill points: {e}");
+            }
 
             //ToDo: notification thingy
             /*
@@ -88,7 +95,8 @@ namespace gekos_api.Patches
 
         public static void UpdatePoints()
         {
-            int pointsVal = AdditionalSkillLevels.GetAvailableSkillPoints();
+            if (tmp == null) return;
+            int pointsVal = SkillPointsState.AvailablePoints();
             string points = pointsVal > 0 ? $"<color=#85FF9E>{pointsVal}</color>" : $"{pointsVal}";
             tmp.text = $"<color=#949286>available points: </color> {points}";
         }

@@ -26,6 +26,8 @@ namespace gekos_api.Helpers
 
     public class SkillsConfig
     {
+        [JsonProperty("enable")]
+        public bool enable { get; set; }
 
         [JsonProperty("GlobalXPMultiplier")]
         public float GlobalMultiplier { get; set; }

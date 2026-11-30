@@ -1,4 +1,4 @@
-﻿using EFT;
+using EFT;
 using EFT.UI;
 using gekos_api.Helpers;
 using HarmonyLib;
@@ -7,34 +7,86 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace gekos_api.Patches
 {
+    //The + and - buttons of one skill icon. Icons can get reused for a different skill, so the buttons
+    //always act on whatever the icon is showing at the moment
+    class SkillPointButtons : MonoBehaviour
+    {
+        private static readonly List<SkillPointButtons> instances = new List<SkillPointButtons>();
+
+        private SkillIcon icon;
+        private Skill skill;
+        private GameObject up;
+        private GameObject down;
+
+        public void Setup(GameObject upButton, GameObject downButton)
+        {
+            up = upButton;
+            down = downButton;
+            up.GetComponent<Button>().onClick.AddListener(() => Change(SkillPointsState.TryAllocate));
+            down.GetComponent<Button>().onClick.AddListener(() => Change(SkillPointsState.TryDeallocate));
+            instances.Add(this);
+        }
+
+        public void Bind(SkillIcon shownBy, Skill shown)
+        {
+            icon = shownBy;
+            skill = shown;
+        }
+
+        private void Change(Func<Skill, bool> change)
+        {
+            if (!change(skill)) return;
+
+            RedrawIcon();
+            UpdateAll();
+            AvailableSkillPointsUI.UpdatePoints();
+        }
+
+        private void RedrawIcon()
+        {
+            //The detailed list view also has a panel next to the icon
+            SkillPanel panel = icon.GetComponent<SkillPanel>();
+            if (panel != null) panel.OnSkillLevelChanged();
+
+            if (icon._levelPanel != null) icon._levelPanel.SetLevel(skill);
+
+            if (icon._progress != null)
+            {
+                float progress = (float)Math.Round(skill.LevelProgress * skill.LevelExp, 2);
+                icon._progress.text = skill.IsEliteLevel
+                    ? "<color=#c5c3b2>" + "maxed".Localized() + "</color>"
+                    : $"<color=#c5c3b2><b>{progress}</b></color>/{skill.LevelExp}";
+            }
+        }
+
+        //Spending or getting back a point changes what every other skill allows
+        public static void UpdateAll()
+        {
+            instances.RemoveAll(i => i == null);
+            foreach (SkillPointButtons buttons in instances)
+            {
+                if (buttons.skill == null) continue;
+                buttons.up.SetActive(SkillPointsState.CanAllocate(buttons.skill));
+                buttons.down.SetActive(SkillPointsState.CanDeallocate(buttons.skill));
+            }
+        }
+    }
 
     class SkillButtons : ModulePatch
     {
         private const string OBJECT_NAME = "skillpoint_buttons";
 
         private static GameObject buttonsPrefab;
-        private static TMP_FontAsset font;
-        private static Material fontMaterial;
-
-        private static PointsConfig config;
-
-        private static Dictionary<ESkillId, GameObject> upButtons;
-        private static Dictionary<ESkillId, GameObject> downButtons;
 
         static SkillButtons()
         {
             buttonsPrefab = ModUtils.LoadGameObject("skillsbutton.bundle", "Buttons Panel");
-            config = ConfigHandler.GetPointsConfig();
-            upButtons = new Dictionary<ESkillId, GameObject>();
-            downButtons = new Dictionary<ESkillId, GameObject>();
         }
 
         protected override MethodBase GetTargetMethod()
@@ -43,30 +95,34 @@ namespace gekos_api.Patches
         }
 
         [PatchPostfix]
-        static void Postfix(ref SkillIcon __instance, Skill skill)
+        static void Postfix(SkillIcon __instance, Skill skill)
         {
-            if (!config.enable) return;
-
-            Transform icon = __instance.transform.Find("Skill Icon");
-            //No need to do anything if the buttons have already been created
-            if (icon.Find(OBJECT_NAME) != null) return;
-
-            if (font == null)
+            //The game stops filling the skills list if showing one of the icons throws
+            try
             {
-                TextMeshProUGUI reference = icon.transform.Find("Level Panel").Find("Level").GetComponent<TextMeshProUGUI>();
-                font = reference.font;
-            }
-            if (fontMaterial == null)
-            {
-                TextMeshProUGUI reference = icon.transform.Find("Level Panel").Find("Level").GetComponent<TextMeshProUGUI>();
-                fontMaterial = reference.fontMaterial;
-            }
+                //The detailed view nests the icon in a child object, the grid view doesn't
+                Transform host = __instance.transform.Find("Skill Icon");
+                if (host == null) host = __instance.transform;
 
+                Transform existing = host.Find(OBJECT_NAME);
+                SkillPointButtons buttons = existing != null ? existing.GetComponent<SkillPointButtons>() : Create(host, __instance);
+
+                buttons.Bind(__instance, skill);
+                SkillPointButtons.UpdateAll();
+            }
+            catch (Exception e)
+            {
+                Plugin.LogSource.LogError($"Failed to add the skill point buttons: {e}");
+            }
+        }
+
+        private static SkillPointButtons Create(Transform host, SkillIcon icon)
+        {
             GameObject newButtons = GameObject.Instantiate(buttonsPrefab);
             newButtons.name = OBJECT_NAME;
 
             Transform t = newButtons.transform;
-            t.SetParent(icon);
+            t.SetParent(host);
             t.localPosition = Vector3.zero;
             t.localScale = Vector3.one;
 
@@ -76,92 +132,28 @@ namespace gekos_api.Patches
             Image i = newButtons.GetComponent<Image>();
             i.enabled = false; //Hide debugging panel
 
-            List<Transform> buttons = t.Find("Layout").GetChildren();
-            foreach (Transform b in buttons) {
-                //Fix fonts
-                TextMeshProUGUI text = b.Find("Text (TMP)").gameObject.GetComponent<TextMeshProUGUI>();
-                text.font = font;
-                text.fontMaterial = fontMaterial;
-            }
+            //Keep the buttons out of the way of any automatic layout of the icon
+            LayoutElement layout = newButtons.GetComponent<LayoutElement>();
+            if (layout == null) layout = newButtons.AddComponent<LayoutElement>();
+            layout.ignoreLayout = true;
 
-            SkillPanel skillPanel = __instance.gameObject.GetComponent<SkillPanel>();
-            SkillIcon sIcon = __instance;
+            List<Transform> buttons = t.Find("Layout").Cast<Transform>().ToList();
 
-            //Add button functionality
-            buttons[0].GetComponent<Button>().onClick.AddListener(delegate() {
-                ChangeSkillLevel(skill.Id, 1, skillPanel, sIcon);
-            });
-            buttons[1].GetComponent<Button>().onClick.AddListener(delegate () {
-                ChangeSkillLevel(skill.Id, -1, skillPanel, sIcon);
-            });
-
-            upButtons[skill.Id] = buttons[0].gameObject;
-            downButtons[skill.Id] = buttons[1].gameObject;
-
-            UpdateButtonsVisibility();
-        }
-
-        private static void UpdateButtonsVisibility()
-        {
-            foreach (KeyValuePair<ESkillId, GameObject> up in upButtons)
+            //Fix fonts
+            TextMeshProUGUI reference = icon._levelPanel != null ? icon._levelPanel._level : null;
+            if (reference != null)
             {
-                if (up.Value == null) continue;
-
-                bool enableButton = AdditionalSkillLevels.GetAvailableSkillPoints() > 0;
-
-                if (ModUtils.GetPlayerProfile().Skills.TryGetSkill(up.Key, out Skill skill))
+                foreach (Transform b in buttons)
                 {
-                    if (skill.Level >= 51) enableButton = false;
-                }
-
-                up.Value.SetActive(enableButton);
-            }
-
-            foreach (KeyValuePair<ESkillId, GameObject> down in downButtons)
-            {
-                if (down.Value == null) continue;
-
-                bool enableButton = config.enableDeallocation;
-
-                if (ModUtils.GetPlayerProfile().Skills.TryGetSkill(down.Key, out Skill skill))
-                {
-                    if (skill.Level <= 0) enableButton = false;
-                }
-
-                down.Value.SetActive(enableButton);
-            }
-        }
-
-        private static void ChangeSkillLevel(ESkillId skillId, float delta, SkillPanel panel, SkillIcon icon)
-        {
-            bool res = AdditionalSkillLevels.TryDeltaLevels(skillId, delta);
-            if (res) {
-                panel.OnSkillLevelChanged(); //Update visuals of the panel
-                UpdateSkillLevel(icon);
-                UpdateButtonsVisibility();
-            }
-        }
-
-        private static void UpdateSkillLevel(SkillIcon icon)
-        {
-            // Get the private fields thanks to reflections
-            FieldInfo levelPanelField = AccessTools.Field(typeof(SkillIcon), "_levelPanel");
-            FieldInfo skillClassField = AccessTools.Field(typeof(SkillIcon), "_skill");
-
-            if (levelPanelField != null && skillClassField != null)
-            {
-                SkillLevelPanel levelPanel = (SkillLevelPanel)levelPanelField.GetValue(icon);
-                Skill skillClass = (Skill)skillClassField.GetValue(icon);
-
-                if (levelPanel != null && skillClass != null)
-                {
-                    levelPanel.SetLevel(skillClass);
+                    TextMeshProUGUI text = b.Find("Text (TMP)").gameObject.GetComponent<TextMeshProUGUI>();
+                    text.font = reference.font;
+                    text.fontMaterial = reference.fontMaterial;
                 }
             }
-            else
-            {
-                Debug.LogError("Reflection failed: Could not find _levelPanel or _skill");
-            }
+
+            SkillPointButtons component = newButtons.AddComponent<SkillPointButtons>();
+            component.Setup(buttons[0].gameObject, buttons[1].gameObject);
+            return component;
         }
 
     }

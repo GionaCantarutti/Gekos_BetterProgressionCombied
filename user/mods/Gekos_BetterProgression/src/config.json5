@@ -241,6 +241,7 @@
         },
 
         //Earn a customizable amount of freely allocatable skill points with each PMC level
+        //Points can only be moved around outside of raids and they get reset when you prestige or wipe your profile
         "skillPointsSystem": {
             "enable": true,
             

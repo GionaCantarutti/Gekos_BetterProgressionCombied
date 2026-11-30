@@ -32,7 +32,7 @@ namespace gekos_api.Helpers
 
         public static Profile GetPlayerProfile()
         {
-            return ClientAppUtils.GetClientApp().GetClientBackEndSession().Profile;
+            return ClientAppUtils.GetClientApp()?.GetClientBackEndSession()?.Profile;
         }
 
     }
