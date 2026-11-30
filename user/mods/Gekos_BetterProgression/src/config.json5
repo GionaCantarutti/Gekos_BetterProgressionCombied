@@ -629,7 +629,20 @@
                 //For example with a 30 rounds default and 33, 40, 60 and 100 rounds variants on sale, the 33 one counts as the same size as the default and the others are one, two and three steps up
                 "capacityTolerance": 0.1,
                 //How many tiers each step delays a magazine by. Decimal values are fine
-                "tierDelayPerStep": 1
+                "tierDelayPerStep": 1,
+
+                //Some magazines hold just as much as another one but are simply better. Those get delayed by this many tiers, set it to 0 to disable this
+                //A magazine counts as better if it beats the plainest magazine of its size that fits the same weapon on more of the stats below than it loses on
+                //For the default size the comparison is made against the default magazine. This never pushes the magazine a gun comes with past the tier of that gun
+                "betterStatsDelay": 1,
+                //The stats that get compared, each with the smallest difference that is enough to count. Remove a stat to ignore it
+                "comparedStats": {
+                    "LoadUnloadModifier": 5, //Lower is better
+                    "CheckTimeModifier": 10, //Lower is better
+                    "Ergonomics": 1, //Higher is better
+                    "MalfunctionChance": 0.015, //Lower is better
+                    "Weight": 0.02 //Lower is better, in kg
+                }
             },
 
             //Add this delta if the weapon contains any attachments that cannot be purchased at the trader level the weapon would otherwise be placed at

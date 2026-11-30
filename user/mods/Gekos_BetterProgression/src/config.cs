@@ -255,6 +255,16 @@ public record GekoConfig
                 public bool logChanges { get; set; }
                 public double capacityTolerance { get; set; } = 0.1;
                 public double tierDelayPerStep { get; set; } = 1;
+                public double betterStatsDelay { get; set; } = 1;
+                // Key = stat name, value = smallest difference that counts
+                public Dictionary<string, double> comparedStats { get; set; } = new()
+                {
+                    ["LoadUnloadModifier"] = 5,
+                    ["CheckTimeModifier"] = 10,
+                    ["Ergonomics"] = 1,
+                    ["MalfunctionChance"] = 0.015,
+                    ["Weight"] = 0.02
+                };
             }
 
             public record WeaponCaliberBase
