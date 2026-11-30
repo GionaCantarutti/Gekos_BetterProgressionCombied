@@ -572,7 +572,7 @@
 
             //Disable the ammo balancing module on the following calibers
             "ignoreCalibers": [
-                //Special ammo that penetration and damage don't describe well, it stays at its vanilla tier
+                //Special ammo that penetration and damage don't describe well, it stays at its vanilla loyalty level
                 "Caliber26x75", //Flare gun
                 "Caliber40x46", //40mm grenades
                 "Caliber40mmRU", //VOG-25 grenade
@@ -617,33 +617,6 @@
             //All weapons will bring all of their default parts to their same loyalty level. If multiple weapons share the same default parts the lowest level is picked
             //For example if this is true the default m4 gas block will always be found on the same loyalty level as the m4
             "attachmentsFollowDefaultBuild": true,
-
-            //Place every magazine based on the weapons that can use it, including the ones that don't come with any weapon by default
-            //Each magazine starts from the tier of the lowest tier weapon that accepts it, then gets pushed back if it holds more than that weapon's default magazine
-            //This takes priority over attachmentsFollowDefaultBuild for magazines
-            "magazineRules": {
-                "enable": true,
-                "logChanges": false, //For debugging
-
-                //Going up in capacity, every magazine size that is bigger than the previous step by more than this counts as a new step. 0.1 means 10%
-                //For example with a 30 rounds default and 33, 40, 60 and 100 rounds variants on sale, the 33 one counts as the same size as the default and the others are one, two and three steps up
-                "capacityTolerance": 0.1,
-                //How many tiers each step delays a magazine by. Decimal values are fine
-                "tierDelayPerStep": 1,
-
-                //Some magazines hold just as much as another one but are simply better. Those get delayed by this many tiers, set it to 0 to disable this
-                //A magazine counts as better if it beats the plainest magazine of its size that fits the same weapon on more of the stats below than it loses on
-                //For the default size the comparison is made against the default magazine. This never pushes the magazine a gun comes with past the tier of that gun
-                "betterStatsDelay": 1,
-                //The stats that get compared, each with the smallest difference that is enough to count. Remove a stat to ignore it
-                "comparedStats": {
-                    "LoadUnloadModifier": 5, //Lower is better
-                    "CheckTimeModifier": 10, //Lower is better
-                    "Ergonomics": 1, //Higher is better
-                    "MalfunctionChance": 0.015, //Lower is better
-                    "Weight": 0.02 //Lower is better, in kg
-                }
-            },
 
             //Add this delta if the weapon contains any attachments that cannot be purchased at the trader level the weapon would otherwise be placed at
             //Won't affect attachments that are part of the default build of the weapon
@@ -846,6 +819,39 @@
                     "6193a720f8ee7e52e42109ed": 2 //USP .45
                 }
 
+            },
+
+            //Rules to place every magazine based on the weapons that can use it, including the magazines that don't come with any weapon by default
+            //Each magazine starts at the loyalty level of the lowest weapon that accepts it, and these rules take priority over attachmentsFollowDefaultBuild
+            "magazineRules": {
+                "enable": true,
+                "logChanges": false, //For debugging
+
+                //Magazines that hold more than the default magazine of that weapon get a delta for each step up in capacity
+                //Going up in capacity, a new step starts every time a magazine holds more than the previous step by more than this tolerance. 0.1 means 10%
+                //For example with a 30 rounds default and 33, 40, 60 and 100 rounds magazines on sale, the 33 one counts as the same capacity as the default and the others are one, two and three steps up
+                "capacityTolerance": 0.1,
+                //Add this delta once for every capacity step
+                "capacityStepDelta": 1,
+
+                //If multiple magazines of the same capacity fit the same weapon then the better ones will be upshifted to higher trader levels
+                //The shifting applies recursively, just like with weapons. If for example three magazines, each better than the previous one, share the same loyalty level then one will stay at that level, one will be shifted once and the other will be shifted twice
+                //Only magazines that are at the same loyalty level after the capacity rules are compared with each other. The capacity tolerance above also decides which capacities count as the same
+                //The magazine that a weapon comes with is never shifted past the loyalty level of that weapon
+                "upshiftRules": {
+                    "enable": true,
+                    "shiftAmount": 1,
+
+                    //The stats used to decide which magazines are better than which others. A magazine is better than another one if it wins on more of these stats than it loses on
+                    //The number next to each stat is the smallest difference that counts, remove a stat to ignore it
+                    "comparedStats": {
+                        "LoadUnloadModifier": 5, //Lower is better
+                        "CheckTimeModifier": 10, //Lower is better
+                        "Ergonomics": 1, //Higher is better
+                        "MalfunctionChance": 0.015, //Lower is better
+                        "Weight": 0.02 //Lower is better, in kg
+                    }
+                }
             }
         },
 

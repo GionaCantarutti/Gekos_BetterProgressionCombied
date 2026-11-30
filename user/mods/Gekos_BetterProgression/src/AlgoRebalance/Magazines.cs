@@ -4,7 +4,7 @@ using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 namespace GekosBetterProgression.AlgoRebalance;
 
 //Places magazines based on the weapons that can use them, so that variants don't get left behind at their vanilla tier.
-//Magazines that hold more, or that are just plain better than others of the same size, get pushed back
+//Magazines that hold more get a delta for it, and among magazines of the same size the better ones get upshifted
 public static class Magazines
 {
     private const string MAGAZINE_SLOT = "mod_magazine";
@@ -58,7 +58,7 @@ public static class Magazines
             if (capacity > 0) capacities[offer.Template] = capacity;
         }
 
-        foreach (var stat in rules.comparedStats.Keys.Where(stat => !HigherIsBetter.ContainsKey(stat)))
+        foreach (var stat in rules.upshiftRules.comparedStats.Keys.Where(stat => !HigherIsBetter.ContainsKey(stat)))
         {
             context.logger.Warning($"Unknown magazine stat \"{stat}\" in the config, it will be ignored");
         }
@@ -104,31 +104,38 @@ public static class Magazines
             }
         }
 
-        foreach (var (offer, trader) in magazineOffers)
-        {
-            if (Core.HasOverride(offer, context)) continue;
-            if (!anchors.TryGetValue(offer.Template, out var anchor)) continue;
+        //Where each magazine starts from, before upshifting and before what's specific to each offer
+        var initialScores = new Dictionary<string, double>();
 
+        foreach (var (magazine, anchor) in anchors)
+        {
             int steps = CapacitySteps(
-                capacities[offer.Template],
+                capacities[magazine],
                 anchor.DefaultCapacity,
                 anchor.Accepts.Select(m => capacities[m]),
                 rules.capacityTolerance);
 
-            double baseLevel = anchor.Level + steps * rules.tierDelayPerStep;
+            initialScores[magazine] = anchor.Level + steps * rules.capacityStepDelta;
+        }
 
-            if (rules.betterStatsDelay != 0 && IsBetterThanPeers(offer.Template, anchor, weapons, capacities, context))
+        var shifts = rules.upshiftRules.enable
+            ? Upshifts(initialScores, weapons, capacities, context)
+            : new Dictionary<string, int>();
+
+        foreach (var (offer, trader) in magazineOffers)
+        {
+            if (Core.HasOverride(offer, context)) continue;
+            if (!initialScores.TryGetValue(offer.Template, out var initialScore)) continue;
+
+            double shifted = initialScore + shifts.GetValueOrDefault(offer.Template) * rules.upshiftRules.shiftAmount;
+
+            //Never shift the magazine a gun comes with out of reach of that gun just for being a good one
+            if (shippedAt.TryGetValue(offer.Template, out var gunLevel))
             {
-                double delayed = baseLevel + rules.betterStatsDelay;
-                //Never push the magazine a gun comes with out of reach of that gun just for being a good one
-                if (shippedAt.TryGetValue(offer.Template, out var gunLevel))
-                {
-                    delayed = Math.Max(baseLevel, Math.Min(delayed, gunLevel));
-                }
-                baseLevel = delayed;
+                shifted = Math.Max(initialScore, Math.Min(shifted, gunLevel));
             }
 
-            float score = (float)baseLevel + Core.TradeAdjustments(offer, trader, context);
+            float score = (float)shifted + Core.TradeAdjustments(offer, trader, context);
 
             bool clamp = cfg.clampToMaxLevel
                 || (cfg.forceClampingOfQuestlockedItems && Utils.IsQuestLocked(offer, trader, context));
@@ -140,6 +147,41 @@ public static class Magazines
 
             Utils.SetLoyalty(offer.Id, score, trader, clamp);
         }
+    }
+
+    //Ranks the magazines that start at the same loyalty level from worst to best and returns how many times each one gets shifted.
+    //Two magazines are only compared if they hold the same amount, within the tolerance, and at least one weapon on sale takes both
+    private static Dictionary<string, int> Upshifts(
+        Dictionary<string, double> initialScores,
+        List<WeaponForSale> weapons,
+        Dictionary<string, int> capacities,
+        Context context)
+    {
+        var cfg = context.config.algorithmicalRebalancing;
+        var tolerance = cfg.weaponRules.magazineRules.capacityTolerance;
+
+        var fittingWeapons = initialScores.Keys.ToDictionary(
+            magazine => magazine,
+            magazine => Enumerable.Range(0, weapons.Count).Where(i => weapons[i].Accepts.Contains(magazine)).ToHashSet());
+
+        bool SameNiche(string a, string b) =>
+            Math.Max(capacities[a], capacities[b]) <= Math.Min(capacities[a], capacities[b]) * (1 + tolerance) + 1e-9
+            && fittingWeapons[a].Overlaps(fittingWeapons[b]);
+
+        var shifts = new Dictionary<string, int>();
+
+        var byLevel = initialScores.Keys
+            .GroupBy(magazine => Utils.LoyaltyFromScore((float)initialScores[magazine], cfg.clampToMaxLevel));
+
+        foreach (var level in byLevel)
+        {
+            var magazines = level.OrderBy(m => m, StringComparer.Ordinal).ToList();
+            var ranks = Ranking.Rank(magazines, (a, b) => SameNiche(a, b) && CompareStats(a, b, context) > 0);
+
+            foreach (var (magazine, rank) in ranks) shifts[magazine] = rank;
+        }
+
+        return shifts;
     }
 
     //Going from the smallest to the largest capacity, a new step starts every time the capacity gets
@@ -162,51 +204,12 @@ public static class Magazines
         return steps;
     }
 
-    //Whether a magazine beats the plainest one of its size among those that fit the same weapon
-    private static bool IsBetterThanPeers(
-        string magazine,
-        WeaponForSale anchor,
-        List<WeaponForSale> weapons,
-        Dictionary<string, int> capacities,
-        Context context)
-    {
-        var rules = context.config.algorithmicalRebalancing.weaponRules.magazineRules;
-        var size = SizeGroup(capacities[magazine], anchor, capacities, rules.capacityTolerance);
-
-        var peers = anchor.Accepts
-            .Where(m => SizeGroup(capacities[m], anchor, capacities, rules.capacityTolerance) == size)
-            .OrderBy(m => m, StringComparer.Ordinal)
-            .ToList();
-        if (peers.Count < 2) return false;
-
-        //For the default size the magazines that come with the deciding weapons are what the others get compared to
-        var defaults = weapons
-            .Where(w => w.Level == anchor.Level && w.DefaultCapacity == anchor.DefaultCapacity && w.Accepts.Contains(magazine))
-            .Select(w => w.DefaultMagazine)
-            .ToHashSet();
-        var candidates = peers.Where(m => defaults.Contains(m)).ToList();
-        if (candidates.Count == 0) candidates = peers;
-
-        var plainest = candidates.MinBy(c => peers.Sum(other => CompareStats(c, other, context)))!;
-
-        return CompareStats(magazine, plainest, context) > 0;
-    }
-
-    //Magazines with the same value here count as being the same size
-    private static string SizeGroup(int capacity, WeaponForSale anchor, Dictionary<string, int> capacities, double tolerance)
-    {
-        //Anything smaller than the default is only comparable to magazines holding exactly as much
-        if (capacity < anchor.DefaultCapacity) return $"exactly {capacity}";
-
-        return $"step {CapacitySteps(capacity, anchor.DefaultCapacity, anchor.Accepts.Select(m => capacities[m]), tolerance)}";
-    }
-
     //Number of compared stats on which the first magazine beats the second, minus the ones on which it loses
     private static int CompareStats(string first, string second, Context context)
     {
         int result = 0;
 
-        foreach (var (stat, minimumDifference) in context.config.algorithmicalRebalancing.weaponRules.magazineRules.comparedStats)
+        foreach (var (stat, minimumDifference) in context.config.algorithmicalRebalancing.weaponRules.magazineRules.upshiftRules.comparedStats)
         {
             if (!HigherIsBetter.TryGetValue(stat, out var higherIsBetter)) continue;
 
