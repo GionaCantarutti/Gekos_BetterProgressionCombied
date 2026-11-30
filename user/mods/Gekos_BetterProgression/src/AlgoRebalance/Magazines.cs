@@ -176,7 +176,7 @@ public static class Magazines
         foreach (var level in byLevel)
         {
             var magazines = level.OrderBy(m => m, StringComparer.Ordinal).ToList();
-            var ranks = Ranking.Rank(magazines, (a, b) => SameNiche(a, b) && CompareStats(a, b, context) > 0);
+            var ranks = Ranking.Rank(magazines, (a, b) => SameNiche(a, b) && IsBetter(a, b, context));
 
             foreach (var (magazine, rank) in ranks) shifts[magazine] = rank;
         }
@@ -204,10 +204,11 @@ public static class Magazines
         return steps;
     }
 
-    //Number of compared stats on which the first magazine beats the second, minus the ones on which it loses
-    private static int CompareStats(string first, string second, Context context)
+    //The first magazine is better if it wins on at least one of the compared stats and is worse on none of them.
+    //Differences smaller than the minimum set for a stat are ignored both ways
+    private static bool IsBetter(string first, string second, Context context)
     {
-        int result = 0;
+        bool winsAny = false;
 
         foreach (var (stat, minimumDifference) in context.config.algorithmicalRebalancing.weaponRules.magazineRules.upshiftRules.comparedStats)
         {
@@ -218,10 +219,12 @@ public static class Magazines
 
             //The small constant avoids floating point noise on differences that are exactly the minimum
             if (Math.Abs(difference) + 1e-9 < minimumDifference || difference == 0) continue;
-            result += Math.Sign(difference);
+
+            if (difference < 0) return false;
+            winsAny = true;
         }
 
-        return result;
+        return winsAny;
     }
 
     private static double Stat(string magazineId, string stat, Context context)

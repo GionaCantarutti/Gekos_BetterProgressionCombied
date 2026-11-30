@@ -842,14 +842,14 @@
                     "enable": true,
                     "shiftAmount": 1,
 
-                    //The stats used to decide which magazines are better than which others. A magazine is better than another one if it wins on more of these stats than it loses on
-                    //The number next to each stat is the smallest difference that counts, remove a stat to ignore it
+                    //The stats used to decide which magazines are better than which others. A magazine is better than another one only if it wins on at least one of these stats and is worse on none of them
+                    //The number next to each stat is the smallest difference that counts, smaller ones are ignored in both directions. Remove a stat to ignore it entirely
                     "comparedStats": {
                         "LoadUnloadModifier": 5, //Lower is better
                         "CheckTimeModifier": 10, //Lower is better
                         "Ergonomics": 1, //Higher is better
                         "MalfunctionChance": 0.015, //Lower is better
-                        "Weight": 0.02 //Lower is better, in kg
+                        "Weight": 0.5 //Lower is better, in kg. Set high so that it only counts when it really affects gameplay, such as between very large magazines
                     }
                 }
             }

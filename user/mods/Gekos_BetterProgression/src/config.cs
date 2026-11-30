@@ -268,7 +268,7 @@ public record GekoConfig
                         ["CheckTimeModifier"] = 10,
                         ["Ergonomics"] = 1,
                         ["MalfunctionChance"] = 0.015,
-                        ["Weight"] = 0.02
+                        ["Weight"] = 0.5
                     };
                 }
             }
