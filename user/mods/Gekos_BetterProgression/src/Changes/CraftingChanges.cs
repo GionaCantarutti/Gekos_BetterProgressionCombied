@@ -57,7 +57,11 @@ internal class CraftingChanges()
 
         foreach (var craft in crafts)
         {
-            craft.Count *= Convert.ToInt32(craftProductMultiplier);
+            if (craft.Count is > 0)
+            {
+                //Round the final amount rather than the multiplier, and never go below a single item
+                craft.Count = Math.Max(1, (int)Math.Round(craft.Count.Value * craftProductMultiplier, MidpointRounding.AwayFromZero));
+            }
             craft.ProductionTime *= craftTimeMultiplier;
         }
 

@@ -6,22 +6,29 @@ internal class ContainerChanges()
     {
         foreach (KeyValuePair<string, int[]> item in context.config.misc.containerSizeChanges.changes)
         {
-            if (!context.tables.Templates.Items.ContainsKey(item.Key))
+            if (item.Value is not { Length: >= 2 })
             {
+                context.logger.Warning($"Skipping container {item.Key}: its size must be [width, height]");
                 continue;
             }
 
-            int sizeH = item.Value[0];
-            int sizeV = item.Value[1];
-            var containerProps = context.tables.Templates.Items[item.Key]?.Properties?.Grids?.First().Properties;
+            foreach (var containerId in Utils.WithVariants(item.Key, context))
+            {
+                if (!context.tables.Templates.Items.TryGetValue(containerId, out var template))
+                {
+                    continue;
+                }
 
-            if (containerProps is null)
-            {
-                context.logger.Error($"Could not acces properties of container: {item.Key}");
-            } else
-            {
-                containerProps.CellsH = sizeH;
-                containerProps.CellsV = sizeV;
+                var containerProps = template.Properties?.Grids?.FirstOrDefault()?.Properties;
+
+                if (containerProps is null)
+                {
+                    context.logger.Warning($"Could not acces properties of container: {containerId}");
+                    continue;
+                }
+
+                containerProps.CellsH = item.Value[0];
+                containerProps.CellsV = item.Value[1];
             }
         }
 

@@ -23,8 +23,11 @@ public static class RefChanges
     {
         ChangeRefPurchasingOptions(context);
 
-        GainRefRepOnKillPatch.context = context;
-        new GainRefRepOnKillPatch().Enable();
+        if (context.config.refChanges.refStandingOnKill.enable)
+        {
+            GainRefRepOnKillPatch.context = context;
+            new GainRefRepOnKillPatch().Enable();
+        }
         new AddSupportForGPTradersPatch().Enable();
         
         return true;
@@ -91,7 +94,10 @@ public class GainRefRepOnKillPatch() : AbstractPatch
         IEnumerable<Victim> pmcKills = request.Results.Profile.Stats.Eft.Victims.Where((victim) => validKilledSides.Contains(victim.Role));
 
         SptProfile fullProfile = context.profileHelper.GetFullProfile(sessionId);
-        fullProfile.CharacterData.PmcData.TradersInfo["6617beeaa9cfa777ca915b7c"].Standing += RepByKills(context, pmcKills);
+        if (fullProfile.CharacterData.PmcData.TradersInfo.TryGetValue(RefChanges.REF_TRADER_ID, out var refInfo))
+        {
+            refInfo.Standing += RepByKills(context, pmcKills);
+        }
     }
 
     private static double RepByKills(Context context, IEnumerable<Victim> victims)
@@ -100,13 +106,12 @@ public class GainRefRepOnKillPatch() : AbstractPatch
 
         foreach (var victim in victims)
         {
-            foreach (var repRange in context.config.refChanges.refStandingOnKill.repByKillLevel)
-            {
-                if (victim.Level >= repRange.levelRange[0] && victim.Level <= repRange.levelRange[1])
-                {
-                    totalRep += repRange.rep;
-                }
-            }
+            //Neighbouring ranges share their bounds, each kill only counts once and in the highest range it fits
+            var repRange = context.config.refChanges.refStandingOnKill.repByKillLevel
+                .Where((range) => victim.Level >= range.levelRange[0] && victim.Level <= range.levelRange[1])
+                .MaxBy((range) => range.levelRange[0]);
+
+            if (repRange is not null) totalRep += repRange.rep;
         }
 
         return totalRep;

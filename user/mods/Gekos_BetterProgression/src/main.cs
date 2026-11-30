@@ -55,7 +55,7 @@ public record ModMetadata : IModMetadata
     /// <summary>
     ///  The version of the mod, follows SEMVER rules (https://semver.org/)
     /// </summary>
-    public SemanticVersioning.Version Version { get; init; } = new("2.1.0");
+    public SemanticVersioning.Version Version { get; init; } = new("2.2.0");
 
     /// <summary>
     /// What version of SPT is your mod made for, follows SEMVER rules (https://semver.org/)
@@ -249,18 +249,16 @@ public class PostDBLoader(
     //ToDo: incorporate success logging into this, depending on success return value from called function
     private void SafelyRunIf(bool condition, Func<bool> action, ILoggerWrapper? log, string progressMessage, string failMessage)
     {
+        if (!condition) return;
+
         try
         {
             log?.Info(progressMessage);
 
-            if (condition)
+            if (action())
             {
-                if (action())
-                {
-                    //log?.Success("Done!");
-                }
+                //log?.Success("Done!");
             }
-            
         }
         catch (Exception ex)
         {

@@ -26,12 +26,36 @@ namespace GekosBetterProgression
     {
         public ValueTask<string> HandleGetSkillPointConfig()
         {
-            return new ValueTask<string>(jsonUtil.Serialize(context.config.skillChanges.skillPointsSystem));
+            var skillChanges = context.config.skillChanges;
+            var pointsSystem = skillChanges.skillPointsSystem with
+            {
+                enable = skillChanges.enable && skillChanges.skillPointsSystem.enable
+            };
+
+            return new ValueTask<string>(jsonUtil.Serialize(pointsSystem));
         }
 
         public ValueTask<string> HandleGetSkillsConfig()
         {
-            return new ValueTask<string>(jsonUtil.Serialize(context.config.skillChanges.customMultipliers));
+            var skillChanges = context.config.skillChanges;
+            var multipliers = skillChanges.customMultipliers;
+
+            //When the whole module is off the client gets values that change nothing
+            var response = new SkillsConfigResponse(
+                skillChanges.enable,
+                skillChanges.enable ? multipliers.globalXPMultiplier : 1,
+                skillChanges.enable ? multipliers.skillXPMultipliers : new(),
+                skillChanges.enable ? multipliers.skillBuffMultipliers : new()
+            );
+
+            return new ValueTask<string>(jsonUtil.Serialize(response));
         }
     }
+
+    public record SkillsConfigResponse(
+        bool enable,
+        double globalXPMultiplier,
+        Dictionary<string, double> skillXPMultipliers,
+        Dictionary<string, double> skillBuffMultipliers
+    );
 }

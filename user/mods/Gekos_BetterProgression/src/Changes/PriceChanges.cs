@@ -25,7 +25,10 @@ public static class PriceChanges
                 List<Item> assorts = trader.Value.Assort.Items.FindAll((i) => i.Template == priceChange.Key);
                 foreach (Item assort in assorts)
                 {
-                    BarterScheme scheme = trader.Value.Assort.BarterScheme[assort.Id][0][0];
+                    //Items that are only part of another offer don't have a price of their own
+                    if (!trader.Value.Assort.BarterScheme.TryGetValue(assort.Id, out var offers)) continue;
+
+                    BarterScheme? scheme = offers.FirstOrDefault()?.FirstOrDefault();
                     if (scheme == null)
                     {
                         continue;

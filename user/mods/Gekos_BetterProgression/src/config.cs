@@ -5,6 +5,7 @@ namespace GekosBetterProgression;
 public record GekoConfig
 {
 
+    public Dictionary<string, List<string>> containerVariants { get; set; } = new();
     public required SecureContainerProgression secureContainerProgression { get; set; }
     public required FleaMarketChanges fleaMarketChanges { get; set; }
     public required HideoutBuildsChanges hideoutBuildsChanges { get; set; }
@@ -155,7 +156,6 @@ public record GekoConfig
         public bool enableExtraQuestRewards { get; set; }
         public bool addCustomTrades { get; set; }
 
-        public required Dictionary<string, int> stackSizeOverride { get; set; }
         public required ContainerSizeChanges containerSizeChanges { get; set; }
         public required Dictionary<string, int> priceChanges { get; set; }
 
@@ -247,6 +247,15 @@ public record GekoConfig
             public required List<FireRateRule> fireRateRules { get; set; }
 
             public required UpshiftRules upshiftRules { get; set; }
+            public MagazineRules magazineRules { get; set; } = new();
+
+            public record MagazineRules
+            {
+                public bool enable { get; set; }
+                public bool logChanges { get; set; }
+                public double capacityTolerance { get; set; } = 0.1;
+                public double tierDelayPerStep { get; set; } = 1;
+            }
 
             public record WeaponCaliberBase
             {

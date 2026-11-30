@@ -9,6 +9,13 @@
 //
 
 {
+    //Alternative versions of a container. Whatever this mod changes about the container on the left is also applied to the ones in its list
+    //If you want a variant to be left alone just remove it from here
+    "containerVariants": {
+        "5c093ca986f7740a1867ab12": ["676008db84e242067d0dc4c9"], //Kappa: Desecrated Kappa
+        "5857a8bc2459772bad15db29": ["665ee77ccf2d642e98220bca"]  //Gamma: the other Gamma
+    },
+
     //Apply changes to secure containers and the ways to obtain them
     //Most safe containers have been made slightly bigger (2 to 4 extra slots on each)
     //Alpha is obtainable from Delivery from the Past
@@ -99,11 +106,13 @@
             },
 
             //Multiply the buff effect of specific skill buffs
+            //Mag Drills speed buffs work differently from vanilla: the time an action takes is divided by (1 + buff), so it gets closer and closer to zero without ever reaching it
+            //This means you can raise them as much as you want without breaking anything. For example a total buff of 100% halves the time and one of 300% brings it down to a quarter
             "skillBuffMultipliers": {
                 "StrengthBuffLiftWeightInc": 2.5,
-                "MagDrillsLoadSpeed": 2,
-                "MagDrillsUnloadSpeed": 3,
-                "MagDrillsInventoryCheckSpeed": 2,
+                "MagDrillsLoadSpeed": 4,
+                "MagDrillsUnloadSpeed": 6,
+                "MagDrillsInventoryCheckSpeed": 3,
                 "CharismaDailyQuestsRerollDiscount": 10,
                 "CharismaHealingDiscount": 10,
                 "CharismaInsuranceDiscount": 10,
@@ -357,18 +366,6 @@
         //Enable or disable the custom trades defined in the advanced config customTrades.json5
         "addCustomTrades": true,
 
-        //Change maximum stack size for the given items
-        "stackSizeOverride": {
-            //Special items used in quests
-            //Unfortunately BSG's spaghetti code makes it so that placing one of these consumes the entire stack instead of just one unit so i disabled the changes. Feel free to re-enable them if you still want them
-            //To do so remove the "//" at the start of the desired lines
-            //"5991b51486f77447b112d44f": 3, //MS2000 Marker
-            //"5ac78a9b86f7741cca0bbd8d": 3, //Signal Jammer
-            //"5b4391a586f7745321235ab2": 3, //Wi-fi Camera
-            //Others
-            //"6656560053eaaa7a23349c86": 5, //Lega Medals
-        },
-
         //Change sizes of containers
         "containerSizeChanges": {
             "enable": true,
@@ -523,7 +520,7 @@
                     "loyaltyDelta": 0.5
                 },
                 {
-                    "caliber": "Caliber752x25TT",
+                    "caliber": "Caliber762x25TT",
                     "loyaltyDelta": 0.5
                 },
                 {
@@ -574,7 +571,14 @@
 
             //Disable the ammo balancing module on the following calibers
             "ignoreCalibers": [
-                "Caliber26x75" //Flare gun
+                //Special ammo that penetration and damage don't describe well, it stays at its vanilla tier
+                "Caliber26x75", //Flare gun
+                "Caliber40x46", //40mm grenades
+                "Caliber40mmRU", //VOG-25 grenade
+                "Caliber30x29", //VOG-30 grenade
+                "Caliber23x75", //KS-23 shells
+                "Caliber725", //ShG-2 rocket
+                "Caliber20x1mm" //Disk
             ],
 
             //Settings specific to hideout crafts of ammo
@@ -612,6 +616,21 @@
             //All weapons will bring all of their default parts to their same loyalty level. If multiple weapons share the same default parts the lowest level is picked
             //For example if this is true the default m4 gas block will always be found on the same loyalty level as the m4
             "attachmentsFollowDefaultBuild": true,
+
+            //Place every magazine based on the weapons that can use it, including the ones that don't come with any weapon by default
+            //Each magazine starts from the tier of the lowest tier weapon that accepts it, then gets pushed back if it holds more than that weapon's default magazine
+            //This takes priority over attachmentsFollowDefaultBuild for magazines
+            "magazineRules": {
+                "enable": true,
+                "logChanges": false, //For debugging
+
+                //Going up in capacity, every magazine size that is bigger than the previous step by more than this counts as a new step. 0.1 means 10%
+                //For example with a 30 rounds default and 33, 40, 60 and 100 rounds variants on sale, the 33 one counts as the same size as the default and the others are one, two and three steps up
+                "capacityTolerance": 0.1,
+                //How many tiers each step delays a magazine by. Decimal values are fine
+                "tierDelayPerStep": 1
+            },
+
             //Add this delta if the weapon contains any attachments that cannot be purchased at the trader level the weapon would otherwise be placed at
             //Won't affect attachments that are part of the default build of the weapon
             //If attachmentsFollowDefaultBuild is set to false i reccomend setting this to 0

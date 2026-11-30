@@ -35,7 +35,13 @@ public class SICCCaseChanges()
             newFilter.Add((MongoId)item);
         }
 
-        context.tables.Templates.Items[ItemTpl.CONTAINER_SICC].Properties!.Grids!.First().Properties!.Filters!.First().Filter = newFilter;
+        foreach (var containerId in Utils.WithVariants(ItemTpl.CONTAINER_SICC.ToString(), context))
+        {
+            if (!context.tables.Templates.Items.TryGetValue(containerId, out var template)) continue;
+
+            var gridFilter = template.Properties?.Grids?.FirstOrDefault()?.Properties?.Filters?.FirstOrDefault();
+            if (gridFilter is not null) gridFilter.Filter = new HashSet<MongoId>(newFilter);
+        }
 
         return true;
     }

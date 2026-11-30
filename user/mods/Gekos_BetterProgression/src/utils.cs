@@ -21,10 +21,32 @@ public static class Utils
         "6656560053eaaa7a23349c86"  // Lega Medal
     };
 
-    private static readonly Dictionary<string, int> Purchasability = new();
+    //For each item the best known loyalty level it can be bought at, and the offer that proves it
+    private static readonly Dictionary<string, (int loyalty, string offer)> Purchasability = new();
+
+    private static Dictionary<string, List<string>>? DefaultBuilds;
 
     private static readonly Dictionary<string, List<Item>> CachedAttachments = new();
     private static readonly HashSet<string> MissingTemplateWarned = new();
+
+    // ---------------------------------------------
+    // VARIANTS
+    // ---------------------------------------------
+
+    //The given container followed by all of its variants listed in the config
+    public static IEnumerable<string> WithVariants(string containerId, Context context)
+    {
+        yield return containerId;
+
+        if (context.config.containerVariants is not null
+            && context.config.containerVariants.TryGetValue(containerId, out var variants))
+        {
+            foreach (var variant in variants)
+            {
+                if (variant != containerId) yield return variant;
+            }
+        }
+    }
 
     // ---------------------------------------------
     // DOGTAGS
@@ -72,6 +94,12 @@ public static class Utils
         return found;
     }
 
+    //True for items that are sold on their own, false for the parts that come along with them
+    public static bool IsOffer(Item item)
+    {
+        return item.ParentId == "hideout";
+    }
+
     public static bool IsCurrency(MongoId template)
     {
         return Currencies.Contains(template);
@@ -79,14 +107,18 @@ public static class Utils
 
     public static List<string> GetDefaultAttachments(string weaponId, Context context)
     {
-        var presets = context.presetHelper.GetDefaultWeaponPresets();
-
-        if (!presets.TryGetValue(weaponId, out var preset) || preset == null)
+        if (DefaultBuilds is null)
         {
-            return new();
+            //SPT keys these presets by their own ID, so they have to be indexed by the weapon they belong to
+            DefaultBuilds = new();
+            foreach (var preset in context.presetHelper.GetDefaultWeaponPresets().Values)
+            {
+                if (preset?.Encyclopedia is not { } weapon) continue;
+                DefaultBuilds[weapon.ToString()] = preset.Items.Select(x => (string)x.Template).ToList();
+            }
         }
 
-        return preset.Items.Select(x => (string)x.Template).ToList();
+        return DefaultBuilds.TryGetValue(weaponId, out var parts) ? parts : new();
     }
 
     // ---------------------------------------------
@@ -185,8 +217,10 @@ public static class Utils
         Dictionary<string, ChangedItem> tierOverrides,
         Context context)
     {
+        //The offer that proved it might be one the caller wants to ignore, like the gun whose own parts are being checked
         if (Purchasability.TryGetValue(itemId, out var cached)
-            && cached <= tierCutoff)
+            && cached.loyalty <= tierCutoff
+            && !skip.Contains(cached.offer))
         {
             return true;
         }
@@ -248,9 +282,10 @@ public static class Utils
                 if (excludeQuestlocks && IsQuestLocked(trade, trader, context)) continue;
                 if (skip.Contains(trade.Id)) continue;
 
-                Purchasability[itemId] = Purchasability.ContainsKey(itemId)
-                    ? Math.Min(Purchasability[itemId], loyalty)
-                    : loyalty;
+                if (!Purchasability.TryGetValue(itemId, out var known) || loyalty < known.loyalty)
+                {
+                    Purchasability[itemId] = (loyalty, tradeKey);
+                }
 
                 return true;
             }
@@ -338,7 +373,18 @@ public static class Utils
     {
         var trader = context.tables.Traders[traderId];
 
-        trader.QuestAssort["success"][trade] = lockQuest;
+        if (trader.QuestAssort is null)
+        {
+            context.logger.Warning($"Trader {traderId} doesn't support quest locks, trade {trade} stays unlocked");
+            return;
+        }
+
+        if (!trader.QuestAssort.TryGetValue("success", out var successLocks) || successLocks is null)
+        {
+            successLocks = new();
+            trader.QuestAssort["success"] = successLocks;
+        }
+        successLocks[trade] = lockQuest;
 
         var rewards = context.tables.Templates.Quests[lockQuest].Rewards?["Success"];
 
@@ -364,7 +410,7 @@ public static class Utils
     {
         foreach (var req in craft.Requirements)
         {
-            req.RequiredLevel = level;
+            if (req.Type == "Area") req.RequiredLevel = level;
         }
     }
 
@@ -492,28 +538,21 @@ public static class Utils
         Trader trader,
         Context context)
     {
-        try
-        {
-            var locks = trader.QuestAssort["success"].Keys
-                .Concat(trader.QuestAssort["started"].Keys)
-                .Concat(trader.QuestAssort["fail"].Keys);
+        if (trader.QuestAssort is null) return false;
 
-            return locks.Contains(trade.Id);
-        }
-        catch (Exception ex)
+        //Some modded traders don't define all of these lists, each one has to be checked on its own
+        foreach (var state in QuestLockStates)
         {
-            context.logger.Warning(
-                $"Failed to fetch quest locks for {trader.Base.Name} ({trader.Base.Id})"
-            );
-
-            if (context.config.dev.showFullError)
+            if (trader.QuestAssort.TryGetValue(state, out var locks) && locks is not null && locks.ContainsKey(trade.Id))
             {
-                context.logger.Error(ex.ToString());
+                return true;
             }
-
-            return false;
         }
+
+        return false;
     }
+
+    private static readonly string[] QuestLockStates = ["success", "started", "fail"];
 
     // ---------------------------------------------
     // PATHS

@@ -96,6 +96,7 @@
     }
   },
   //Add custom trades
+  //Each trader can be given either a single trade like the ones below or a list of them: [ { ...trade... }, { ...trade... } ]
   "customTrades": {
     //Prapor
     "54cb50c76803fa8b248b4571": {
