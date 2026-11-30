@@ -23,6 +23,13 @@ public static class Core
 
         ApplyOverrides(context);
 
+        //Needs the final loyalty level of every weapon, so it has to come after everything that can move one
+        if (context.config.algorithmicalRebalancing.weaponRules.enable
+            && context.config.algorithmicalRebalancing.weaponRules.magazineRules.enable)
+        {
+            Magazines.Rebalance(context);
+        }
+
         if (context.config.algorithmicalRebalancing.ammoRules.craftSettings.enable) Ammo.RebalanceAmmoCrafts(context);
 
         return true;
@@ -43,34 +50,53 @@ public static class Core
 
         foreach (var item in itemsForSale)
         {
-            if (cfg.explicitLoyaltyOverride.trades.ContainsKey(item.Id)) continue;
-            if (cfg.explicitLoyaltyOverride.items.ContainsKey(item.Template)) continue;
+            //Parts that come with an offer (such as the attachments of a gun) aren't offers themselves
+            if (!Utils.IsOffer(item)) continue;
+            if (!context.tables.Templates.Items.ContainsKey(item.Template)) continue;
+            if (HasOverride(item, context)) continue;
 
             var changed = CreateChangedItemForItem(item, trader, itemsForSale, context);
             if (changed is null) continue;
 
             // Final modifications
-            if (Utils.IsQuestLocked(changed.trade, changed.trader, context))
-            {
-                changed.score += (float)cfg.questLockDelta;
-                if (cfg.logBartersAndLocks) context.logger.Info(context.tables.Templates.Items[changed.trade.Template].Name + " is a quest-locked item\t(Trade ID: " + changed.trade.Id + ")");
-            }
-
-            if (Utils.IsBarterTrade(changed.trade, changed.trader))
-            {
-                changed.score += (float)cfg.barterDelta;
-                if (cfg.logBartersAndLocks) context.logger.Info(context.tables.Templates.Items[changed.trade.Template].Name + " is a bartered item\t(Trade ID: " + changed.trade.Id + ")");
-            }
-
-            if (cfg.deltaByTrader.ContainsKey(trader.Base.Id)) changed.score += (float)cfg.deltaByTrader[trader.Base.Id];
-
-            if (cfg.explicitLoyaltyDelta.trades.TryGetValue(changed.trade.Id, out var tradeD)) changed.score += (float)tradeD;
-            if (cfg.explicitLoyaltyDelta.items.TryGetValue(changed.trade.Template, out var itemD)) changed.score += (float)itemD;
+            changed.score += TradeAdjustments(changed.trade, changed.trader, context);
 
             var level = Utils.LoyaltyFromScore(changed.score, cfg.clampToMaxLevel);
             if (!changedItems.ContainsKey(level)) changedItems[level] = new List<ChangedItem>();
             changedItems[level].Add(changed);
         }
+    }
+
+    public static bool HasOverride(Item item, Context context)
+    {
+        var overrides = context.config.algorithmicalRebalancing.explicitLoyaltyOverride;
+        return overrides.trades.ContainsKey(item.Id) || overrides.items.ContainsKey(item.Template);
+    }
+
+    //Score changes that depend on how a specific offer is sold rather than on the item being sold
+    public static float TradeAdjustments(Item trade, Trader trader, Context context)
+    {
+        var cfg = context.config.algorithmicalRebalancing;
+        float delta = 0;
+
+        if (Utils.IsQuestLocked(trade, trader, context))
+        {
+            delta += (float)cfg.questLockDelta;
+            if (cfg.logBartersAndLocks) context.logger.Info(context.tables.Templates.Items[trade.Template].Name + " is a quest-locked item\t(Trade ID: " + trade.Id + ")");
+        }
+
+        if (Utils.IsBarterTrade(trade, trader))
+        {
+            delta += (float)cfg.barterDelta;
+            if (cfg.logBartersAndLocks) context.logger.Info(context.tables.Templates.Items[trade.Template].Name + " is a bartered item\t(Trade ID: " + trade.Id + ")");
+        }
+
+        if (cfg.deltaByTrader.TryGetValue(trader.Base.Id, out var traderD)) delta += (float)traderD;
+
+        if (cfg.explicitLoyaltyDelta.trades.TryGetValue(trade.Id, out var tradeD)) delta += (float)tradeD;
+        if (cfg.explicitLoyaltyDelta.items.TryGetValue(trade.Template, out var itemD)) delta += (float)itemD;
+
+        return delta;
     }
 
     private static ChangedItem? CreateChangedItemForItem(Item item, Trader trader, IEnumerable<Item> itemsForSale, Context context)
@@ -95,16 +121,19 @@ public static class Core
             }
             else if (itemHelper.IsOfBaseclass(item.Template, BaseClasses.AMMO_BOX))
             {
-                try
+                var content = context.tables.Templates.Items[item.Template].Properties?
+                    .StackSlots?.FirstOrDefault()?.Properties?
+                    .Filters?.FirstOrDefault()?.Filter?.FirstOrDefault();
+
+                if (content is { } boxedAmmo && context.tables.Templates.Items.TryGetValue(boxedAmmo, out var boxedTemplate))
                 {
-                    dynamic tpl = context.tables.Templates.Items[item.Template];
-                    ammo = (string)tpl.Properties.StackSlots[0].Props.filters[0].Filter[0];
-                    loyaltyScore = Ammo.ScoreAmmo(context.tables.Templates.Items[ammo], context);
+                    ammo = boxedAmmo;
+                    loyaltyScore = Ammo.ScoreAmmo(boxedTemplate, context);
                     ammoOrBox = true;
                 }
-                catch
+                else
                 {
-                    ammoOrBox = false;
+                    context.logger.Warning($"Could not tell what ammo is inside the ammo box {item.Template}, leaving it where it is");
                 }
             }
 

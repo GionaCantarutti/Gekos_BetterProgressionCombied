@@ -71,8 +71,12 @@ public static class Ammo
         {
             var ammoId = craft.EndProduct;
             if (!context.itemHelper.IsOfBaseclass(ammoId, BaseClasses.AMMO)) continue;
+            if (!context.tables.Templates.Items.TryGetValue(ammoId, out var template)) continue;
 
-            float score = ScoreAmmo(context.tables.Templates.Items[ammoId], context);
+            var caliber = template.Properties?.Caliber;
+            if (caliber is null || config.ignoreCalibers.Contains(caliber)) continue;
+
+            float score = ScoreAmmo(template, context);
 
             if (Utils.IsQuestLockedCraft(craft)) score += (float)context.config.algorithmicalRebalancing.questLockDelta;
 

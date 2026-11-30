@@ -1,3 +1,4 @@
+using SPTarkov.Server.Core.Models.Enums;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 
 namespace GekosBetterProgression.AlgoRebalance;
@@ -40,42 +41,53 @@ public static class Weapon
     // Move attachments that are part of some default build to the same tier of the weapon they are part of the build for
     public static void FollowDefaultBuild(Dictionary<int, List<ChangedItem>> changedItems, Context context)
     {
+        var cfg = context.config.algorithmicalRebalancing;
         var changesById = Utils.IndexById(changedItems);
+
+        //First find the lowest score among all the weapons that come with each part
+        var partScores = new Dictionary<string, float>();
 
         foreach (var weaponChange in changesById.Values)
         {
             if (!weaponChange.isWeapon) continue;
 
-            var parts = Utils.GetDefaultAttachments(weaponChange.trade.Template, context);
-
-            foreach (var part in parts)
+            foreach (var part in Utils.GetDefaultAttachments(weaponChange.trade.Template, context))
             {
-                var level = Utils.LoyaltyFromScore(weaponChange.score, context.config.algorithmicalRebalancing.clampToMaxLevel);
-                var partTrades = Utils.FindTrades(part, context);
+                //Weapons follow their own rules, the weapon itself is also listed among the parts of its preset
+                if (part == weaponChange.trade.Template.ToString()) continue;
+                if (context.itemHelper.IsOfBaseclass(part, BaseClasses.WEAPON)) continue;
 
-                foreach (var partTrade in partTrades)
+                if (!partScores.TryGetValue(part, out var best) || weaponChange.score < best)
                 {
-                    changesById.TryGetValue(partTrade.trade.Id.ToString(), out var oldPartChange);
-                    if (oldPartChange != null)
-                    {
-                        var oldLevel = Utils.LoyaltyFromScore(oldPartChange.score, context.config.algorithmicalRebalancing.clampToMaxLevel);
-                        if (oldLevel <= level)
-                        {
-                            continue;
-                        }
-                        else
-                        {
-                            if (changedItems.ContainsKey(oldLevel))
-                            {
-                                changedItems[oldLevel] = changedItems[oldLevel].Where(item => item.trade.Id != partTrade.trade.Id).ToList();
-                            }
-                        }
-                    }
-
-                    if (!changedItems.ContainsKey(level)) changedItems[level] = new List<ChangedItem>();
-
-                    changedItems[level].Add(new ChangedItem(partTrade.trade, weaponChange.score, partTrade.trader, false, false));
+                    partScores[part] = weaponChange.score;
                 }
+            }
+        }
+
+        //Then move every offer of those parts, keeping what's specific to each offer
+        foreach (var trader in context.tables.Traders.Values)
+        {
+            if (trader?.Base is null || trader.Assort?.Items is null || trader.Assort.LoyalLevelItems is null) continue;
+            if (cfg.excludeTraders.Contains(trader.Base.Id)) continue;
+
+            foreach (var offer in trader.Assort.Items)
+            {
+                if (!Utils.IsOffer(offer) || Core.HasOverride(offer, context)) continue;
+                if (!partScores.TryGetValue(offer.Template, out var weaponScore)) continue;
+
+                float score = weaponScore + Core.TradeAdjustments(offer, trader, context);
+                int level = Utils.LoyaltyFromScore(score, cfg.clampToMaxLevel);
+
+                if (changesById.TryGetValue(offer.Id.ToString(), out var oldChange))
+                {
+                    int oldLevel = Utils.LoyaltyFromScore(oldChange.score, cfg.clampToMaxLevel);
+                    if (oldLevel <= level) continue;
+
+                    if (changedItems.TryGetValue(oldLevel, out var oldList)) oldList.Remove(oldChange);
+                }
+
+                if (!changedItems.ContainsKey(level)) changedItems[level] = new List<ChangedItem>();
+                changedItems[level].Add(new ChangedItem(offer, score, trader, false, false));
             }
         }
     }
@@ -133,13 +145,19 @@ public static class Weapon
         var config = context.config.algorithmicalRebalancing;
         var reverse = config.weaponRules.upshiftRules.shiftDownInstead;
 
-        var keys = changedItems.Keys.OrderBy(k => k).ToList();
+        int? previousLevel = null;
 
-        for (int idx = 0; idx < keys.Count; idx++)
+        while (true)
         {
-            int index = reverse ? keys.Count - idx - 1 : idx;
-            var levelKey = keys[index];
-            var changesInLevel = changedItems.ContainsKey(levelKey) ? changedItems[levelKey] : null;
+            //Looked up again every time because shifting can create levels that weren't there before and those need processing too
+            var remaining = changedItems.Keys
+                .Where(k => previousLevel is null || (reverse ? k < previousLevel : k > previousLevel))
+                .ToList();
+            if (remaining.Count == 0) break;
+
+            var levelKey = reverse ? remaining.Max() : remaining.Min();
+            previousLevel = levelKey;
+            var changesInLevel = changedItems[levelKey];
 
             if (changesInLevel == null || changesInLevel.Count == 0) continue;
 
