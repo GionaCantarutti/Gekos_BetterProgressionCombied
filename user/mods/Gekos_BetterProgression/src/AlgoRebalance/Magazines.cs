@@ -118,8 +118,15 @@ public static class Magazines
             initialScores[magazine] = anchor.Level + steps * rules.capacityStepDelta;
         }
 
+        //Overridden magazines don't count for the shifting. One that still has an offer without an override does,
+        //since that offer is placed by these rules
+        var rankable = magazineOffers
+            .Where(m => !Core.HasOverride(m.offer, context))
+            .Select(m => (string)m.offer.Template)
+            .ToHashSet();
+
         var shifts = rules.upshiftRules.enable
-            ? Upshifts(initialScores, weapons, capacities, context)
+            ? Upshifts(initialScores.Where(s => rankable.Contains(s.Key)).ToDictionary(), weapons, capacities, context)
             : new Dictionary<string, int>();
 
         foreach (var (offer, trader) in magazineOffers)
