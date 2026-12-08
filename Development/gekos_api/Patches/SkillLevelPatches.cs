@@ -71,6 +71,9 @@ namespace gekos_api.Patches
                 AccessTools.Method(typeof(Skill), nameof(Skill.CalculateExpOnFirstLevels)),
                 AccessTools.Method(typeof(Skill), nameof(Skill.CalculateRealEarnedExpForLobby)),
                 AccessTools.Method(typeof(Skill), nameof(Skill.OnTrigger)),
+                //Server updates are compared against a temporary copy of the skills that has no allocated points.
+                //Comparing total levels would announce a level up on every single update
+                AccessTools.Method(typeof(BaseSkill), nameof(BaseSkill.UpdateFromAnother)),
                 //The hideout gym stops giving XP to elite skills and scales XP by level
                 AccessTools.Method(typeof(WorkoutBehaviour), nameof(WorkoutBehaviour.CalculateExperience))
             };

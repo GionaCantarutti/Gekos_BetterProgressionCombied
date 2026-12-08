@@ -55,7 +55,7 @@ public record ModMetadata : IModMetadata
     /// <summary>
     ///  The version of the mod, follows SEMVER rules (https://semver.org/)
     /// </summary>
-    public SemanticVersioning.Version Version { get; init; } = new("2.2.0");
+    public SemanticVersioning.Version Version { get; init; } = new("2.2.1");
 
     /// <summary>
     /// What version of SPT is your mod made for, follows SEMVER rules (https://semver.org/)
@@ -128,6 +128,7 @@ public class PostDBLoader(
         GlobalTable globalTable,
         LocaleTable localeTable,
         QuestConfig questConfig,
+        RagfairConfig ragfairConfig,
         LocaleService localeService
 )
     : IOnLoad // Implement the `IOnLoad` interface so that this mod can do something
@@ -180,6 +181,12 @@ public class PostDBLoader(
         SafelyRunIf(cfg.fleaMarketChanges.disableFleaMarket, () => FleaChanges.Apply(context), log,
             "Disabling flea market...",
             "Failed to disable flea market!");
+
+        //The server only honours the per item flea restrictions while this list is enabled
+        if (cfg.fleaMarketChanges.disableFleaMarket && !ragfairConfig.Dynamic.Blacklist.EnableBsgList)
+        {
+            logger.Warning("The flea market can't be disabled because another mod turned off the BSG flea blacklist. If you use SVM, check the \"Disable BSG Flea market blacklist\" option in its Flea Market section");
+        }
 
         SafelyRunIf(cfg.hideoutBuildsChanges.enable, () => BuildChanges.Apply(context), log,
             "Applying changes to hideout build costs...",
