@@ -18,7 +18,7 @@ using System.Collections;
 
 namespace gekos_api
 {
-    [BepInPlugin("gekos_api_uniqueGUID", "gekos_api", "0.5.1")]
+    [BepInPlugin("com.geko.gekosbetterprogression", "gekos_api", "2.2.2")]
     public class Plugin : BaseUnityPlugin
     {
         public static ManualLogSource LogSource;
