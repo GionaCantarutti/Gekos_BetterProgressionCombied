@@ -1,8 +1,24 @@
 <button type="button" class="use @(IsUsed ? "" : "add")" @onclick="Toggle" title="@(IsUsed ? "Stop using this preset" : "Use this preset, on top of the others")" aria-label="@(IsUsed ? $"Stop using {Preset}" : $"Use {Preset}")" data-use>@(IsUsed ? "−" : "+")</button>
+@if (isEditing)
+{
+    <div class="grow edit" data-edit-form>
+        <label>Name <input @bind="name" maxlength="60" data-edit-name /></label>
+        <label>Description <textarea rows="3" @bind="description" placeholder="Optional, shown to whoever you share it with" data-edit-description></textarea></label>
+        <div>
+            <button type="button" class="primary" @onclick="Apply" data-edit-confirm>Apply</button>
+            <button type="button" class="quiet" @onclick="() => isEditing = false" data-edit-cancel>Cancel</button>
+        </div>
+    </div>
+    return;
+}
 <div class="grow">
     <b>@Preset</b> @if (State.Draft.IsUserPreset(Preset)) { <span class="dim">· made or imported by you</span> }
     <p>@State.Draft.DescribePreset(Preset)</p>
 </div>
+@if (State.Draft.IsUserPreset(Preset) && !isDeleting)
+{
+    <button type="button" class="quiet" @onclick="StartEditing" title="Change the name and description" data-edit>Edit</button>
+}
 @if (Delete is not null && State.Draft.IsUserPreset(Preset))
 {
     @if (isDeleting)
@@ -23,6 +39,24 @@
     [Parameter, EditorRequired] public Action Toggle { get; set; } = null!;
     [Parameter] public Action? Delete { get; set; }
 
+    /// <summary>Gets the new name and description, returns false if they can't be used</summary>
+    [Parameter, EditorRequired] public Func<string, string, bool> Edit { get; set; } = null!;
+
     private bool isDeleting;
+    private bool isEditing;
+    private string name = "";
+    private string description = "";
     private bool IsUsed => State.Draft.Presets.Contains(Preset);
+
+    private void StartEditing()
+    {
+        name = Preset;
+        description = State.Draft.DescribePreset(Preset);
+        isEditing = true;
+    }
+
+    private void Apply()
+    {
+        if (Edit(name, description)) isEditing = false;
+    }
 }

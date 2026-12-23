@@ -101,6 +101,17 @@ public class SettingsDraft
         if (CanDeletePreset(preset)) loader.DeletePreset(preset);
     }
 
+    /// <summary>Changes the file right away, no matter if the preset is in use</summary>
+    public void EditPreset(string preset, string name, string description)
+    {
+        name = loader.EditPreset(preset, name, description);
+        Presets = Presets.Select(Renamed).ToList();
+        savedPresets = savedPresets.Select(Renamed).ToList();
+        layers = layers.Select(layer => (Renamed(layer.preset), layer.config)).ToList();
+
+        string Renamed(string other) => other == preset ? name : other;
+    }
+
     /// <summary>Everything that's different from the defaults ends up in the new preset, which can then take the place of the other presets and the player's changes</summary>
     public string CreatePreset(string name, string description, bool use)
     {

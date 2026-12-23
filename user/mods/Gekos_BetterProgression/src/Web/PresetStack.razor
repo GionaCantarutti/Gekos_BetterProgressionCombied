@@ -37,7 +37,7 @@
             <div class="layer active @(dragged == preset ? "dragged" : "") @(dragged is not null && dragged != preset && target == preset ? (IsAbove(preset) ? "above" : "below") : "")"
                  @key="preset" @onpointerenter="e => Hover(e, preset)" data-preset="@preset">
                 <span class="handle" tabindex="0" role="button" title="Drag to reorder, or use the arrow keys" aria-label="@($"Reorder {preset}")" @onpointerdown="() => dragged = target = preset" @onkeydown="e => MoveWithKey(e, preset)">⠿</span>
-                <PresetInfo Preset="@preset" Toggle="() => Toggle(preset)" />
+                <PresetInfo Preset="@preset" Toggle="() => Toggle(preset)" Edit="(name, description) => Edit(preset, name, description)" />
             </div>
         }
         @if (FromTheTop.Count == 0)
@@ -62,7 +62,7 @@
         @foreach (string preset in State.Draft.UnusedPresets)
         {
             <article class="layer" @key="@($"unused {preset}")" data-preset="@preset">
-                <PresetInfo Preset="@preset" Toggle="() => Toggle(preset)" Delete="() => Delete(preset)" />
+                <PresetInfo Preset="@preset" Toggle="() => Toggle(preset)" Edit="(name, description) => Edit(preset, name, description)" Delete="() => Delete(preset)" />
             </article>
         }
     </div>
@@ -131,6 +131,12 @@
         isCreating = false;
         newName = newDescription = "";
     });
+
+    private bool Edit(string preset, string name, string description)
+    {
+        Try(() => State.Draft.EditPreset(preset, name, description));
+        return problem is null;
+    }
 
     private void Delete(string preset) => Try(() => State.Draft.DeletePreset(preset));
 

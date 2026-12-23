@@ -1,0 +1,12 @@
+//Re-enables the flea market and disables FiR requirement removals
+{
+    "fleaMarketChanges": {
+        "disableFleaMarket": false,
+        "stillAllowKeys": false
+    },
+    "misc": {
+        "removeFirFromQuests": false,
+        "removeFirFromHideout": false,
+        "removeFirFromFlea": false
+    }
+}

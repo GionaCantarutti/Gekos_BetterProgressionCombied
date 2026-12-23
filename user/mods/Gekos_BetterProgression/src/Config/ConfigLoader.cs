@@ -49,7 +49,7 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
         //    }
         //
         //To remove something from a section that lists items set it to null, for example "5c093ca986f7740a1867ab12": null
-        //"presets" are groups of settings from the presets folder. You can pick more than one, later ones win over earlier ones, for example ["default", "barter-flea"]. Your own settings always win over them
+        //"presets" are groups of settings from the presets folder. You can pick more than one, later ones win over earlier ones, for example ["default", "Barter-only Flea"]. Your own settings always win over them
         """;
 
     /// <summary>The settings Load() ended up with, before anything is turned off by disableVibeCodedFeatures</summary>
@@ -200,7 +200,7 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
         }
         catch (JsonException)
         {
-            throw Error($"\"{PRESETS}\" has to be a list of names, for example [\"barter-flea\"]");
+            throw Error($"\"{PRESETS}\" has to be a list of names, for example [\"Barter-only Flea\"]");
         }
     }
 
@@ -237,8 +237,40 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
         var changes = ConfigMerger.Difference(ReadMain(), settings, typeof(GekoConfig));
         foreach (string option in NOT_IN_PRESETS) changes.Remove(option);
 
-        string comment = string.Concat(description.Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0).Select(line => $"//{line}\n"));
-        return WritePreset(name, comment + ToText(changes));
+        return WritePreset(name, ToComment(description) + ToText(changes));
+    }
+
+    private static string ToComment(string description)
+    {
+        return string.Concat(description.Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0).Select(line => $"//{line}\n"));
+    }
+
+    /// <summary>Changes the name and description of a preset made or imported by the player. If the user file mentions it, it does so by the new name afterwards</summary>
+    public string EditPreset(string preset, string name, string description)
+    {
+        if (!IsUserPreset(preset)) throw Error($"\"{preset}\" can't be changed, only presets made or imported by you can");
+        name = CleanName(name, preset);
+
+        string path = Path.Combine(folder, PresetFile(preset)!);
+        string text = string.Join("\n", File.ReadAllText(path).Split('\n').SkipWhile(line => line.Trim().StartsWith("//")));
+        File.WriteAllText(path, ToComment(description) + text);
+        if (name == preset) return name;
+
+        string renamed = Path.Combine(folder, USER_PRESETS_FOLDER, name + ".json5");
+        File.Move(path, renamed);
+        try
+        {
+            var user = ReadUser();
+            var presets = PresetsOf(user);
+            if (presets.Contains(preset)) SaveUser(presets.Select(other => other == preset ? name : other), user);
+        }
+        catch
+        {
+            //The server wouldn't start if the user file mentioned a preset that doesn't exist
+            File.Move(renamed, path);
+            throw;
+        }
+        return name;
     }
 
     /// <summary>Adds a preset that came from somewhere else, but only if it can be used</summary>
@@ -252,12 +284,18 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
 
     private string WritePreset(string name, string text)
     {
-        name = new string(name.Trim().Where(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '_').Take(60).ToArray()).Trim();
-        if (name.Length == 0) throw Error("The preset needs a name made of letters or numbers");
-        if (AvailablePresets().Contains(name, StringComparer.OrdinalIgnoreCase)) throw Error($"There already is a preset called \"{name}\"");
-
+        name = CleanName(name);
         Directory.CreateDirectory(Path.Combine(folder, USER_PRESETS_FOLDER));
         File.WriteAllText(Path.Combine(folder, USER_PRESETS_FOLDER, name + ".json5"), text);
+        return name;
+    }
+
+    //Fails if the name can't be used or is already taken by a preset other than the given one
+    private string CleanName(string name, string? except = null)
+    {
+        name = new string(name.Trim().Where(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '_').Take(60).ToArray()).Trim();
+        if (name.Length == 0) throw Error("The preset needs a name made of letters or numbers");
+        if (AvailablePresets().Where(preset => preset != except).Contains(name, StringComparer.OrdinalIgnoreCase)) throw Error($"There already is a preset called \"{name}\"");
         return name;
     }
 

@@ -1,0 +1,50 @@
+//Weapons and ammo sold by traders are a lot worse for their level (roughly -1 level worth), Ref is slightly harder to level up and the bitcoin farm is slower than vanilla
+{
+    "refChanges": {
+        "refStandingOnKill": {
+            "repByKillLevel": [
+                {
+                    "levelRange": [
+                        0,
+                        10
+                    ],
+                    "rep": 0.002
+                },
+                {
+                    "levelRange": [
+                        10,
+                        30
+                    ],
+                    "rep": 0.003
+                },
+                {
+                    "levelRange": [
+                        30,
+                        50
+                    ],
+                    "rep": 0.005
+                },
+                {
+                    "levelRange": [
+                        50,
+                        9999
+                    ],
+                    "rep": 0.008
+                }
+            ]
+        }
+    },
+    "bitcoinChanges": {
+        "btcFarmSpeedMult": 0.3,
+        "gpuBoostRate": 0.19
+    },
+    "algorithmicalRebalancing": {
+        "clampToMaxLevel": false,
+        "ammoRules": {
+            "globalDelta": 1
+        },
+        "weaponRules": {
+            "globalDelta": 1
+        }
+    }
+}

@@ -1,0 +1,14 @@
+//Skills level up slower, you only get one skill point every other level and you cannot allocate points in skills up to a level higher than your PMC level
+{
+    "skillChanges": {
+        "skillFreshEffectiveness": 1,
+        "skillFreshPoints": 1,
+        "customMultipliers": {
+            "globalXPMultiplier": 0.9
+        },
+        "skillPointsSystem": {
+            "skillPointsPerLevel": 0.5,
+            "limitToPlayerLevel": true
+        }
+    }
+}

@@ -1,0 +1,61 @@
+//Disable all mod features
+{
+    "secureContainerProgression": {
+        "enable": false
+    },
+    "fleaMarketChanges": {
+        "disableFleaMarket": false,
+        "stillAllowKeys": false
+    },
+    "hideoutBuildsChanges": {
+        "enable": false
+    },
+    "stashProgression": {
+        "enable": false
+    },
+    "skillChanges": {
+        "enable": false
+    },
+    "refChanges": {
+        "enable": false
+    },
+    "bitcoinChanges": {
+        "enable": false
+    },
+    "overrideInitialStanding": {
+        "enable": false
+    },
+    "misc": {
+        "removeFirFromQuests": false,
+        "removeFirFromHideout": false,
+        "removeFirFromFlea": false,
+        "craftProductMultiplier": 1,
+        "craftTimeMultiplier": 1,
+        "enableExtraQuestRewards": false,
+        "addCustomTrades": false,
+        "siccBuffs": {
+            "canHoldWhatDocsCan": false,
+            "additionalWhitelistedItems": []
+        },
+        "containerSizeChanges": {
+            "changes": {
+                "5aafbde786f774389d0cbc0f": null,
+                "5c127c4486f7745625356c13": null,
+                "5aafbcd986f7745e590fff23": null,
+                "12403f74773f49be6a2d84b7": null,
+                "ae9e418fd5d4c4eec4a0e6ea": null,
+                "672e2e7526ba61dbb88be7ff": null,
+                "672e2e758808bacbb9d5abc4": null
+            }
+        },
+        "priceChanges": {
+            "12403f74773f49be6a2d84b7": null,
+            "ae9e418fd5d4c4eec4a0e6ea": null,
+            "672e2e7526ba61dbb88be7ff": null,
+            "672e2e758808bacbb9d5abc4": null
+        }
+    },
+    "algorithmicalRebalancing": {
+        "enable": false
+    }
+}

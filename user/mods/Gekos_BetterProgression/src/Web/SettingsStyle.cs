@@ -16,7 +16,7 @@ public static class SettingsStyle
         .gk button.primary { background:var(--accent); border-color:var(--accent); color:#1a1710; font-weight:600; }
         .gk button.quiet { background:none; border-color:transparent; color:var(--dim); padding:3px 7px; }
         .gk button.quiet:hover { color:var(--text); background:var(--raised); }
-        .gk input, .gk select { font:inherit; color:var(--text); background:#101216; border:1px solid var(--line); border-radius:6px; padding:5px 8px; min-width:0; }
+        .gk input, .gk select, .gk textarea { font:inherit; color:var(--text); background:#101216; border:1px solid var(--line); border-radius:6px; padding:5px 8px; min-width:0; }
         .gk input[type=number] { width:92px; }
         .gk input[type=checkbox] { appearance:none; flex:none; width:36px; height:20px; padding:0; border-radius:10px; background:#3a404a; border:none; position:relative; cursor:pointer; margin:0; }
         .gk input[type=checkbox]::after { content:""; position:absolute; top:3px; left:3px; width:14px; height:14px; border-radius:50%; background:#c9ced6; transition:left .12s; }
@@ -134,6 +134,8 @@ public static class SettingsStyle
         .gk .tray h4 { margin:0; color:var(--preset); } .gk .tray h4 span { margin-left:8px; font-weight:400; color:var(--dim); }
         .gk .tray .empty { margin:0; padding:12px; border:1px dashed var(--line); border-radius:7px; color:var(--dim); text-align:center; }
         .gk .layer.active { background:#1d2a2b; border:1px solid #35524f; border-radius:7px; box-shadow:0 2px 5px #0006; user-select:none; }
+        .gk .edit { display:grid; gap:8px; user-select:text; } .gk .edit label { display:grid; gap:3px; color:var(--dim); }
+        .gk .edit input, .gk .edit textarea { width:100%; } .gk .edit textarea { resize:vertical; }
         .gk .available { max-width:1100px; margin:26px 0 30px; }
         .gk .available > header { display:flex; align-items:center; margin-bottom:9px; } .gk .available h3 { font-size:16px; }
         .gk .available > div { display:grid; grid-template-columns:repeat(auto-fill,minmax(380px,1fr)); gap:10px; }

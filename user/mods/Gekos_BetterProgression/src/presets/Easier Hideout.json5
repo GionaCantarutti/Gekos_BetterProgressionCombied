@@ -1,0 +1,45 @@
+//Cheaper hideout builds, faster crafts, faster bitcoin farm, lower ammo crafting workbench level requirements
+{
+    "hideoutBuildsChanges": {
+        "threshold": 2,
+        "factor": 0.4
+    },
+    "stashProgression": {
+        "stashUpgradeCostFactor": 0.3
+    },
+    "bitcoinChanges": {
+        "btcFarmSpeedMult": 1
+    },
+    "misc": {
+        "craftTimeMultiplier": 0.33
+    },
+    "algorithmicalRebalancing": {
+        "ammoRules": {
+            "craftSettings": {
+                "loyaltyToLevelRanges": [
+                    {
+                        "range": [
+                            -9999,
+                            3
+                        ],
+                        "level": 1
+                    },
+                    {
+                        "range": [
+                            3,
+                            4
+                        ],
+                        "level": 2
+                    },
+                    {
+                        "range": [
+                            4,
+                            9999
+                        ],
+                        "level": 3
+                    }
+                ]
+            }
+        }
+    }
+}
