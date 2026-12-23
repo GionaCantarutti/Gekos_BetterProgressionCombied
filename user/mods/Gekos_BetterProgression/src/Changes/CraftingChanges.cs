@@ -59,8 +59,7 @@ internal class CraftingChanges()
         {
             if (craft.Count > 0)
             {
-                //Round the final amount rather than the multiplier, and never go below a single item
-                craft.Count = Math.Max(1, (int)Math.Round(craft.Count * craftProductMultiplier, MidpointRounding.AwayFromZero));
+                craft.Count = ScaleCount(craft.Count, craftProductMultiplier);
             }
             craft.ProductionTime *= craftTimeMultiplier;
         }
@@ -68,4 +67,7 @@ internal class CraftingChanges()
         return true;
         
     }
+
+    //Rounds the final amount rather than the multiplier, and never goes below a single item
+    public static int ScaleCount(int count, float multiplier) => Math.Max(1, (int)Math.Round(count * multiplier, MidpointRounding.AwayFromZero));
 }

@@ -2,7 +2,7 @@
 @inject ItemFacts Facts
 @* Everything about an offer that doesn't fit on its card, most of all how its loyalty level was worked out *@
 <aside class="tooltip" style="@Position" data-tooltip>
-    <h4>@Names.ItemName(Offer.Item)</h4>
+    <h4><KindIcon Kind="Offer.Kind" />@Names.ItemName(Offer.Item)</h4>
     <p class="dim">@string.Join(", ", About)</p>
     <dl>
         @foreach (var (name, value) in Stats)
@@ -10,9 +10,17 @@
             <div><dt>@name</dt><dd>@value</dd></div>
         }
     </dl>
+    @if (Offer.Craft is { } craft)
+    {
+        <p class="needs"><span class="dim">Needs</span> @string.Join(", ", craft.Items.Select(needed => $"{needed.count} {Names.ShortNameOf(needed.item)}"))</p>
+        @if (craft.Tools.Count > 0)
+        {
+            <p class="needs tools"><span class="dim">Tools</span> @string.Join(", ", craft.Tools.Select(Names.ShortNameOf))</p>
+        }
+    }
     @if (Offer.Scored is null)
     {
-        <p class="result">@(Offer.BaseLevel is null ? "Added by a mod, so the rebalancing doesn't move it." : "The rebalancing doesn't affect this offer.")</p>
+        <p class="result">@(Offer.BaseLevel is null ? "Added by a mod, so the rebalancing doesn't move it." : $"The rebalancing doesn't affect this {(Offer.Craft is null ? "offer" : "craft")}.")</p>
     }
     else if (Offer.Scored.IsFixed)
     {
@@ -28,10 +36,10 @@
             <tr class="total"><td>Score</td><td class="number" data-total>@Number(Offer.Scored.Score.Value)</td></tr>
         </table>
     }
-    <p class="level-line"><span>@Reasoning</span><b data-final>@(Offer.Level > 4 ? "Out of reach" : $"Loyalty level {Offer.Level}")</b></p>
+    <p class="level-line"><span>@Reasoning</span><b data-final>@(Offer.Craft is null && Offer.Level > 4 ? "Out of reach" : $"{LevelName} {Offer.Level}")</b></p>
     @if (Offer.BaseLevel is { } before && before != Offer.Level)
     {
-        <p class="dim">Loyalty level @before in the base game</p>
+        <p class="dim">@LevelName @before in the base game</p>
     }
 </aside>
 
@@ -49,7 +57,8 @@
     {
         get
         {
-            yield return $"{(Offer.IsBarter ? "Barter" : "Sold")} for {Names.Price(Offer.Price)}";
+            if (Offer.Craft is { } craft) yield return Makes(craft);
+            else yield return $"{(Offer.IsBarter ? "Barter" : "Sold")} for {Names.Price(Offer.Price)}";
             if (Offer.IsQuestLocked) yield return "unlocked by a quest or achievement";
         }
     }
@@ -59,7 +68,7 @@
     {
         get
         {
-            int height = 210 + Stats.Count * 21 + (Offer.Scored?.Score.Steps.Count ?? 0) * 24;
+            int height = (Offer.Craft is null ? 210 : 290) + Stats.Count * 21 + (Offer.Scored?.Score.Steps.Count ?? 0) * 24;
             string x = X > WIDTH + 30 ? $"{Pixels(X - WIDTH - 18)}" : $"min({Pixels(X + 18)}, calc(100vw - {WIDTH + 8}px))";
             return $"width:{WIDTH}px;left:max(8px, {x});top:max(8px, min({Pixels(Y - 40)}, calc(100vh - {height}px)))";
         }
@@ -71,12 +80,25 @@
         {
             if (Offer.Scored is not { IsFixed: false } scored) return "";
             double score = scored.Score.Value;
+            if (Offer.Craft is { } craft)
+            {
+                if (craft.Range is not { } range) return "No range has this score, so it doesn't move";
+                return range[0] < -100 ? $"Scores below {Number(range[1])}" : range[1] > 100 ? $"Scores from {Number(range[0])} up" : $"Scores from {Number(range[0])} to {Number(range[1])}";
+            }
             int rounded = (int)(Rounding switch { ScoreRounding.up => Math.Ceiling(score), ScoreRounding.nearest => Math.Floor(score + 0.5), _ => Math.Floor(score) });
             string how = Rounding switch { ScoreRounding.up => "Rounded up", ScoreRounding.nearest => "Rounded to the nearest", _ => "Rounded down" };
             if (rounded < Offer.Level) return $"{how}, but never below 1";
             if (rounded > Offer.Level) return $"{how}, but never above {Offer.Level}";
             return how;
         }
+    }
+
+    private string LevelName => Offer.Craft is null ? "Loyalty level" : "Workbench level";
+
+    public static string Makes(PreviewCraft craft)
+    {
+        int minutes = (int)Math.Round(craft.Seconds / 60);
+        return $"Makes {craft.Count} in {(minutes >= 60 ? $"{minutes / 60}h {minutes % 60}m" : $"{minutes}m")}";
     }
 
     private static string Pixels(double value) => value.ToString("0", CultureInfo.InvariantCulture) + "px";

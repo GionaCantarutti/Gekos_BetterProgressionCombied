@@ -124,6 +124,14 @@
                             <SecureContainers />
                             <section class="group"><SectionEditor Path="[]" Type="typeof(GekoConfig)" Includes="@(option => option == nameof(GekoConfig.containerVariants))" /></section>
                         }
+                        else if (OptionTypes.FeaturedIn(type) is { } featured)
+                        {
+                            <div class="alone"><SectionEditor Path="shown.Path" Type="type" Includes="@(option => option == featured.Name)" /></div>
+                            <section class="group" data-rest>
+                                <header><h3>@OptionTypes.TitleAround(featured)</h3></header>
+                                <SectionEditor Path="shown.Path" Type="type" Includes="@(option => option != featured.Name)" />
+                            </section>
+                        }
                         else
                         {
                             <section class="group" @key="shown.Id"><SectionEditor Path="shown.Path" Type="type" Includes="shown.Includes" /></section>
@@ -133,7 +141,7 @@
                     {
                         <div class="side">
                             <h3>Trader preview</h3>
-                            <p class="dim">The loyalty level of everything the traders sell with these settings, even before saving them. Prices and stock aren't part of it.</p>
+                            <p class="dim">Where these settings put everything the traders sell and the ammo made at the workbench, even before saving them. Hover an item to see why.</p>
                             <TraderPreview Draft="draft" Version="draft.Version" StartWith="shown.Offers" />
                         </div>
                     }

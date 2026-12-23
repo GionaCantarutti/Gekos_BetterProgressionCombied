@@ -47,8 +47,7 @@ public static class SettingsViews
         [nameof(GekoConfig.stashProgression)] = typeof(StashPreview),
         [nameof(GekoConfig.skillChanges)] = typeof(SkillsPreview),
         [nameof(GekoConfig.refChanges)] = typeof(RefPreview),
-        [nameof(GekoConfig.bitcoinChanges)] = typeof(BitcoinPreview),
-        [nameof(GekoConfig.overrideInitialStanding)] = typeof(StandingPreview)
+        [nameof(GekoConfig.bitcoinChanges)] = typeof(BitcoinPreview)
     };
 
     public static readonly SettingsView[] Modules = OptionTypes.OptionsOf(typeof(GekoConfig))

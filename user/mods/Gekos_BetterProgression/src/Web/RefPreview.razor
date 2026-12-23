@@ -3,7 +3,7 @@
 @* How many PMC kills Ref's loyalty levels take *@
 @if (Settings.enable && Settings.refStandingOnKill.enable)
 {
-    double start = StandingPreview.StartOf(RefChanges.REF_TRADER_ID, Config, Base);
+    double start = Start;
     <p>PMC kills needed to reach each of Ref's loyalty levels, starting from a standing of @Number(start).</p>
     <table class="facts wide">
         <tr><th>Level of the PMCs</th><th class="number">Standing</th>@foreach (var level in Levels) { <th class="number">LL@(level.number)</th> }</tr>
@@ -27,7 +27,12 @@ else
     [Parameter, EditorRequired] public GekoConfig Config { get; set; } = null!;
 
     private GekoConfig.RefChanges Settings => Config.refChanges;
-    private List<(int number, double standing, int player)> Levels => StandingPreview.LevelsOf(RefChanges.REF_TRADER_ID, Context).Skip(1).ToList();
+    private List<(int number, double standing, int player)> Levels => (Context.tables.Traders[RefChanges.REF_TRADER_ID].Base.LoyaltyLevels ?? [])
+        .Select((level, i) => (i + 1, level.MinStanding, (int)level.MinLevel)).Skip(1).ToList();
+
+    //New profiles start with this
+    private double Start => !Config.overrideInitialStanding.enable ? Base.Standing.GetValueOrDefault(RefChanges.REF_TRADER_ID)
+        : Config.overrideInitialStanding.individualOverrides.TryGetValue(RefChanges.REF_TRADER_ID, out double standing) ? standing : Config.overrideInitialStanding.defaultOverride;
 
     private static string Number(double value) => value.ToString("0.####", CultureInfo.InvariantCulture);
 }

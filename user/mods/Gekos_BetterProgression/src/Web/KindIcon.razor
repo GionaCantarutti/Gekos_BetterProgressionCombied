@@ -1,0 +1,15 @@
+@* Tells apart the kinds of items at a glance *@
+<svg class="kind" viewBox="0 0 16 16" aria-hidden="true" data-icon="@Kind"><path fill-rule="evenodd" d="@Shape" /></svg>
+
+@code {
+    [Parameter, EditorRequired] public OfferKind Kind { get; set; }
+
+    private string Shape => Kind switch
+    {
+        OfferKind.Weapon => "M0 4h12.5V2.6H14V4h2v2.6h-4V8.4H9.6L10.6 13H8L6.8 8.6H5L1.8 12H0z",
+        OfferKind.Ammo => "M5.5 13V7.2C5.5 4.3 6.6 2 8 .8c1.4 1.2 2.5 3.5 2.5 6.4V13zM5 14h6v1.4H5z",
+        OfferKind.Magazine => "M4.2 1h6.2v4.6c0 3.6.8 6.2 2.2 8.6L7 15.3C5 12.3 4.2 9 4.2 5.6z",
+        OfferKind.Part => "M8 .8l6.2 3.6v7.2L8 15.2l-6.2-3.6V4.4zM8 5.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z",
+        _ => "M1.5 3h13v3h-13zM2.5 7h11v6.5h-11zM6 8.3v1.4h4V8.3z"
+    };
+}

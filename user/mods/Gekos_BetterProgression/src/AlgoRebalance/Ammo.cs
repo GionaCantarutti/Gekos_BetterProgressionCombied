@@ -63,8 +63,6 @@ public static class Ammo
 
     public static void RebalanceAmmoCrafts(Context context)
     {
-        var config = context.config.algorithmicalRebalancing.ammoRules;
-
         List<HideoutProduction>? crafts = context.tables.Hideout.Production.Recipes;
 
         if (crafts == null)
@@ -75,24 +73,28 @@ public static class Ammo
 
         foreach (var craft in crafts)
         {
-            var ammoId = craft.EndProduct;
-            if (!context.itemHelper.IsOfBaseclass(ammoId, BaseClasses.AMMO)) continue;
-            if (!context.tables.Templates.Items.TryGetValue(ammoId, out var template)) continue;
-
-            var caliber = template.Properties?.Caliber;
-            if (caliber is null || config.ignoreCalibers.Contains(caliber)) continue;
-
-            double score = ScoreAmmo(template, context).Value;
-
-            if (Utils.IsQuestLockedCraft(craft)) score += context.config.algorithmicalRebalancing.questLockDelta;
-
-            foreach (var map in config.craftSettings.loyaltyToLevelRanges)
-            {
-                if (score >= map.range[0] && score < map.range[1])
-                {
-                    Utils.SetAreaLevelRequirement(craft, map.level);
-                }
-            }
+            if (ScoreCraft(craft, context) is { } score && CraftRange(score, context) is { } range) Utils.SetAreaLevelRequirement(craft, range.level);
         }
+    }
+
+    /// <summary>Null if it's not a craft that these rules apply to</summary>
+    public static Score? ScoreCraft(HideoutProduction craft, Context context)
+    {
+        if (!context.itemHelper.IsOfBaseclass(craft.EndProduct, BaseClasses.AMMO)) return null;
+        if (!context.tables.Templates.Items.TryGetValue(craft.EndProduct, out var template)) return null;
+
+        var caliber = template.Properties?.Caliber;
+        if (caliber is null || context.config.algorithmicalRebalancing.ammoRules.ignoreCalibers.Contains(caliber)) return null;
+
+        var score = ScoreAmmo(template, context);
+        if (Utils.IsQuestLockedCraft(craft)) score.Add("Quest locked", context.config.algorithmicalRebalancing.questLockDelta);
+        return score;
+    }
+
+    //The last one counts if there are several. Without any the craft stays where it is
+    public static GekoConfig.AlgorithmicalRebalancing.AmmoRules.AmmoCraftSettings.LoyaltyRange? CraftRange(Score score, Context context)
+    {
+        return context.config.algorithmicalRebalancing.ammoRules.craftSettings.loyaltyToLevelRanges
+            .LastOrDefault(map => score.Value >= map.range[0] && score.Value < map.range[1]);
     }
 }

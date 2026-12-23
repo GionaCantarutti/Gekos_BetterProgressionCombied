@@ -28,6 +28,9 @@ public class FixedListAttribute(string entryName) : Attribute
     public string EntryName { get; } = entryName;
 }
 
-/// <summary>A section that is important enough to be shown before everything around it</summary>
+/// <summary>A section that is a feature of its own. It's shown on its own before everything around it, which gets the given title</summary>
 [AttributeUsage(AttributeTargets.Property)]
-public class FeaturedAttribute : Attribute;
+public class FeaturedAttribute(string titleOfTheRest) : Attribute
+{
+    public string TitleOfTheRest { get; } = titleOfTheRest;
+}

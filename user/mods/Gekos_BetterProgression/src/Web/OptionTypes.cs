@@ -30,9 +30,12 @@ public static class OptionTypes
     //Presets have their own place in the page, and the version isn't meant to be changed
     public static IEnumerable<PropertyInfo> OptionsOf(Type section)
     {
-        //The most important sections come first
-        return section.GetProperties().OrderByDescending(option => option.GetCustomAttribute<FeaturedAttribute>() is not null).Where(option => option.CanWrite && option.Name is not (nameof(GekoConfig.presets) or nameof(GekoConfig.configVersion)));
+        return section.GetProperties().Where(option => option.CanWrite && option.Name is not (nameof(GekoConfig.presets) or nameof(GekoConfig.configVersion)));
     }
+
+    public static PropertyInfo? FeaturedIn(Type section) => OptionsOf(section).FirstOrDefault(option => option.GetCustomAttribute<FeaturedAttribute>() is not null);
+
+    public static string TitleAround(PropertyInfo featured) => featured.GetCustomAttribute<FeaturedAttribute>()!.TitleOfTheRest;
 
     public static PropertyInfo OptionAt(IEnumerable<string> path)
     {

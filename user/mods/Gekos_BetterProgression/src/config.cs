@@ -119,7 +119,7 @@ public record GekoConfig
         public double skillMinEffectiveness { get; set; }
 
         public required CustomMultipliers customMultipliers { get; set; }
-        [Featured]
+        [Featured("Levelling up skills")]
         public required SkillPointsSystem skillPointsSystem { get; set; }
 
         public record CustomMultipliers

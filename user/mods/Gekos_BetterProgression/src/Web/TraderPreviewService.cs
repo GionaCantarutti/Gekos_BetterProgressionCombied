@@ -1,8 +1,11 @@
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
+using SPTarkov.Server.Core.Models.Eft.Hideout;
 using SPTarkov.Server.Core.Models.Enums;
 using SPTarkov.Server.Core.Models.Spt.Tables;
+
+using GekosBetterProgression.Changes;
 
 namespace GekosBetterProgression.Web;
 
@@ -11,7 +14,11 @@ public enum OfferKind { Weapon, Ammo, Magazine, Part, Other }
 //Scored tells how the level was decided, it's null for offers that the rebalancing leaves alone. Level is where the settings put the offer, BaseLevel where it is without this mod. Offers added by a mod don't have the second one
 public record PreviewOffer(
     string Id, string Trader, MongoId Item, OfferKind Kind, int Level, int? BaseLevel, bool IsBarter, bool IsQuestLocked, IReadOnlyList<BarterScheme> Price,
-    AlgoRebalance.ScoredOffer? Scored);
+    AlgoRebalance.ScoredOffer? Scored,
+    PreviewCraft? Craft = null);
+
+/// <summary>What a craft has more than an offer. Range is the scores that end up at its level, null if none of the ranges fit</summary>
+public record PreviewCraft(int Count, double Seconds, IReadOnlyList<(MongoId item, int count)> Items, IReadOnlyList<MongoId> Tools, double[]? Range);
 
 /// <summary>
 /// Runs the rebalancing on a copy of the traders, to show what some settings would do without touching the real ones
@@ -19,12 +26,16 @@ public record PreviewOffer(
 [Injectable(InjectionType.Singleton)]
 public class TraderPreviewService
 {
+    /// <summary>Stands in for the ID of a trader in the crafts</summary>
+    public const string CRAFTS = "crafts";
+
     private const string FENCE = "579dc571d53a0658a154fbec";
 
     private readonly Lock running = new();
     private Context live = null!;
     private Context copy = null!;
     private Dictionary<MongoId, Dictionary<MongoId, int>> baseLevels = new();
+    private List<(HideoutProduction recipe, int level, int count, double seconds)> baseCrafts = [];
 
     //Has to be called before the mod changes anything
     public void Capture(Context context)
@@ -50,6 +61,10 @@ public class TraderPreviewService
             };
         }
 
+        baseCrafts = (context.tables.Hideout.Production.Recipes ?? [])
+            .Where(craft => context.itemHelper.IsOfBaseclass(craft.EndProduct, BaseClasses.AMMO))
+            .Select(craft => (craft, craft.Requirements.FirstOrDefault(needed => needed.Type == "Area")?.RequiredLevel ?? 1, craft.Count, craft.ProductionTime)).ToList();
+
         copy = new Context();
         copy.PreInitialize(context.itemHelper, context.presetHelper, context.profileHelper, context.hashUtil, context.config, context.advancedConfig, new Silent());
         copy.PostInitialize(context.tables with { Traders = traders }, context.questConfig, new Silent(), context.localeService);
@@ -64,7 +79,7 @@ public class TraderPreviewService
             copy.cache.scores.Clear();
 
             var rules = config.algorithmicalRebalancing;
-            //Crafts don't belong to a trader, and there's no copy of those
+            //There's no copy of the crafts, those are worked out separately
             copy.config = config with { algorithmicalRebalancing = rules with { ammoRules = rules.ammoRules with { craftSettings = rules.ammoRules.craftSettings with { enable = false } } } };
 
             if (rules.enable) AlgoRebalance.Core.AlgorithmicallyRebalance(copy);
@@ -80,6 +95,9 @@ public class TraderPreviewService
                 var known = trader.Assort.Items.Select(item => item.Id).ToHashSet();
                 offers.AddRange(current.Assort.Items.ToList().Where(item => Utils.IsOffer(item) && !known.Contains(item.Id)).Select(offer => Describe(offer, current, null)).OfType<PreviewOffer>());
             }
+
+            copy.config = config;
+            offers.AddRange(baseCrafts.Select(craft => Describe(craft.recipe, craft.level, craft.count, craft.seconds)));
             return offers;
         }
     }
@@ -99,6 +117,22 @@ public class TraderPreviewService
             Utils.IsQuestLocked(offer, trader, live) || Utils.IsAchievementLocked(offer, trader),
             trader.Assort.BarterScheme.GetValueOrDefault(offer.Id)?.FirstOrDefault() ?? [],
             baseLevel is null ? null : copy.cache.scores.GetValueOrDefault(offer.Id));
+    }
+
+    private PreviewOffer Describe(HideoutProduction craft, int baseLevel, int count, double seconds)
+    {
+        var rules = copy.config.algorithmicalRebalancing;
+        var score = rules.enable && rules.ammoRules.craftSettings.enable ? AlgoRebalance.Ammo.ScoreCraft(craft, copy) : null;
+        var range = score is null ? null : AlgoRebalance.Ammo.CraftRange(score, copy);
+
+        var needed = craft.Requirements.Where(part => part.Type == "Item").Select(part => (part.TemplateId!.Value, (int)(part.Count ?? 1))).ToList();
+        var tools = craft.Requirements.Where(part => part.Type == "Tool").Select(part => part.TemplateId!.Value).ToList();
+
+        return new PreviewOffer(craft.Id, CRAFTS, craft.EndProduct, OfferKind.Ammo, range?.level ?? baseLevel, baseLevel, false, Utils.IsQuestLockedCraft(craft), [],
+            score is null ? null : new AlgoRebalance.ScoredOffer(score, false),
+            new PreviewCraft(
+                CraftingChanges.ScaleCount(count, (float)copy.config.misc.craftProductMultiplier),
+                seconds * copy.config.misc.craftTimeMultiplier, needed, tools, range?.range));
     }
 
     private OfferKind KindOf(MongoId item)

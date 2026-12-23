@@ -1,30 +1,193 @@
 @inject BaseGame Base
-@* How fast the bitcoin farm is, depending on the graphics cards in it *@
-<table class="facts wide">
-    <tr><th>Graphics cards</th>@foreach (int cards in CARDS) { <th class="number">@cards</th> }</tr>
-    <tr><td>Hours for each bitcoin</td>@foreach (int cards in CARDS) { <td class="number" data-cards="@cards"><b>@Number(Hours(cards, true))</b></td> }</tr>
-    <tr class="dim"><td>In the base game</td>@foreach (int cards in CARDS) { <td class="number">@Number(Hours(cards, false))</td> }</tr>
-    <tr><td>Bitcoins per day</td>@foreach (int cards in CARDS) { <td class="number"><b>@Number(24 / Hours(cards, true))</b></td> }</tr>
-    <tr class="dim"><td>In the base game</td>@foreach (int cards in CARDS) { <td class="number">@Number(24 / Hours(cards, false))</td> }</tr>
-    <tr><td>Hours until the farm is full</td>@foreach (int cards in CARDS) { <td class="number"><b>@Number(Hours(cards, true) * (Settings.enable ? Settings.btcCapacity : Base.BitcoinCapacity))</b></td> }</tr>
-</table>
-<p class="dim">The capacity bonus of the hideout management skill isn't counted.</p>
+@* How the bitcoin farm grows with the graphics cards in it, as a graph *@
+<div class="tools">
+    <label>Show
+        <select @bind="measure" data-measure>
+            <option value="@Measure.PerDay">bitcoins per day</option>
+            <option value="@Measure.Roubles">roubles per day</option>
+            <option value="@Measure.Hours">hours for each bitcoin</option>
+            <option value="@Measure.Full">hours until the farm is full</option>
+        </select>
+    </label>
+    <label>Compare with
+        <select @bind="compared" data-compared>
+            <option value="@Compared.Base">the base game</option>
+            <option value="@Compared.Saved">your saved settings</option>
+            <option value="@Compared.Nothing">nothing</option>
+        </select>
+    </label>
+    <label>Up to
+        <select @bind="most" data-most>
+            @foreach (int cards in new[] { 10, 25, 50 }) { <option value="@cards">@cards graphics cards</option> }
+        </select>
+    </label>
+</div>
+@{
+    var lines = Lines;
+    double top = Scale(lines.SelectMany(line => Range.Select(cards => ValueOf(line.farm, cards))).Where(double.IsFinite).DefaultIfEmpty(1).Max(), out double step);
+}
+@if (lines.Count > 1)
+{
+    <p class="legend">@foreach (var line in lines) { <span><i style="border-color:@line.color"></i>@line.name</span> }</p>
+}
+<div class="chart" tabindex="0" role="img" aria-label="@($"{Title} by number of graphics cards, the values are in the table below")" @onmouseleave="() => pointed = null" @onkeydown="MoveWithKey" @onblur="() => pointed = null">
+    <svg viewBox="0 0 @WIDTH @HEIGHT" data-chart>
+        @for (double tick = 0; tick <= top * 1.0001; tick += step)
+        {
+            <line class="gridline" x1="@LEFT" x2="@RIGHT" y1="@At(Y(tick, top))" y2="@At(Y(tick, top))" />
+            @Text(LEFT - 8, Y(tick, top) + 4, "end", Tick(tick))
+        }
+        @foreach (int cards in Range.Where(cards => cards == 1 || cards % (most / 5) == 0))
+        {
+            @Text(X(cards), BOTTOM + 20, "middle", cards.ToString())
+        }
+        @Text((LEFT + RIGHT) / 2, HEIGHT - 4, "middle", "graphics cards")
+        @if (pointed is { } crossed)
+        {
+            <line class="cross" x1="@At(X(crossed))" x2="@At(X(crossed))" y1="@TOP" y2="@BOTTOM" />
+        }
+        @foreach (var line in Enumerable.Reverse(lines))
+        {
+            <polyline class="series" stroke="@line.color" points="@string.Join(" ", Range.Where(cards => double.IsFinite(ValueOf(line.farm, cards))).Select(cards => $"{At(X(cards))},{At(Y(ValueOf(line.farm, cards), top))}"))" data-line="@line.name" />
+            @if (double.IsFinite(ValueOf(line.farm, pointed ?? most)))
+            {
+                <circle r="4.5" fill="@line.color" cx="@At(X(pointed ?? most))" cy="@At(Y(ValueOf(line.farm, pointed ?? most), top))" />
+            }
+        }
+        @for (int i = 0; i < lines.Count; i++)
+        {
+            double end = ValueOf(lines[i].farm, most);
+            //Without enough space between them only the first one is written
+            if (!double.IsFinite(end) || (i > 0 && Math.Abs(Y(end, top) - Y(ValueOf(lines[0].farm, most), top)) < 15)) continue;
+            @Text(RIGHT + 10, Y(end, top) + 4, "start", Short(end), "end")
+        }
+        @foreach (int cards in Range)
+        {
+            <rect x="@At(X(cards) - Slot / 2)" y="@TOP" width="@At(Slot)" height="@(BOTTOM - TOP)" fill="transparent" @onmouseenter="() => pointed = cards" data-cards="@cards" />
+        }
+    </svg>
+    @if (pointed is { } shown)
+    {
+        <div class="readout" style="@(X(shown) < WIDTH / 2 ? $"left:{At(X(shown) / WIDTH * 100 + 2)}%" : $"right:{At(100 - X(shown) / WIDTH * 100 + 2)}%")" data-readout>
+            <span class="dim">@shown @(shown == 1 ? "graphics card" : "graphics cards")</span>
+            @foreach (var line in lines)
+            {
+                <p><i style="border-color:@line.color"></i><b>@Short(ValueOf(line.farm, shown))</b><span class="dim">@line.name</span></p>
+            }
+        </div>
+    }
+</div>
+<p class="dim">@(measure == Measure.Roubles ? "Based on the value of a bitcoin, traders pay less than that. " : "")The bonuses of the hideout management skill aren't counted.</p>
+<details>
+    <summary>Show as a table</summary>
+    <table class="facts wide">
+        <tr><th>@Title</th>@foreach (var line in lines) { <th class="number">@line.name</th> }</tr>
+        @foreach (int cards in Range.Where(cards => cards == 1 || cards % (most / 5) == 0))
+        {
+            <tr><td>@cards @(cards == 1 ? "graphics card" : "graphics cards")</td>@foreach (var line in lines) { <td class="number">@Short(ValueOf(line.farm, cards))</td> }</tr>
+        }
+    </table>
+</details>
 
 @code {
-    private static readonly int[] CARDS = [1, 5, 10, 25, 50];
+    private enum Measure { PerDay, Roubles, Hours, Full }
+    private enum Compared { Base, Saved, Nothing }
+    private record Farm(double Seconds, double Boost, int Capacity, double Value);
 
+    //Size of the drawing, it's stretched to the width of the page
+    private const int WIDTH = 640, HEIGHT = 330, LEFT = 58, RIGHT = 570, TOP = 12, BOTTOM = 280;
+
+    [CascadingParameter] public EditorState State { get; set; } = null!;
     [Parameter, EditorRequired] public GekoConfig Config { get; set; } = null!;
 
-    private GekoConfig.BitcoinChanges Settings => Config.bitcoinChanges;
+    private Measure measure;
+    private Compared compared;
+    private int most = 50;
+    private int? pointed;
 
-    //Same formula as the server
-    private double Hours(int cards, bool isChanged)
+    private IEnumerable<int> Range => Enumerable.Range(1, most);
+    private double Slot => (RIGHT - LEFT) / (double)(most - 1);
+    private double X(int cards) => LEFT + (cards - 1) * Slot;
+    private static double Y(double value, double top) => BOTTOM - value / top * (BOTTOM - TOP);
+    private static string At(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    //Every line keeps its color no matter which other ones are shown
+    private List<(string name, string color, Farm farm)> Lines
     {
-        isChanged &= Settings.enable;
-        double seconds = isChanged ? Base.BitcoinSeconds / Settings.btcFarmSpeedMult : Base.BitcoinSeconds;
-        double boost = isChanged ? Settings.gpuBoostRate : Base.GpuBoostRate;
-        return seconds / (1 + (cards - 1) * boost) / 3600;
+        get
+        {
+            List<(string, string, Farm)> lines = [("These settings", "#338ced", FarmOf(Config))];
+            if (compared == Compared.Base) lines.Add(("Base game", "#e76624", BaseFarm));
+            if (compared == Compared.Saved) lines.Add(("Saved settings", "#00a888", FarmOf(State.Draft.BuildSaved())));
+            return lines;
+        }
     }
 
-    private static string Number(double value) => double.IsFinite(value) && value >= 0 ? value.ToString(value < 10 ? "0.##" : "0.#", CultureInfo.InvariantCulture) : "never";
+    private Farm BaseFarm => new(Base.BitcoinSeconds, Base.GpuBoostRate, Base.BitcoinCapacity, Base.BitcoinValue);
+
+    private Farm FarmOf(GekoConfig config)
+    {
+        var settings = config.bitcoinChanges;
+        if (!settings.enable) return BaseFarm;
+        return new Farm(Base.BitcoinSeconds / settings.btcFarmSpeedMult, settings.gpuBoostRate, settings.btcCapacity, settings.overrideValue ? settings.value : Base.BitcoinValue);
+    }
+
+    private double ValueOf(Farm farm, int cards)
+    {
+        //Same formula as the server
+        double hours = farm.Seconds / (1 + (cards - 1) * farm.Boost) / 3600;
+        if (hours <= 0) return double.NaN;
+        return measure switch
+        {
+            Measure.Hours => hours,
+            Measure.Full => hours * farm.Capacity,
+            Measure.Roubles => 24 / hours * farm.Value,
+            _ => 24 / hours
+        };
+    }
+
+    private string Title => measure switch
+    {
+        Measure.Hours => "Hours for each bitcoin",
+        Measure.Full => "Hours until the farm is full",
+        Measure.Roubles => "Roubles per day",
+        _ => "Bitcoins per day"
+    };
+
+    //Round numbers for the axis, and the end of it
+    private static double Scale(double highest, out double step)
+    {
+        if (highest <= 0) highest = 1;
+        double power = Math.Pow(10, Math.Floor(Math.Log10(highest / 4)));
+        step = new[] { 1, 2, 2.5, 5, 10 }.Select(size => size * power).First(size => size * 5 >= highest);
+        return Math.Ceiling(highest / step - 1e-9) * step;
+    }
+
+    private string Tick(double value) => Compact(value, "#,0.##");
+    private static string Short(double value) => !double.IsFinite(value) ? "never" : Compact(value, value < 10 ? "0.##" : value < 1000 ? "0.#" : "#,0");
+
+    private static string Compact(double value, string format) => value switch
+    {
+        >= 1000000 => (value / 1000000).ToString("0.##", CultureInfo.InvariantCulture) + "M",
+        >= 10000 => (value / 1000).ToString("0.#", CultureInfo.InvariantCulture) + "K",
+        _ => value.ToString(format, CultureInfo.InvariantCulture)
+    };
+
+    //Razor has its own meaning for <text>, so it can't be written like the other tags
+    private static RenderFragment Text(double x, double y, string anchor, string text, string style = "") => builder =>
+    {
+        builder.OpenElement(0, "text");
+        builder.AddAttribute(1, "x", At(x));
+        builder.AddAttribute(2, "y", At(y));
+        builder.AddAttribute(3, "text-anchor", anchor);
+        builder.AddAttribute(4, "class", style);
+        builder.AddContent(5, text);
+        builder.CloseElement();
+    };
+
+    private void MoveWithKey(KeyboardEventArgs e)
+    {
+        int step = e.Key switch { "ArrowRight" => 1, "ArrowLeft" => -1, _ => 0 };
+        if (step != 0) pointed = Math.Clamp((pointed ?? (step > 0 ? 0 : most + 1)) + step, 1, most);
+    }
 }

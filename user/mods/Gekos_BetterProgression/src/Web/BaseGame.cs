@@ -28,6 +28,7 @@ public class BaseGame
     public double BitcoinSeconds { get; private set; }
     public double GpuBoostRate { get; private set; }
     public int BitcoinCapacity { get; private set; }
+    public double BitcoinValue { get; private set; }
 
     public int FleaLevel { get; private set; }
 
@@ -64,6 +65,7 @@ public class BaseGame
         var bitcoin = tables.Hideout.Production.Recipes?.FirstOrDefault(recipe => recipe.EndProduct == ItemTpl.BARTER_PHYSICAL_BITCOIN);
         BitcoinSeconds = bitcoin?.ProductionTime ?? 0;
         BitcoinCapacity = (int)(bitcoin?.ProductionLimitCount ?? 0);
+        BitcoinValue = tables.Templates.Handbook.Items.FirstOrDefault(item => item.Id == ItemTpl.BARTER_PHYSICAL_BITCOIN)?.Price ?? 0;
         GpuBoostRate = tables.Hideout.Settings.GpuBoostRate ?? 0;
 
         FleaLevel = (int)tables.Globals.Configuration.RagFair.MinUserLevel;

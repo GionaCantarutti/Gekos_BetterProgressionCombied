@@ -32,22 +32,27 @@
     <div class="notice bad">@error</div>
 }
 <div class="tabs">
-    @foreach (string id in offers.Select(offer => offer.Trader).Distinct().OrderBy(id => Names.TraderName(id)))
+    @foreach (string id in offers.Select(offer => offer.Trader).Distinct().OrderBy(id => id == CRAFTS).ThenBy(NameOf))
     {
         int moved = offers.Count(offer => offer.Trader == id && IsKind(offer) && Moved(offer) != 0);
-        <button class="@(id == trader ? "on" : "")" @onclick="() => trader = id" data-trader="@id">@(Names.TraderName(id)) @if (moved > 0) { <small title="Offers that move">@moved</small> }</button>
+        <button class="@(id == trader ? "on" : "") @(id == CRAFTS ? "crafts" : "")" @onclick="() => trader = id" data-trader="@id">@NameOf(id) @if (moved > 0) { <small title="How many move">@moved</small> }</button>
     }
 </div>
 <div class="levels">
     @foreach (var level in Shown.GroupBy(offer => offer.Level).OrderBy(level => level.Key))
     {
         <div class="level" data-level="@level.Key">
-            <h3><span>@(level.Key > 4 ? "Out of reach" : $"Loyalty level {level.Key}")</span><span class="dim">@level.Count()</span></h3>
-            @foreach (var offer in level.OrderBy(offer => offer.Kind).ThenBy(offer => Names.ShortNameOf(offer.Item)))
+            <h3><span>@(trader == CRAFTS ? $"Workbench level {level.Key}" : level.Key > 4 ? "Out of reach" : $"Loyalty level {level.Key}")</span><span class="dim">@level.Count()</span></h3>
+            @foreach (var (offer, isFirst) in level.GroupBy(offer => offer.Kind).OrderBy(group => group.Key).SelectMany(group => group.OrderBy(offer => Names.ShortNameOf(offer.Item)).Select((offer, i) => (offer, i == 0))))
             {
+                @if (kind is null && isFirst)
+                {
+                    <h5 @key="offer.Kind" data-kind-title>@KindTitle(offer.Kind)</h5>
+                }
                 int moved = Moved(offer);
                 <div class="offer @(moved > 0 ? "up" : moved < 0 ? "down" : "")" @key="offer.Id" data-offer="@offer.Id" @onmouseenter="e => Point(e, offer)" @onmouseleave="() => pointed = null">
                     <div class="line">
+                        <KindIcon Kind="offer.Kind" />
                         <b>@Names.ShortNameOf(offer.Item)</b>
                         @if (offer.IsQuestLocked) { <span class="tag">quest</span> }
                         @if (offer.IsBarter) { <span class="tag">barter</span> }
@@ -56,7 +61,7 @@
                     </div>
                     <small class="summary">@Facts.Summary(offer.Item, offer.Kind)</small>
                     <div class="line last">
-                        <small>@Names.Price(offer.Price)</small>
+                        <small>@(offer.Craft is { } craft ? OfferTooltip.Makes(craft) : Names.Price(offer.Price))</small>
                         @if (offer.Scored is { } scored) { <small class="score" data-score>@(scored.IsFixed ? "by hand" : OfferTooltip.Number(scored.Score.Value))</small> }
                     </div>
                 </div>
@@ -66,7 +71,7 @@
 </div>
 @if (offers.Count > 0 && !Shown.Any())
 {
-    <p class="dim">Nothing to show for this trader with these filters.</p>
+    <p class="dim">Nothing to show here with these filters.</p>
 }
 
 @if (pointed is not null)
@@ -75,6 +80,8 @@
 }
 
 @code {
+    private const string CRAFTS = TraderPreviewService.CRAFTS;
+
     [Parameter, EditorRequired] public SettingsDraft Draft { get; set; } = null!;
     [Parameter] public int Version { get; set; }
 
@@ -108,6 +115,17 @@
     {
         (pointed, pointerX, pointerY) = (offer, e.ClientX, e.ClientY);
     }
+
+    private string NameOf(string id) => id == CRAFTS ? "Workbench" : Names.TraderName(id);
+
+    private static string KindTitle(OfferKind kind) => kind switch
+    {
+        OfferKind.Weapon => "Weapons",
+        OfferKind.Ammo => "Ammo",
+        OfferKind.Magazine => "Magazines",
+        OfferKind.Part => "Weapon parts",
+        _ => "Other items"
+    };
 
     private bool IsKind(PreviewOffer offer) => kind is null || offer.Kind == kind;
 
@@ -152,7 +170,7 @@
 
             pointed = null;
             rounding = config.algorithmicalRebalancing.scoreRounding;
-            offers = result.current.OrderBy(offer => Names.TraderName(offer.Trader)).ToList();
+            offers = result.current.OrderBy(offer => offer.Trader == CRAFTS).ThenBy(offer => NameOf(offer.Trader)).ToList();
             saved = result.saved.ToDictionary(offer => offer.Id, offer => offer.Level);
             PickTrader();
             error = null;
