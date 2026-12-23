@@ -123,7 +123,7 @@ public record GekoConfig
             public bool automaticallyRefundOverflows { get; set; }
             public bool enableDeallocation { get; set; }
             public bool limitToPlayerLevel { get; set; }
-            public double playerLevelMultiplier { get; set; } = 1;
+            public double playerLevelSkillCapMultiplier { get; set; } = 1;
         }
     }
 

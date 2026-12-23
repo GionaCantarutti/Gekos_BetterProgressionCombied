@@ -49,7 +49,7 @@ namespace gekos_api.Helpers
         public bool automaticallyRefundOverflows { get; set; }
         public bool enableDeallocation { get; set; }
         public bool limitToPlayerLevel { get; set; }
-        public float playerLevelMultiplier { get; set; } = 1;
+        public float playerLevelSkillCapMultiplier { get; set; } = 1;
     }
 
     public class MiscConfig

@@ -1,0 +1,33 @@
+//Only meant for testing the mod, not for playing. Turns on all the optional features with values that make them easy to notice
+{
+    "fleaMarketChanges": {
+        //The whole flea market from level 1, with barters only
+        "unlockLevel": 1,
+        "categoriesUnlockLater": false,
+        "disableFleaMarket": false,
+        "barterOnly": {
+            "enable": true
+        }
+    },
+    "skillChanges": {
+        "enable": true,
+        "skillPointsSystem": {
+            "enable": true,
+            "limitToPlayerLevel": true,
+            "playerLevelSkillCapMultiplier": 1,
+            //To be able to take back the points used for testing
+            "enableDeallocation": true
+        }
+    },
+    "refChanges": {
+        "enable": true,
+        "refBuysInGPCoins": true,
+        "dogtagPriceMultiplier": 10
+    },
+    "misc": {
+        "disableScavRaids": true
+    },
+    "dev": {
+        "showFullError": true
+    }
+}

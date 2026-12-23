@@ -17,6 +17,7 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
     private const string USER_FILE = "userConfig.json5";
     private const string OLD_FILE = "config.old.json5";
     private const string PRESETS_FOLDER = "presets";
+    private const string DEFAULT_PRESET = "default";
     private const string PRESETS = nameof(GekoConfig.presets);
     private const string NO_VIBE_CODE = nameof(GekoConfig.disableVibeCodedFeatures);
     private const string VERSION = nameof(GekoConfig.configVersion);
@@ -37,7 +38,7 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
         //    }
         //
         //To remove something from a section that lists items set it to null, for example "5c093ca986f7740a1867ab12": null
-        //"presets" are groups of settings from the presets folder. You can pick more than one, for example ["barter-flea"]. Your own settings always win over them
+        //"presets" are groups of settings from the presets folder. You can pick more than one, later ones win over earlier ones, for example ["default", "barter-flea"]. Your own settings always win over them
         """;
 
     public GekoConfig Load()
@@ -70,14 +71,15 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
 
         foreach (string preset in PresetNames(user[PRESETS] ?? config[PRESETS]))
         {
-            var changes = ReadFile(Path.Combine(PRESETS_FOLDER, preset + ".json5"))
-                ?? throw Error($"There is no preset called \"{preset}\". Available ones: {AvailablePresets()}");
+            var changes = ReadFile(Path.Combine(PRESETS_FOLDER, preset + ".json5"));
+            if (changes is null && preset == DEFAULT_PRESET) continue; //It doesn't change anything anyway
+            if (changes is null) throw Error($"There is no preset called \"{preset}\". Available ones: {AvailablePresets()}");
 
             //These are only up to the user
             changes.Remove(PRESETS);
             changes.Remove(NO_VIBE_CODE);
             Apply(config, changes, $"preset \"{preset}\"");
-            logger.Info($"Using preset \"{preset}\"");
+            if (preset != DEFAULT_PRESET) logger.Info($"Using preset \"{preset}\"");
         }
 
         Apply(config, user, USER_FILE);
@@ -153,7 +155,7 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
 
     private JsonObject CreateUserFile()
     {
-        var user = new JsonObject { [PRESETS] = new JsonArray() };
+        var user = new JsonObject { [PRESETS] = new JsonArray(DEFAULT_PRESET) };
         try
         {
             WriteUserFile(user);
@@ -185,7 +187,7 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
             .MinBy(difference => difference.Count == 0 ? 0 : ConfigMerger.Count(difference))!;
 
         int count = changes.Count == 0 ? 0 : ConfigMerger.Count(changes);
-        changes.Insert(0, PRESETS, user?[PRESETS]?.DeepClone() ?? new JsonArray());
+        changes.Insert(0, PRESETS, user?[PRESETS]?.DeepClone() ?? new JsonArray(DEFAULT_PRESET));
 
         //The old file is only moved away once its settings are safe
         WriteUserFile(changes);

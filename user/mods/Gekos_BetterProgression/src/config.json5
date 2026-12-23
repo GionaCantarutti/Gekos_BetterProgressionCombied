@@ -21,7 +21,7 @@
     "configVersion": 3,
 
     //Groups of settings from the presets folder that go on top of this file. It's better to pick them in userConfig.json5
-    "presets": [],
+    "presets": ["default"],
 
     //Alternative versions of a container. Whatever this mod changes about the container on the left is also applied to the ones in its list
     //If you want a variant to be left alone just remove it from here
@@ -344,10 +344,10 @@
             "enableDeallocation": false,
 
             //Vibe-coded feature, disableVibeCodedFeatures turns this off
-            //If true, points can only be allocated into a skill until it reaches the level of your PMC multiplied by playerLevelMultiplier
+            //If true, points can only be allocated into a skill until it reaches the level of your PMC multiplied by playerLevelSkillCapMultiplier
             //This only limits the allocation of points, skills can still level up naturally past that. Points that are already allocated are not removed
             "limitToPlayerLevel": false,
-            "playerLevelMultiplier": 1
+            "playerLevelSkillCapMultiplier": 1
         }
     },
 

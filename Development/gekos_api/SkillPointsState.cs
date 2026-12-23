@@ -224,7 +224,7 @@ namespace gekos_api
         {
             if (!CanChangePoints(skill)) return false;
 
-            int cap = SkillMath.AllocationCap(active.Profile.Info.Level, Config.limitToPlayerLevel, Config.playerLevelMultiplier);
+            int cap = SkillMath.AllocationCap(active.Profile.Info.Level, Config.limitToPlayerLevel, Config.playerLevelSkillCapMultiplier);
             return SkillMath.CanAllocate(NativeLevel(skill), Allocated(skill.Id), AvailablePoints(), cap);
         }
 
