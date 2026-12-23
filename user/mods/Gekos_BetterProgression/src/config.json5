@@ -13,7 +13,9 @@
     //If you want a variant to be left alone just remove it from here
     "containerVariants": {
         "5c093ca986f7740a1867ab12": ["676008db84e242067d0dc4c9"], //Kappa: Desecrated Kappa
-        "5857a8bc2459772bad15db29": ["665ee77ccf2d642e98220bca"]  //Gamma: the other Gamma
+        //Gamma: the other Gamma, damaged, Loui Peeton, Balesaiga
+        "5857a8bc2459772bad15db29": ["665ee77ccf2d642e98220bca", "68f8e04eae031982b00e7aaf", "68f117b8121d878a2303eee0", "6aa2cdbc667ebebca605d8df"],
+        "5732ee6a24597719ae0c0281": ["68d55968ca9935b3f10607a9"]  //Waist Pouch: Loui Peeton fanny pack
     },
 
     //Apply changes to secure containers and the ways to obtain them
@@ -539,6 +541,18 @@
                 {
                     "caliber": "Caliber127x33",
                     "loyaltyDelta": -0.5
+                },
+                {
+                    "caliber": "Caliber784x49", //.308 Marlin Express
+                    "loyaltyDelta": -1
+                },
+                {
+                    "caliber": "Caliber93x64",
+                    "loyaltyDelta": -1
+                },
+                {
+                    "caliber": "Caliber58x42",
+                    "loyaltyDelta": 0.4
                 }
             ],
 
@@ -688,6 +702,10 @@
                     "baseLoyalty": 6
                 },
                 {
+                    "caliber": "Caliber93x64",
+                    "baseLoyalty": 6
+                },
+                {
                     "caliber": "Caliber1143x23ACP",
                     "baseLoyalty": 2
                 },
@@ -784,6 +802,7 @@
                     "6176aca650224f204c1da3fb" : 3, //G28
                     "5a367e5dc4a282000e49738f" : 3, //RSASS
                     "5df8ce05b11454561e39243b" : 3, //SR-25
+                    "6932abeb5403890d0c09c926" : 3, //SR-25 (newer version)
                     //// FULL-AUTO SHOTGUNS ////
                     "66ffa9b66e19cc902401c5e8": 1, //AA-12 Gen 1
                     "67124dcfa3541f2a1f0e788b": 1, //AA-12 Gen 2
@@ -794,6 +813,7 @@
                     "57838ad32459774a17445cd2": 3, //VSS
                     "57c44b372459772d2b39b8ce": 4, //AS-VAL
                     "651450ce0e00edc794068371": 4, //SR-3M
+                    "6871284e9a353bb50606f3ed": 4, //AS VAL MOD.4
                     //// BOLT-ACTION 7.62×51 ////
                     "5bfea6e90db834001b7347f3": 1, //M700
                     "5df24cf80dee1b22f862e9bc": 2, //T-5000M
@@ -813,7 +833,11 @@
                     "5dcbd56fdbd3d91b3e5468d5": 2, //Black MDR
                     "6165ac306ef05c2ce828ef74": 2, //Scar-H (FDE)
                     "6183afd850224f204c1da514": 2, //Scar-H
+                    "689166b6c2d6fa42e7044756": 2, //AK-308
                     "676176d362e0497044079f4c": 3, //Scar-H X-17
+                    //// FULL-AUTO 5.45x39 ////
+                    "68c16b9ab6b75a8a480520a6": 1, //NL545 DI
+                    "68c2940aecc41cc5490bd40e": 2, //NL545 GP
                     //// .45 PISTOLS ////
                     "5e81c3cbac2bb513793cdc75": 1, //m1911
                     "6193a720f8ee7e52e42109ed": 2 //USP .45
@@ -879,7 +903,9 @@
                 "6499849fc93611967b034949": 0.7, //Ak-12
                 "628a60ae6b1d481ff772e9c8": 0.7, //RD-704
                 "576165642459773c7a400233": 1, //Saiga-12k
-                "674fe9a75e51f1c47c04ec23": 1 //Saiga-12k automatic
+                "674fe9a75e51f1c47c04ec23": 1, //Saiga-12k automatic
+                "6a15ae2ae5267ba21c07f98f": 1, //HK 416A5 (RAL 8000)
+                "6871284e9a353bb50606f3ed": 1.5 //AS VAL MOD.4, only sold as a quest locked barter which would otherwise put it too low
             }
         },
 

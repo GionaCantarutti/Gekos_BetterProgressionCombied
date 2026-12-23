@@ -55,7 +55,7 @@ public record ModMetadata : IModMetadata
     /// <summary>
     ///  The version of the mod, follows SEMVER rules (https://semver.org/)
     /// </summary>
-    public SemanticVersioning.Version Version { get; init; } = new("2.2.2");
+    public SemanticVersioning.Version Version { get; init; } = new("3.0.0");
 
     /// <summary>
     /// What version of SPT is your mod made for, follows SEMVER rules (https://semver.org/)

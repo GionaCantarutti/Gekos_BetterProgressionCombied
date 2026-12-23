@@ -12,7 +12,7 @@ using UnityEngine;
 
 namespace gekos_api
 {
-    [BepInPlugin("com.geko.gekosbetterprogression", "gekos_api", "2.2.2")]
+    [BepInPlugin("com.geko.gekosbetterprogression", "gekos_api", "3.0.0")]
     [BepInDependency("com.sptushonka.core")]
     public class Plugin : BasePlugin
     {
