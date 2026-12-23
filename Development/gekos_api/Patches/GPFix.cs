@@ -1,24 +1,17 @@
-﻿using EFT;
-using EFT.InventoryLogic;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
-using SPT.Reflection.Patching;
-using System;
-using System.Collections;
+using SPTushonka.Reflection.Patching;
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
 using TMPro;
-using UnityEngine;
 
 namespace gekos_api.Patches
 {
     internal class GPFix : ModulePatch
     {
-
         private static TMP_SpriteAsset gpAsset;
+        //Prices that were shown before the icon was found
+        private static readonly List<TextMeshProUGUI> waiting = new List<TextMeshProUGUI>();
 
         protected override MethodBase GetTargetMethod()
         {
@@ -26,38 +19,30 @@ namespace gekos_api.Patches
         }
 
         [PatchPostfix]
-        static void Postfix(ref TradingItemView __instance)
+        static void Postfix(TradingItemView __instance)
         {
             TextMeshProUGUI currency = __instance._currency;
             if (currency == null) return;
 
-            bool missingAsset = gpAsset == null;
-
             if (currency.spriteAsset == null)
             {
-                if (missingAsset)
+                if (gpAsset != null)
                 {
-                    //Hyjack currency MonoBehavior to make it do our bidding
-                    currency.StartCoroutine(TrySettingAsset(currency));
+                    currency.spriteAsset = gpAsset;
                     return;
                 }
-                currency.spriteAsset = gpAsset;
-            } else
-            {
-                if (missingAsset && currency.spriteAsset.name == "GP_for_trading_view")
-                {
-                    Plugin.LogSource.LogMessage("Found the asset");
-                    gpAsset = currency.spriteAsset;
-                }
+                waiting.RemoveAll(w => w == null || w.Pointer == currency.Pointer);
+                waiting.Add(currency);
             }
-        }
-
-        private static IEnumerator TrySettingAsset(TextMeshProUGUI currency)
-        {
-            while (gpAsset == null) yield return null;
-            Plugin.LogSource.LogMessage("Setting the asset");
-            currency.spriteAsset = gpAsset;
-            yield return null;
+            else if (gpAsset == null && currency.spriteAsset.name == "GP_for_trading_view")
+            {
+                gpAsset = currency.spriteAsset;
+                foreach (TextMeshProUGUI text in waiting)
+                {
+                    if (text != null && text.spriteAsset == null) text.spriteAsset = gpAsset;
+                }
+                waiting.Clear();
+            }
         }
     }
 }

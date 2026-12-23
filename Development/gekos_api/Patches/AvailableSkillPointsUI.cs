@@ -1,13 +1,8 @@
-﻿using EFT.UI;
-using gekos_api.Helpers;
+using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 
@@ -16,15 +11,7 @@ namespace gekos_api.Patches
     class AvailableSkillPointsUI : ModulePatch
     {
         private const string POINTS_OBJECT_NAME = "Available Points Text";
-        private const string NOTIFICATION_OBJ_NAME = "Points Notification";
         private static TextMeshProUGUI tmp;
-
-        private static PointsConfig config;
-
-        static AvailableSkillPointsUI()
-        {
-            config = ConfigHandler.GetPointsConfig();
-        }
 
         protected override MethodBase GetTargetMethod()
         {
@@ -32,10 +19,8 @@ namespace gekos_api.Patches
         }
 
         [PatchPostfix]
-        static void Postfix(ref SkillsAndMasteringScreen __instance)
+        static void Postfix(SkillsAndMasteringScreen __instance)
         {
-            if (!config.enable) return;
-
             try
             {
                 HandlePointsText(__instance);
@@ -44,53 +29,39 @@ namespace gekos_api.Patches
             {
                 Plugin.LogSource.LogError($"Failed to show the available skill points: {e}");
             }
-
-            //ToDo: notification thingy
-            /*
-            Transform SkillsTab = GameObject.Find("InventoryScreen").transform.Find("Tab Bar").Find("Tabs").Find("Skills");
-            GameObject NewMessages = GameObject.Find("Chat").transform.GetChild(1).GetChild(0).gameObject;
-
-            if (SkillsTab.Find(NOTIFICATION_OBJ_NAME) != null) return;
-
-            GameObject notification = GameObject.Instantiate(NewMessages);
-            notification.name = NOTIFICATION_OBJ_NAME;
-            notification.transform.SetParent(SkillsTab);
-            notification.transform.localPosition = Vector3.zero;
-
-            TextMeshProUGUI tmp = notification.transform.GetChild(0).GetComponent<TextMeshProUGUI>();
-            tmp.text = AdditionalSkillLevels.GetAvailableSkillPoints().ToString();
-            */
-
         }
 
-        private static void HandlePointsText(SkillsAndMasteringScreen __instance)
+        private static void HandlePointsText(SkillsAndMasteringScreen screen)
         {
-            Transform TopPanel = __instance.gameObject.transform.Find("TopPanel");
-            Transform ProgressPanel = TopPanel.Find("Progress Panel");
+            Transform progressPanel = Find(Find(screen.transform, "TopPanel"), "Progress Panel");
 
-            if (tmp != null)
+            Transform existing = progressPanel.Find(POINTS_OBJECT_NAME);
+            if (existing != null)
             {
-                TextMeshProUGUI doubleCheck = ProgressPanel.Find(POINTS_OBJECT_NAME)?.gameObject.GetComponent<TextMeshProUGUI>();
-                if (doubleCheck != null)
-                {
-                    UpdatePoints();
-                    return; //Only do the rest if object is missing
-                }
+                tmp = existing.GetComponent<TextMeshProUGUI>();
+                UpdatePoints();
+                return;
             }
 
-            Transform CurrentText = ProgressPanel.Find("Current Text");
+            Transform currentText = Find(progressPanel, "Current Text");
 
-            GameObject availableLevels = GameObject.Instantiate(CurrentText.gameObject);
+            GameObject availableLevels = UnityEngine.Object.Instantiate(currentText.gameObject);
             availableLevels.name = POINTS_OBJECT_NAME;
-            availableLevels.transform.SetParent(ProgressPanel);
+            availableLevels.transform.SetParent(progressPanel);
 
             RectTransform rt = availableLevels.GetComponent<RectTransform>();
-            rt.position = new Vector3(CurrentText.position.x * 1.8f, CurrentText.position.y, rt.position.z);
+            rt.position = new Vector3(currentText.position.x * 1.8f, currentText.position.y, rt.position.z);
             rt.localScale = Vector3.one;
 
             tmp = availableLevels.GetComponent<TextMeshProUGUI>();
-            tmp.text = "<color=#949286>available points: </color> PLACEHOLDER";
             UpdatePoints();
+        }
+
+        private static Transform Find(Transform parent, string name)
+        {
+            Transform child = parent.Find(name);
+            if (child == null) throw new Exception($"\"{parent.name}\" has no child called \"{name}\"");
+            return child;
         }
 
         public static void UpdatePoints()

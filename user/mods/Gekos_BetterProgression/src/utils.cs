@@ -392,7 +392,7 @@ public static class Utils
         {
             Type = RewardType.AssortmentUnlock,
             Index = rewards.Count,
-            TraderId = new StringOrInt(traderId, null),
+            TraderId = new StringOrInt(traderId),
             Target = targetId,
             Items = new()
             {

@@ -2,12 +2,10 @@ using EFT;
 using EFT.Hideout;
 using gekos_api.Logic;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Reflection.Emit;
 
 namespace gekos_api.Patches
 {
@@ -16,8 +14,9 @@ namespace gekos_api.Patches
     {
         protected override MethodBase GetTargetMethod()
         {
-            //Level is declared on the base class, which weapon masteries share
-            return AccessTools.PropertyGetter(typeof(BaseSkill), nameof(BaseSkill.Level));
+            //The compiler copied the body of the Level getter into most of its callers, so patching the getter does nothing.
+            //All of those copies still call this virtual method. Weapon masteries and FakeSkill have their own version of it
+            return AccessTools.Method(typeof(BaseSkill), nameof(BaseSkill.GetLevelForValue));
         }
 
         [PatchPostfix]
@@ -38,13 +37,20 @@ namespace gekos_api.Patches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.GetDeclaredConstructors(typeof(Profile), false).Single(c => c.GetParameters().Length == 1);
+            return AccessTools.Constructor(typeof(Profile), new[] { typeof(ProfileDescriptor) });
         }
 
         [PatchPostfix]
         static void Postfix(Profile __instance)
         {
-            SkillPointsState.Register(__instance);
+            try
+            {
+                SkillPointsState.Register(__instance);
+            }
+            catch (Exception e)
+            {
+                Plugin.LogSource.LogError($"Failed to register a profile: {e}");
+            }
         }
     }
 
@@ -56,12 +62,14 @@ namespace gekos_api.Patches
         [ThreadStatic]
         private static bool native;
 
-        public static bool Native => native;
+        public static bool Native
+        {
+            get => native;
+            set => native = value;
+        }
 
         public static void Apply()
         {
-            var harmony = new Harmony("gekos_api.levelmode");
-
             MethodBase[] usingNative =
             {
                 AccessTools.PropertyGetter(typeof(Skill), nameof(Skill.LevelExp)),
@@ -85,61 +93,74 @@ namespace gekos_api.Patches
                 AccessTools.Method(typeof(Skill), nameof(Skill.UpdateRules))
             };
 
-            var restore = new HarmonyMethod(typeof(LevelMode), nameof(Restore));
+            foreach (MethodBase method in usingNative) new UseNativeLevel(method).Enable();
+            foreach (MethodBase method in usingTotal) new UseTotalLevel(method).Enable();
 
-            foreach (MethodBase method in usingNative)
-            {
-                harmony.Patch(method, prefix: new HarmonyMethod(typeof(LevelMode), nameof(EnterNative)), finalizer: restore);
-            }
+            new TrackUpdateRules().Enable();
+            new KeepEarningXp().Enable();
+        }
+    }
 
-            foreach (MethodBase method in usingTotal)
-            {
-                harmony.Patch(method, prefix: new HarmonyMethod(typeof(LevelMode), nameof(EnterTotal)), finalizer: restore);
-            }
+    class UseNativeLevel(MethodBase target) : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod() => target;
 
-            //The game stops giving XP to a skill past level 50, which has to be judged on the native level
-            harmony.Patch(AccessTools.Method(typeof(Skill), nameof(Skill.UpdateRules)),
-                transpiler: new HarmonyMethod(typeof(LevelMode), nameof(JudgeXpStopOnNativeLevel)));
+        [PatchPrefix]
+        private static void Prefix(out bool __state)
+        {
+            __state = LevelMode.Native;
+            LevelMode.Native = true;
         }
 
-        private static void EnterNative(out bool __state)
+        [PatchFinalizer]
+        private static void Finalizer(bool __state) => LevelMode.Native = __state;
+    }
+
+    class UseTotalLevel(MethodBase target) : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod() => target;
+
+        [PatchPrefix]
+        private static void Prefix(out bool __state)
         {
-            __state = native;
-            native = true;
+            __state = LevelMode.Native;
+            LevelMode.Native = false;
         }
 
-        private static void EnterTotal(out bool __state)
+        [PatchFinalizer]
+        private static void Finalizer(bool __state) => LevelMode.Native = __state;
+    }
+
+    class TrackUpdateRules : ModulePatch
+    {
+        [ThreadStatic]
+        private static bool running;
+
+        public static bool Running => running;
+
+        protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(Skill), nameof(Skill.UpdateRules));
+
+        [PatchPrefix]
+        private static void Prefix(out bool __state)
         {
-            __state = native;
-            native = false;
+            __state = running;
+            running = true;
         }
 
-        private static void Restore(bool __state)
+        [PatchFinalizer]
+        private static void Finalizer(bool __state) => running = __state;
+    }
+
+    //UpdateRules stops a skill past level 50 from earning XP by unsubscribing it, going by its total level.
+    //That has to be judged on the native level instead. Other callers unsubscribe skills for their own reasons
+    class KeepEarningXp : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(BaseSkill), nameof(BaseSkill.Unsubscribe));
+
+        [PatchPrefix]
+        private static bool Prefix(BaseSkill __instance)
         {
-            native = __state;
-        }
-
-        private static IEnumerable<CodeInstruction> JudgeXpStopOnNativeLevel(IEnumerable<CodeInstruction> instructions)
-        {
-            MethodInfo level = AccessTools.PropertyGetter(typeof(BaseSkill), nameof(BaseSkill.Level));
-            MethodInfo nativeLevel = AccessTools.Method(typeof(SkillPointsState), nameof(SkillPointsState.NativeLevel));
-
-            int replaced = 0;
-            foreach (CodeInstruction instruction in instructions)
-            {
-                if (instruction.Calls(level))
-                {
-                    instruction.opcode = OpCodes.Call;
-                    instruction.operand = nativeLevel;
-                    replaced++;
-                }
-                yield return instruction;
-            }
-
-            if (replaced != 1)
-            {
-                Plugin.LogSource.LogError($"Expected to find one level check in Skill.UpdateRules but found {replaced}, XP past level 51 may not work correctly");
-            }
+            return !TrackUpdateRules.Running || SkillPointsState.NativeLevel(__instance) > 50;
         }
     }
 }

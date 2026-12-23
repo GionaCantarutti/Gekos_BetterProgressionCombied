@@ -1,57 +1,48 @@
-﻿using Newtonsoft.Json;
+using SPTushonka.Common.Http;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace gekos_api.Helpers
 {
-    class ConfigHandler
+    static class ConfigHandler
     {
-        public static SkillsConfig GetSkillsConfig()
-        {
-            var req = SPT.Common.Http.RequestHandler.GetJson("/server-config-router/skillsconfig");
-            SkillsConfig config = JsonConvert.DeserializeObject<SkillsConfig>(req);
-            return config;
-        }
+        private static readonly JsonSerializerOptions options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
 
-        public static PointsConfig GetPointsConfig()
+        private static readonly Lazy<SkillsConfig> skills = new Lazy<SkillsConfig>(() => Get<SkillsConfig>("/server-config-router/skillsconfig"));
+        private static readonly Lazy<PointsConfig> points = new Lazy<PointsConfig>(() => Get<PointsConfig>("/server-config-router/skillpoints"));
+
+        public static SkillsConfig GetSkillsConfig() => skills.Value;
+
+        public static PointsConfig GetPointsConfig() => points.Value;
+
+        private static T Get<T>(string route)
         {
-            var req = SPT.Common.Http.RequestHandler.GetJson("/server-config-router/skillpoints");
-            PointsConfig config = JsonConvert.DeserializeObject<PointsConfig>(req);
-            return config;
+            return JsonSerializer.Deserialize<T>(RequestHandler.GetJson(route), options)
+                ?? throw new Exception($"The server sent an empty config for {route}");
         }
     }
 
     public class SkillsConfig
     {
-        [JsonProperty("enable")]
         public bool enable { get; set; }
 
-        [JsonProperty("GlobalXPMultiplier")]
-        public float GlobalMultiplier { get; set; }
+        [JsonPropertyName("globalXPMultiplier")]
+        public float GlobalMultiplier { get; set; } = 1;
 
-        [JsonProperty("SkillXPMultipliers")]
-        public Dictionary<string, float> SkillMultipliers { get; set; }
+        [JsonPropertyName("skillXPMultipliers")]
+        public Dictionary<string, float> SkillMultipliers { get; set; } = new Dictionary<string, float>();
 
-        [JsonProperty("SkillBuffMultipliers")]
-        public Dictionary<string, float> BuffMultis { get; set; }
-
+        [JsonPropertyName("skillBuffMultipliers")]
+        public Dictionary<string, float> BuffMultis { get; set; } = new Dictionary<string, float>();
     }
 
     public class PointsConfig
     {
-        [JsonProperty("enable")]
         public bool enable { get; set; }
-
-        [JsonProperty("skillPointsPerLevel")]
         public float skillPointsPerLevel { get; set; }
-
-        [JsonProperty("automaticallyRefundOverflows")]
         public bool automaticallyRefundOverflows { get; set; }
-
-        [JsonProperty("enableDeallocation")]
         public bool enableDeallocation { get; set; }
     }
 }

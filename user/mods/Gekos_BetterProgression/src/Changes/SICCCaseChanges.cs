@@ -9,7 +9,7 @@ public class SICCCaseChanges()
     {
         HashSet<MongoId> newFilter = new();
 
-        var docsFilter = context.tables.Templates.Items[ItemTpl.CONTAINER_DOCUMENTS_CASE].Properties?.Grids?.First().Properties?.Filters?.First().Filter;
+        var docsFilter = context.tables.Templates.Items[ItemTpl.CONTAINER_DOCUMENT_CASE].Properties?.Grids?.First().Properties?.Filters?.First().Filter;
         var SICCFilter = context.tables.Templates.Items[ItemTpl.CONTAINER_SICC].Properties?.Grids?.First().Properties?.Filters?.First().Filter;
 
         if (SICCFilter is null)

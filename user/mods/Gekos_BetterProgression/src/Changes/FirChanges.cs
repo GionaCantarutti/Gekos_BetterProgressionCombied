@@ -8,11 +8,22 @@ namespace GekosBetterProgression.Changes;
 public class FirChanges
 {
 
+    private static readonly Regex foundInRaidRegex = new Regex("Find.*in raid", RegexOptions.IgnoreCase);
+    private static readonly Regex inRaidRegex = new Regex("in raid", RegexOptions.IgnoreCase);
+
+    private static void RemoveInRaid(Dictionary<string, string> texts)
+    {
+        foreach (var key in texts.Keys.ToList())
+        {
+            string? text = texts[key];
+            if (string.IsNullOrEmpty(text)) continue;
+
+            if (foundInRaidRegex.IsMatch(text)) texts[key] = inRaidRegex.Replace(text, "");
+        }
+    }
+
     public static bool RemoveFirFromQuests(Context context)
     {
-
-        Regex foundInRaidRegex = new Regex("Find.*in raid", RegexOptions.IgnoreCase);
-        Regex inRaidRegex = new Regex("in raid", RegexOptions.IgnoreCase);
 
         foreach (Quest quest in context.tables.Templates.Quests.Values)
         {
@@ -23,6 +34,12 @@ public class FirChanges
                 quest.Conditions.Started,
                 quest.Conditions.Success
             };
+
+            // Quests carry their own text, which the game prefers over the global locale
+            if (quest.Localization is not null)
+            {
+                foreach (var texts in quest.Localization.Values) RemoveInRaid(texts);
+            }
 
             foreach (var set in sets)
             {
@@ -51,19 +68,7 @@ public class FirChanges
             {
                 if (locale is null) return locale;
 
-                foreach (var key in locale.Keys.ToList())
-                {
-                    string? text = locale[key];
-                    if (string.IsNullOrEmpty(text))
-                    {
-                        continue;
-                    }
-
-                    if (foundInRaidRegex.IsMatch(text))
-                    {
-                        locale[key] = inRaidRegex.Replace(text, "");
-                    }
-                }
+                RemoveInRaid(locale);
 
                 return locale;
             });

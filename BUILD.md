@@ -12,9 +12,11 @@ Output: `user/mods/Gekos_BetterProgression/src/bin/Release/GekosBetterProgressio
 
 ## Client plugin
 
-Requires the .NET SDK (9 or newer) and an SPT 4.1 install that has been started through the launcher at least once.
+Requires the .NET 10 SDK. The game and SPT assemblies come from the SP-Tushonka NuGet feed set up in `Development/gekos_api/nuget.config`, so no SPT install is needed.
 
-    dotnet build Development/gekos_api/gekos_api.csproj -c Release -p:SptPath=/path/to/SPT
+    dotnet build Development/gekos_api/gekos_api.csproj -c Release
+
+When the game client updates, update the package versions in `gekos_api.csproj` to match. The build warns about patches that the game would never run.
 
 Output: `Development/gekos_api/bin/Release/gekos_api.dll`
 

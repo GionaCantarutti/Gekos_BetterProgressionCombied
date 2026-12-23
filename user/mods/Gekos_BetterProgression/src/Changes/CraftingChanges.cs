@@ -11,18 +11,18 @@ internal class CraftingChanges()
     private static readonly List<MongoId> craftsToNotModify =
     [
         ItemTpl.BARTER_PHYSICAL_BITCOIN,
-        ItemTpl.RANDOMLOOTCONTAINER_ARENA_GEARCRATE_BLUE_OPEN,
-        ItemTpl.RANDOMLOOTCONTAINER_ARENA_GEARCRATE_GREEN_OPEN,
-        ItemTpl.RANDOMLOOTCONTAINER_ARENA_GEARCRATE_VIOLET_OPEN,
-        ItemTpl.RANDOMLOOTCONTAINER_ARENA_JEWELRYCRATE_BLUE_OPEN,
-        ItemTpl.RANDOMLOOTCONTAINER_ARENA_JEWELRYCRATE_GREEN_OPEN,
-        ItemTpl.RANDOMLOOTCONTAINER_ARENA_JEWELRYCRATE_VIOLET_OPEN,
-        ItemTpl.RANDOMLOOTCONTAINER_ARENA_JUNKCRATE_BLUE_OPEN,
-        ItemTpl.RANDOMLOOTCONTAINER_ARENA_JUNKCRATE_GREEN_OPEN,
-        ItemTpl.RANDOMLOOTCONTAINER_ARENA_JUNKCRATE_VIOLET_OPEN,
-        ItemTpl.RANDOMLOOTCONTAINER_ARENA_WEAPONCRATE_BLUE_OPEN,
-        ItemTpl.RANDOMLOOTCONTAINER_ARENA_WEAPONCRATE_GREEN_OPEN,
-        ItemTpl.RANDOMLOOTCONTAINER_ARENA_WEAPONCRATE_VIOLET_OPEN,
+        ItemTpl.ARENACONTAINER_ARENA_GEARCRATE_BLUE_OPEN,
+        ItemTpl.ARENACONTAINER_ARENA_GEARCRATE_GREEN_OPEN,
+        ItemTpl.ARENACONTAINER_ARENA_GEARCRATE_VIOLET_OPEN,
+        ItemTpl.ARENACONTAINER_ARENA_JEWELRYCRATE_BLUE_OPEN,
+        ItemTpl.ARENACONTAINER_ARENA_JEWELRYCRATE_GREEN_OPEN,
+        ItemTpl.ARENACONTAINER_ARENA_JEWELRYCRATE_VIOLET_OPEN,
+        ItemTpl.ARENACONTAINER_ARENA_JUNKCRATE_BLUE_OPEN,
+        ItemTpl.ARENACONTAINER_ARENA_JUNKCRATE_GREEN_OPEN,
+        ItemTpl.ARENACONTAINER_ARENA_JUNKCRATE_VIOLET_OPEN,
+        ItemTpl.ARENACONTAINER_ARENA_WEAPONCRATE_BLUE_OPEN,
+        ItemTpl.ARENACONTAINER_ARENA_WEAPONCRATE_GREEN_OPEN,
+        ItemTpl.ARENACONTAINER_ARENA_WEAPONCRATE_VIOLET_OPEN,
         ItemTpl.DRINK_CANISTER_WITH_PURIFIED_WATER,
         ItemTpl.DRINK_BOTTLE_OF_FIERCE_HATCHLING_MOONSHINE,
         ItemTpl.BARTER_LOCKED_EQUIPMENT_CRATE_BATTLEPASS_0,
@@ -57,10 +57,10 @@ internal class CraftingChanges()
 
         foreach (var craft in crafts)
         {
-            if (craft.Count is > 0)
+            if (craft.Count > 0)
             {
                 //Round the final amount rather than the multiplier, and never go below a single item
-                craft.Count = Math.Max(1, (int)Math.Round(craft.Count.Value * craftProductMultiplier, MidpointRounding.AwayFromZero));
+                craft.Count = Math.Max(1, (int)Math.Round(craft.Count * craftProductMultiplier, MidpointRounding.AwayFromZero));
             }
             craft.ProductionTime *= craftTimeMultiplier;
         }

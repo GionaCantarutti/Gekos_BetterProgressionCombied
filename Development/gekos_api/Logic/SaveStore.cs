@@ -1,9 +1,9 @@
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace gekos_api.Logic
 {
@@ -26,6 +26,21 @@ namespace gekos_api.Logic
         //Bump this whenever the way saves are handled changes in a breaking way. Every older save gets invalidated
         public const string SaveVersion = "2.0";
 
+        private static readonly JsonSerializerOptions options = new JsonSerializerOptions
+        {
+            IncludeFields = true,
+            PropertyNameCaseInsensitive = true,
+            WriteIndented = true
+        };
+        //The file could have been edited by hand
+        private static readonly JsonDocumentOptions lenient = new JsonDocumentOptions
+        {
+            AllowTrailingCommas = true,
+            CommentHandling = JsonCommentHandling.Skip,
+            //Otherwise they would throw much later, when the entry gets read
+            AllowDuplicateProperties = false
+        };
+
         private readonly string path;
         private readonly Action<string> log;
 
@@ -39,13 +54,13 @@ namespace gekos_api.Logic
 
         public ProfileSave Load(string profileId)
         {
-            JObject root = ReadRoot();
-            JToken entry = (root[SaveVersion] as JObject)?[profileId];
+            JsonObject root = ReadRoot();
+            JsonNode entry = (root[SaveVersion] as JsonObject)?[profileId];
             if (entry == null) return null;
 
             try
             {
-                ProfileSave save = entry.ToObject<ProfileSave>();
+                ProfileSave save = entry.Deserialize<ProfileSave>(options);
                 if (save != null && save.skills == null) save.skills = new Dictionary<string, float>();
                 return save;
             }
@@ -59,22 +74,22 @@ namespace gekos_api.Logic
 
         public void Save(string profileId, ProfileSave save)
         {
-            JObject root = ReadRoot();
-            if (!(root[SaveVersion] is JObject profiles))
+            JsonObject root = ReadRoot();
+            if (!(root[SaveVersion] is JsonObject profiles))
             {
-                profiles = new JObject();
+                profiles = new JsonObject();
                 root[SaveVersion] = profiles;
             }
-            profiles[profileId] = JObject.FromObject(save);
+            profiles[profileId] = JsonSerializer.SerializeToNode(save, options);
             Write(root);
         }
 
         //Reads the file, dropping whatever was written with an older save version
-        private JObject ReadRoot()
+        private JsonObject ReadRoot()
         {
-            if (!File.Exists(path) && !File.Exists(BackupPath)) return new JObject();
+            if (!File.Exists(path) && !File.Exists(BackupPath)) return new JsonObject();
 
-            JObject root = TryParse(path);
+            JsonObject root = TryParse(path);
             if (root == null)
             {
                 if (File.Exists(path)) Preserve(path, "damaged");
@@ -82,15 +97,15 @@ namespace gekos_api.Logic
                 log(root != null
                     ? "The skill points save file was missing or damaged, restored it from its backup"
                     : "The skill points save file is damaged and has no usable backup, starting over");
-                root = root ?? new JObject();
+                root = root ?? new JsonObject();
                 Write(root);
             }
 
-            List<JProperty> outdated = root.Properties().Where(p => IsOutdated(p.Name)).ToList();
+            List<string> outdated = root.Select(p => p.Key).Where(IsOutdated).ToList();
             if (outdated.Count > 0)
             {
                 Preserve(path, $"pre-{SaveVersion}");
-                foreach (JProperty property in outdated) property.Remove();
+                foreach (string key in outdated) root.Remove(key);
                 Write(root);
                 log($"Skill points saved by an older version were reset, natural skill levels aren't affected. A copy of the old save was kept next to it");
             }
@@ -104,11 +119,11 @@ namespace gekos_api.Logic
             return !Version.TryParse(key, out Version version) || version < new Version(SaveVersion);
         }
 
-        private static JObject TryParse(string file)
+        private static JsonObject TryParse(string file)
         {
             try
             {
-                return File.Exists(file) ? JObject.Parse(File.ReadAllText(file)) : null;
+                return File.Exists(file) ? JsonNode.Parse(File.ReadAllText(file), null, lenient) as JsonObject : null;
             }
             catch (JsonException)
             {
@@ -126,10 +141,10 @@ namespace gekos_api.Logic
         }
 
         //Writes to a temporary file first, so that an interrupted write can't damage the save
-        private void Write(JObject root)
+        private void Write(JsonObject root)
         {
             string temp = path + ".tmp";
-            File.WriteAllText(temp, root.ToString(Formatting.Indented));
+            File.WriteAllText(temp, root.ToJsonString(options));
 
             if (File.Exists(path))
             {

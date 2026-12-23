@@ -60,7 +60,7 @@ public record ModMetadata : IModMetadata
     /// <summary>
     /// What version of SPT is your mod made for, follows SEMVER rules (https://semver.org/)
     /// </summary>
-    public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.3");
+    public SemanticVersioning.Range SptVersion { get; init; } = new("~5.0.0");
 
     /// <summary>
     /// ModIds that you know cause problems with your mod

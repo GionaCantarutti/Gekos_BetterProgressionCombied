@@ -1,12 +1,11 @@
 using EFT;
 using gekos_api.Helpers;
 using gekos_api.Logic;
-using SPT.Reflection.Utils;
+using gekos_api.Patches;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Runtime.CompilerServices;
 
 namespace gekos_api
 {
@@ -16,25 +15,28 @@ namespace gekos_api
         private class Active
         {
             public Profile Profile;
+            public IntPtr SkillsPointer;
             public int PrestigeLevel;
             public int RegistrationDate;
             //Never modified in place, it gets swapped out so that other threads can read it safely
             public Dictionary<ESkillId, float> Allocated;
         }
 
-        private class Owner
-        {
-            public string ProfileId;
-        }
-
         private static volatile Active active;
         public static PointsConfig Config;
         private static SaveStore store;
 
-        //Remembers which profile each set of skills was built for
-        private static readonly ConditionalWeakTable<SkillManager, Owner> owners = new ConditionalWeakTable<SkillManager, Owner>();
-        //Other live sets of skills belonging to the PMC, such as the copy used in raid
-        private static readonly List<WeakReference<SkillManager>> copies = new List<WeakReference<SkillManager>>();
+        //Game objects are wrapped on demand, so two references to the same one can only be told apart by their pointer.
+        //A pointer can get reused once its object is gone, which is why the objects compared against are kept alive here
+
+        //Way more than the PMC ever has at once, there's one for the menu and one for the raid
+        private const int MAX_COPIES = 16;
+        //Other sets of skills belonging to the PMC, such as the copy used in raid. Oldest first
+        private static readonly List<SkillManager> copies = new List<SkillManager>();
+        //Never modified in place, just like the allocated points
+        private static volatile HashSet<IntPtr> copyPointers = new HashSet<IntPtr>();
+        //Profiles built before it's known which one is the player's
+        private static readonly List<Profile> undecided = new List<Profile>();
 
         public static void Initialize(PointsConfig config)
         {
@@ -50,8 +52,8 @@ namespace gekos_api
 
             Active current = active;
             if (current != null
-                && ReferenceEquals(current.Profile, profile)
-                && current.PrestigeLevel == profile.Info.PrestigeLevel
+                && current.Profile.Pointer == profile.Pointer
+                && current.PrestigeLevel == Prestige(profile)
                 && current.RegistrationDate == profile.Info.RegistrationDate)
             {
                 return;
@@ -60,9 +62,16 @@ namespace gekos_api
             Activate(profile);
         }
 
+        //The level is stored per game mode, and SPT uses the PvE one. SelectedPrestigeLevel must not be used here:
+        //the player can switch which mode's prestige is on display, and that would reset the points
+        private static int Prestige(Profile profile)
+        {
+            return Math.Max(profile.Info.GetPrestigeLevel(EGameMode.Pve), profile.Info.GetPrestigeLevel(EGameMode.Regular));
+        }
+
         private static void Activate(Profile profile)
         {
-            int prestige = profile.Info.PrestigeLevel;
+            int prestige = Prestige(profile);
             int registration = profile.Info.RegistrationDate;
 
             ProfileSave save = store.Load(profile.Id);
@@ -89,8 +98,23 @@ namespace gekos_api
                 allocated[id] = value;
             }
 
-            active = new Active { Profile = profile, PrestigeLevel = prestige, RegistrationDate = registration, Allocated = allocated };
+            string previousId = active?.Profile.Id;
+            active = new Active { Profile = profile, SkillsPointer = profile.Skills.Pointer, PrestigeLevel = prestige, RegistrationDate = registration, Allocated = allocated };
             if (dirty) Persist(active);
+
+            lock (copies)
+            {
+                if (previousId != null && previousId != profile.Id)
+                {
+                    copies.Clear();
+                    copyPointers = new HashSet<IntPtr>();
+                }
+                foreach (Profile other in undecided)
+                {
+                    if (other.Id == profile.Id) AddCopy(other.Skills);
+                }
+                undecided.Clear();
+            }
 
             Plugin.LogSource.LogInfo("Skill points loaded for the current profile");
             UpdateAllBuffs();
@@ -118,18 +142,29 @@ namespace gekos_api
         {
             if (profile?.Skills == null || string.IsNullOrEmpty(profile.Id)) return;
 
-            owners.GetValue(profile.Skills, _ => new Owner { ProfileId = profile.Id });
-
-            Active current = active;
-            if (current == null || current.Profile.Id != profile.Id) return;
-
             lock (copies)
             {
-                copies.RemoveAll(c => !c.TryGetTarget(out _));
-                copies.Add(new WeakReference<SkillManager>(profile.Skills));
+                Active current = active;
+                if (current == null)
+                {
+                    undecided.Add(profile);
+                    return;
+                }
+                if (current.Profile.Id != profile.Id) return;
+
+                AddCopy(profile.Skills);
             }
             //The bonuses calculated while the profile was being built don't include the allocated points yet
             UpdateBuffs(profile.Skills);
+        }
+
+        private static void AddCopy(SkillManager skills)
+        {
+            if (skills == null || copyPointers.Contains(skills.Pointer)) return;
+
+            copies.Add(skills);
+            if (copies.Count > MAX_COPIES) copies.RemoveAt(0);
+            copyPointers = new HashSet<IntPtr>(copies.Select(c => c.Pointer));
         }
 
         //True if the skills belong to the PMC that is logged in
@@ -140,9 +175,7 @@ namespace gekos_api
 
             SkillManager manager = skill.SkillManager;
             if (manager == null) return false;
-            if (ReferenceEquals(manager, current.Profile.Skills)) return true;
-
-            return owners.TryGetValue(manager, out Owner owner) && owner.ProfileId == current.Profile.Id;
+            return manager.Pointer == current.SkillsPointer || copyPointers.Contains(manager.Pointer);
         }
 
         public static float Allocated(ESkillId skill)
@@ -153,7 +186,16 @@ namespace gekos_api
 
         public static int NativeLevel(BaseSkill skill)
         {
-            return skill.GetLevelForValue(skill.ClampCurrent(skill.Current));
+            bool previous = LevelMode.Native;
+            LevelMode.Native = true;
+            try
+            {
+                return skill.GetLevelForValue(skill.ClampCurrent(skill.Current));
+            }
+            finally
+            {
+                LevelMode.Native = previous;
+            }
         }
 
         public static int AvailablePoints()
@@ -218,22 +260,13 @@ namespace gekos_api
 
             UpdateBuffs(current.Profile.Skills);
 
-            List<SkillManager> others = new List<SkillManager>();
+            List<SkillManager> others;
             lock (copies)
             {
-                foreach (WeakReference<SkillManager> copy in copies)
-                {
-                    if (copy.TryGetTarget(out SkillManager manager)) others.Add(manager);
-                }
+                others = copies.Where(c => c.Pointer != current.SkillsPointer).ToList();
             }
 
-            foreach (SkillManager manager in others)
-            {
-                if (!ReferenceEquals(manager, current.Profile.Skills) && owners.TryGetValue(manager, out Owner owner) && owner.ProfileId == current.Profile.Id)
-                {
-                    UpdateBuffs(manager);
-                }
-            }
+            foreach (SkillManager manager in others) UpdateBuffs(manager);
         }
 
         private static void UpdateBuffs(SkillManager manager)

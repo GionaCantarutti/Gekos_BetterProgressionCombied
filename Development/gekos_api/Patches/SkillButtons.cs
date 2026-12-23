@@ -2,10 +2,10 @@ using EFT;
 using EFT.UI;
 using gekos_api.Helpers;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Il2Cpp;
+using SPTushonka.Reflection.Patching;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using TMPro;
 using UnityEngine;
@@ -24,12 +24,14 @@ namespace gekos_api.Patches
         private GameObject up;
         private GameObject down;
 
+        public SkillPointButtons(IntPtr pointer) : base(pointer) { }
+
         public void Setup(GameObject upButton, GameObject downButton)
         {
             up = upButton;
             down = downButton;
-            up.GetComponent<Button>().onClick.AddListener(() => Change(SkillPointsState.TryAllocate));
-            down.GetComponent<Button>().onClick.AddListener(() => Change(SkillPointsState.TryDeallocate));
+            up.GetComponent<Button>().onClick.AddListener(new Action(() => Change(SkillPointsState.TryAllocate)));
+            down.GetComponent<Button>().onClick.AddListener(new Action(() => Change(SkillPointsState.TryDeallocate)));
             instances.Add(this);
         }
 
@@ -56,12 +58,27 @@ namespace gekos_api.Patches
 
             if (icon._levelPanel != null) icon._levelPanel.SetLevel(skill);
 
+            RedrawProgress();
+        }
+
+        //The icon's own code has a copy of LevelExp in it that goes by the total level, but XP needs the native one
+        public void RedrawProgress()
+        {
             if (icon._progress != null)
             {
                 float progress = (float)Math.Round(skill.LevelProgress * skill.LevelExp, 2);
                 icon._progress.text = skill.IsEliteLevel
                     ? "<color=#c5c3b2>" + "maxed".Localized() + "</color>"
                     : $"<color=#c5c3b2><b>{progress}</b></color>/{skill.LevelExp}";
+            }
+        }
+
+        public static void RedrawProgressOf(SkillLevelPanel panel)
+        {
+            foreach (SkillPointButtons buttons in instances)
+            {
+                if (buttons == null || buttons.icon == null || buttons.skill == null) continue;
+                if (buttons.icon._levelPanel?.Pointer == panel.Pointer) buttons.RedrawProgress();
             }
         }
 
@@ -78,16 +95,33 @@ namespace gekos_api.Patches
         }
     }
 
+    //Setting the level is the last thing an icon does when its skill changes, right after writing the XP text
+    class SkillIconProgress : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(SkillLevelPanel), nameof(SkillLevelPanel.SetLevel));
+        }
+
+        [PatchPostfix]
+        static void Postfix(SkillLevelPanel __instance)
+        {
+            try
+            {
+                SkillPointButtons.RedrawProgressOf(__instance);
+            }
+            catch (Exception e)
+            {
+                Plugin.LogSource.LogError($"Failed to update the XP of a skill icon: {e}");
+            }
+        }
+    }
+
     class SkillButtons : ModulePatch
     {
         private const string OBJECT_NAME = "skillpoint_buttons";
 
         private static GameObject buttonsPrefab;
-
-        static SkillButtons()
-        {
-            buttonsPrefab = ModUtils.LoadGameObject("skillsbutton.bundle", "Buttons Panel");
-        }
 
         protected override MethodBase GetTargetMethod()
         {
@@ -108,6 +142,7 @@ namespace gekos_api.Patches
                 SkillPointButtons buttons = existing != null ? existing.GetComponent<SkillPointButtons>() : Create(host, __instance);
 
                 buttons.Bind(__instance, skill);
+                buttons.RedrawProgress();
                 SkillPointButtons.UpdateAll();
             }
             catch (Exception e)
@@ -118,7 +153,13 @@ namespace gekos_api.Patches
 
         private static SkillPointButtons Create(Transform host, SkillIcon icon)
         {
-            GameObject newButtons = GameObject.Instantiate(buttonsPrefab);
+            if (buttonsPrefab == null)
+            {
+                buttonsPrefab = ModUtils.LoadGameObject("skillsbutton.bundle", "Buttons Panel");
+                buttonsPrefab.KeepLoaded();
+            }
+
+            GameObject newButtons = UnityEngine.Object.Instantiate(buttonsPrefab);
             newButtons.name = OBJECT_NAME;
 
             Transform t = newButtons.transform;
@@ -137,7 +178,8 @@ namespace gekos_api.Patches
             if (layout == null) layout = newButtons.AddComponent<LayoutElement>();
             layout.ignoreLayout = true;
 
-            List<Transform> buttons = t.Find("Layout").Cast<Transform>().ToList();
+            Transform buttonsLayout = t.Find("Layout");
+            Transform[] buttons = { buttonsLayout.GetChild(0), buttonsLayout.GetChild(1) };
 
             //Fix fonts
             TextMeshProUGUI reference = icon._levelPanel != null ? icon._levelPanel._level : null;

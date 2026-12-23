@@ -1,110 +1,58 @@
-﻿using EFT;
+using EFT;
 using gekos_api.Helpers;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace gekos_api.Patches
 {
-    public static class SkillBuffMultiConfig
+    //UpdateRules is the only place where the game calculates the value of buffs. It sets them from scratch
+    //every time, so multiplying them right after never stacks
+    internal class SkillBuffModifiers : ModulePatch
     {
-        public static SkillsConfig config;
+        private static readonly Dictionary<EBuffId, float> multipliers = Parse(ConfigHandler.GetSkillsConfig().BuffMultis);
 
-        static SkillBuffMultiConfig()
+        private static Dictionary<EBuffId, float> Parse(Dictionary<string, float> config)
         {
-            config = ConfigHandler.GetSkillsConfig();
-        }
-    }
-
-    //Base class to minimize duplication. Cannot do the patch directly because of Harmony limitations
-    public abstract class SkillBuffMultiBase<T> : ModulePatch where T : class
-    {
-        static readonly SkillsConfig skillsConfig;
-
-        static SkillBuffMultiBase()
-        {
-            skillsConfig = ConfigHandler.GetSkillsConfig();
+            var parsed = new Dictionary<EBuffId, float>();
+            foreach (KeyValuePair<string, float> entry in config)
+            {
+                if (Enum.TryParse(entry.Key, out EBuffId id)) parsed[id] = entry.Value;
+                else Plugin.LogSource.LogWarning($"There's no skill buff called {entry.Key}, its multiplier will be ignored");
+            }
+            return parsed;
         }
 
-        // Each derived class calls this to get the correct target method
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(T), "method_0");
+            return AccessTools.Method(typeof(Skill), nameof(Skill.UpdateRules));
         }
 
-        // Shared logic for adjusting the skill buff
-        protected static void DoPostfix(ref T __instance)
+        [PatchPostfix]
+        private static void Postfix(Skill __instance)
         {
             try
             {
-                // Try to get the field using Harmony's AccessTools
-                var fieldInfo = AccessTools.Field(typeof(T), "FloatBuff");
-                if (fieldInfo == null)
-                {
-                    Plugin.LogSource.LogWarning($"Could not find field 'FloatBuff' in type {typeof(T).Name}.");
-                    return;
-                }
-                // Retrieve the field value
-                dynamic buffClass = fieldInfo.GetValue(__instance);
+                if (multipliers.Count == 0 || __instance.Buffs == null) return;
 
-                EBuffId? skillBuff = buffClass?.Id;
-                if (skillBuff == null)
-                {
-                    Plugin.LogSource.LogWarning("Null skill buff (or no ID)!");
-                    return;
-                }
+                bool elite = __instance.SummaryLevel > 50;
 
-                if (skillsConfig.BuffMultis.TryGetValue(skillBuff.ToString(), out float multi))
+                foreach (SkillManager.Buff buff in __instance.Buffs)
                 {
-                    buffClass.Value *= multi;
+                    if (buff == null || !multipliers.TryGetValue(buff.Id, out float multiplier)) continue;
+                    if (!(buff is SkillManager.FloatBuff floatBuff)) continue;
+
+                    //Buffs that weren't just recalculated still have the multiplier applied from before
+                    bool recalculated = floatBuff.BaseRuleFunc != null || (elite && floatBuff.EliteRuleFunc != null);
+                    if (recalculated) floatBuff.Value *= multiplier;
                 }
-            } catch (Exception e)
-            {
-                Plugin.LogSource.LogError("Something went wrong when trying to apply skill buff multipliers! Double check that the config is setup correctly!");
-                Plugin.LogSource.LogError(e);
             }
-        }
-    }
-
-    // Actual classes
-    public class SkillBuffMulti1 : SkillBuffMultiBase<SkillManager.FloatBuff.CG_PerLevel>
-    {
-        [PatchPostfix]
-        public static void Postfix(ref SkillManager.FloatBuff.CG_PerLevel __instance)
-        {
-            DoPostfix(ref __instance);
-        }
-    }
-
-    public class SkillBuffMulti2 : SkillBuffMultiBase<SkillManager.FloatBuff.CG_Max>
-    {
-        [PatchPostfix]
-        public static void Postfix(ref SkillManager.FloatBuff.CG_Max __instance)
-        {
-            DoPostfix(ref __instance);
-        }
-    }
-
-    public class SkillBuffMulti3 : SkillBuffMultiBase<SkillManager.FloatBuff.CG_Custom>
-    {
-        [PatchPostfix]
-        public static void Postfix(ref SkillManager.FloatBuff.CG_Custom __instance)
-        {
-            DoPostfix(ref __instance);
-        }
-    }
-
-    public class SkillBuffMulti4 : SkillBuffMultiBase<SkillManager.FloatBuff.CG_Elite>
-    {
-        [PatchPostfix]
-        public static void Postfix(ref SkillManager.FloatBuff.CG_Elite __instance)
-        {
-            DoPostfix(ref __instance);
+            catch (Exception e)
+            {
+                Plugin.LogSource.LogError($"Something went wrong when trying to apply skill buff multipliers! {e}");
+            }
         }
     }
 }

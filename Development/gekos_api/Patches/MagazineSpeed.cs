@@ -3,66 +3,75 @@ using EFT;
 using EFT.InventoryLogic;
 using gekos_api.Logic;
 using HarmonyLib;
-using System.Collections.Generic;
+using SPTushonka.Reflection.Patching;
+using System;
 using System.Linq;
 using System.Reflection;
-using System.Reflection.Emit;
 
 namespace gekos_api.Patches
 {
     //The game subtracts the Mag Drills bonus from the time magazine actions take, so a high enough bonus
     //makes them take no time or even a negative one. This makes the bonus divide the time instead
-    static class MagazineSpeed
+    class LoadMagazineSpeed : ModulePatch
     {
-        public static void Apply()
+        protected override MethodBase GetTargetMethod()
         {
-            var harmony = new Harmony("gekos_api.magazinespeed");
-
-            harmony.Patch(AccessTools.GetDeclaredConstructors(typeof(Player.PlayerInventoryController.LoadMagazineProcess), false).Single(),
-                prefix: new HarmonyMethod(typeof(MagazineSpeed), nameof(Load)));
-
-            harmony.Patch(AccessTools.GetDeclaredConstructors(typeof(Player.PlayerInventoryController.UnloadMagazineProcess), false).Single(),
-                prefix: new HarmonyMethod(typeof(MagazineSpeed), nameof(Unload)));
-
-            //Checking shares its time with the animation, so it has to be changed where it's calculated
-            harmony.Patch(AccessTools.Method(typeof(Player.PlayerInventoryController), nameof(Player.PlayerInventoryController.InventoryCheckMagazine)),
-                transpiler: new HarmonyMethod(typeof(MagazineSpeed), nameof(AdjustCheckTime)));
+            return AccessTools.GetDeclaredConstructors(typeof(Player.PlayerInventoryController.LoadMagazineProcess), false)
+                .Single(c => c.GetParameters().Any(p => p.Name == "loadOneAmmoSpeed"));
         }
 
-        private static void Load(Magazine magazine, ref float loadOneAmmoSpeed)
+        [PatchPrefix]
+        private static void Prefix(Magazine magazine, ref float loadOneAmmoSpeed)
         {
             loadOneAmmoSpeed = SkillMath.ConvertVanillaMagazineTime(loadOneAmmoSpeed, Singleton<GlobalConfiguration>.Instance.BaseLoadTime, magazine.LoadUnloadModifier);
         }
+    }
 
-        private static void Unload(Magazine magazine, ref float loadOneAmmoSpeed)
+    class UnloadMagazineSpeed : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.GetDeclaredConstructors(typeof(Player.PlayerInventoryController.UnloadMagazineProcess), false)
+                .Single(c => c.GetParameters().Any(p => p.Name == "loadOneAmmoSpeed"));
+        }
+
+        [PatchPrefix]
+        private static void Prefix(Magazine magazine, ref float loadOneAmmoSpeed)
         {
             loadOneAmmoSpeed = SkillMath.ConvertVanillaMagazineTime(loadOneAmmoSpeed, Singleton<GlobalConfiguration>.Instance.BaseUnloadTime, magazine.LoadUnloadModifier);
         }
+    }
 
-        public static float Check(float vanillaTime, Magazine magazine)
+    //Checking shares its time with the animation, and both are set in the middle of the method. The bonus gets
+    //swapped, only while the method runs, for the one that makes the game's formula give the time we want
+    class CheckMagazineSpeed : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
         {
-            return SkillMath.ConvertVanillaMagazineTime(vanillaTime, Singleton<GlobalConfiguration>.Instance.BaseCheckTime, magazine.CheckTimeModifier);
+            return AccessTools.Method(typeof(Player.PlayerInventoryController), nameof(Player.PlayerInventoryController.InventoryCheckMagazine));
         }
 
-        private static IEnumerable<CodeInstruction> AdjustCheckTime(IEnumerable<CodeInstruction> instructions)
+        [PatchPrefix]
+        private static void Prefix(Player.PlayerInventoryController __instance, Magazine magazine, out float? __state)
         {
-            int adjusted = 0;
-            foreach (CodeInstruction instruction in instructions)
+            __state = null;
+            try
             {
-                if (instruction.opcode == OpCodes.Stfld && instruction.operand is FieldInfo field && field.Name == "speed")
-                {
-                    //The calculated time is on the stack, about to be stored
-                    yield return new CodeInstruction(OpCodes.Ldarg_1);
-                    yield return new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(MagazineSpeed), nameof(Check)));
-                    adjusted++;
-                }
-                yield return instruction;
+                SkillManager.FloatBuff buff = __instance.Profile.Skills.MagDrillsInventoryCheckSpeed;
+                float original = buff.Value;
+                buff.Value = SkillMath.EquivalentVanillaBonus(magazine.CheckTimeModifier, original);
+                __state = original;
             }
+            catch (Exception e)
+            {
+                Plugin.LogSource.LogError($"Failed to adjust the time it takes to check a magazine: {e}");
+            }
+        }
 
-            if (adjusted != 1)
-            {
-                Plugin.LogSource.LogError($"Expected to adjust one magazine check time but adjusted {adjusted}, checking magazines may behave incorrectly");
-            }
+        [PatchFinalizer]
+        private static void Finalizer(Player.PlayerInventoryController __instance, float? __state)
+        {
+            if (__state.HasValue) __instance.Profile.Skills.MagDrillsInventoryCheckSpeed.Value = __state.Value;
         }
     }
 }

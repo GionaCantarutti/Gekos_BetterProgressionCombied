@@ -75,5 +75,11 @@ namespace gekos_api.Logic
             float bonus = 100f + magazineModifier - vanillaTime / baseTime * 100f;
             return MagazineActionTime(baseTime, magazineModifier, bonus);
         }
+
+        //Bonus that makes the game's own formula, baseTime * (100 - bonus + modifier) / 100, result in our time
+        public static float EquivalentVanillaBonus(float magazineModifier, float speedBonus)
+        {
+            return 100f + magazineModifier - 100f * MagazineActionTime(1f, magazineModifier, speedBonus);
+        }
     }
 }

@@ -1,41 +1,26 @@
-﻿using EFT;
+using EFT;
 using gekos_api.Helpers;
-using SPT.Reflection.Patching;
-using System;
-using System.Collections.Generic;
-using System.Linq;
+using HarmonyLib;
+using SPTushonka.Reflection.Patching;
 using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace gekos_api.Patches
 {
     internal class SkillsMultipliers : ModulePatch
     {
-
-        private static readonly SkillsConfig skillsConfig;
-
-        static SkillsMultipliers()
-        {
-            skillsConfig = ConfigHandler.GetSkillsConfig();
-        }
+        private static readonly SkillsConfig config = ConfigHandler.GetSkillsConfig();
 
         protected override MethodBase GetTargetMethod()
         {
-            return typeof(Skill).GetMethod(nameof(Skill.UseEffectiveness), BindingFlags.Instance | BindingFlags.Public | BindingFlags.FlattenHierarchy);
+            return AccessTools.Method(typeof(Skill), nameof(Skill.UseEffectiveness));
         }
 
         [PatchPostfix]
-        private static void Postfix(ref Skill __instance, ref float __result, ref float input)
+        private static void Postfix(Skill __instance, ref float __result)
         {
-            bool skillSpecific = skillsConfig.SkillMultipliers.TryGetValue(__instance.Id.ToString(), out float multiplier);
+            if (!config.SkillMultipliers.TryGetValue(__instance.Id.ToString(), out float multiplier)) multiplier = 1;
 
-            if (!skillSpecific) multiplier = 1;
-
-            multiplier *= skillsConfig.GlobalMultiplier;
-
-            __result *= multiplier;
-            input = __result;
+            __result *= multiplier * config.GlobalMultiplier;
         }
     }
 }
