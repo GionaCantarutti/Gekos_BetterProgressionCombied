@@ -4,6 +4,7 @@ using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 using SPTarkov.Server.Core.Models.Enums;
+using SPTarkov.Server.Core.Models.Enums.Hideout;
 using SPTarkov.Server.Core.Services.Locales;
 
 namespace GekosBetterProgression.Web;
@@ -19,6 +20,25 @@ public partial class NameService(Context context, LocaleService localeService)
 {
     private const string SECURE_CONTAINER = "5448bf274bdc2dfc2f8b456a";
     private static readonly string[] FIRE_MODES = ["manual", "semiauto", "burst", "fullauto"];
+
+    //The ones that are known by something else than their size
+    private static readonly Dictionary<string, string> CALIBERS = new()
+    {
+        ["Caliber1143x23ACP"] = ".45 ACP",
+        ["Caliber127x33"] = ".50 AE",
+        ["Caliber127x99"] = ".50 BMG",
+        ["Caliber762x25TT"] = "7.62x25 TT",
+        ["Caliber762x35"] = ".300 Blackout",
+        ["Caliber784x49"] = ".308 ME",
+        ["Caliber86x70"] = ".338 LM",
+        ["Caliber9x33R"] = ".357 Magnum",
+        ["Caliber9x18PM"] = "9x18 PM",
+        ["Caliber9x18PMM"] = "9x18 PMM",
+        ["Caliber9x19PARA"] = "9x19",
+        ["Caliber40mmRU"] = "40mm VOG-25",
+        ["Caliber725"] = "72.5mm rocket",
+        ["Caliber20x1mm"] = "20x1mm"
+    };
 
     private readonly Lazy<Dictionary<string, string>> texts = new(() => localeService.GetLocaleDb());
     private Dictionary<IdKind, Dictionary<string, NamedId>>? known;
@@ -111,28 +131,58 @@ public partial class NameService(Context context, LocaleService localeService)
 
     public IEnumerable<string> All(IdKind kind) => Known[kind].Keys;
 
-    public List<NamedId> Search(IdKind kind, string text, int limit)
+    public List<NamedId> Search(IdKind kind, string text)
     {
         text = text.Trim();
         return Known[kind].Values
             .Where(entry => entry.Name.Contains(text, StringComparison.OrdinalIgnoreCase) || entry.Id.Contains(text, StringComparison.OrdinalIgnoreCase))
             .OrderBy(entry => !entry.Name.StartsWith(text, StringComparison.OrdinalIgnoreCase))
             .ThenBy(entry => text.Length == 0 ? 0 : entry.Name.Length)
-            .ThenBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
-            .Take(limit).ToList();
+            .ThenBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
-    /// <summary>What a weapon competes with, such as "5.45x39, fullauto"</summary>
-    public string WeaponGroup(string weapon)
+    /// <summary>What a weapon competes with, such as "5.45x39, fullauto". What tells the groups apart is up to the settings</summary>
+    public string WeaponGroup(string weapon, bool byCaliber, bool byFireMode)
     {
-        if (!Exists(IdKind.Weapon, weapon)) return "Not found";
+        if (!Exists(IdKind.Weapon, weapon)) return "Not in the game";
         var item = context.tables.Templates.Items[weapon];
-        return $"{CaliberName(item.Properties?.AmmoCaliber ?? "")}, {Utils.BestFiremode(item)}";
+
+        var parts = new List<string>();
+        if (byCaliber) parts.Add(CaliberName(item.Properties?.AmmoCaliber ?? ""));
+        if (byFireMode) parts.Add(Utils.BestFiremode(item));
+        return parts.Count == 0 ? "All weapons" : string.Join(", ", parts);
     }
+
+    /// <summary>What kind of item something is, such as "Foregrip"</summary>
+    public string? CategoryOf(MongoId item)
+    {
+        return context.tables.Templates.Items.TryGetValue(item, out var template) ? NameOf(IdKind.ItemCategory, template.Parent) : null;
+    }
+
+    /// <summary>The name of whatever a step of the score is about</summary>
+    public string SubjectName(string subject)
+    {
+        if (subject.StartsWith("Caliber")) return CaliberName(subject);
+        return NameOf(IdKind.Trader, subject) ?? (Exists(IdKind.Item, subject) ? ShortNameOf(subject) : subject);
+    }
+
+    public string AreaName(HideoutAreas area) => Text($"hideout_area_{(int)area}_name") ?? area.ToString();
+    public string FleaCategoryName(string category) => Text(category) ?? "";
+
+    public static string FireModeName(string mode) => mode switch
+    {
+        "fullauto" => "full auto",
+        "single" or "semiauto" => "semi-auto",
+        "doubleaction" => "double action",
+        "doublet" => "double tap",
+        _ => mode
+    };
 
     //Caliber556x45NATO becomes "5.56x45 NATO"
     public static string CaliberName(string caliber)
     {
+        if (CALIBERS.TryGetValue(caliber, out var name)) return name;
+
         var match = CaliberParts().Match(caliber);
         if (!match.Success) return caliber.Replace("Caliber", "");
 

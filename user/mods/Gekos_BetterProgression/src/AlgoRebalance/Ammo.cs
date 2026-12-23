@@ -6,19 +6,19 @@ namespace GekosBetterProgression.AlgoRebalance;
 
 public static class Ammo
 {
-    public static float CalculateAmmoLoyalty(Item item, Context context)
+    public static Score CalculateAmmoLoyalty(Item item, Context context)
     {
         var itemTemplate = context.tables.Templates.Items[item.Template];
         return ScoreAmmo(itemTemplate, context);
     }
 
-    public static float ScoreAmmo(TemplateItem itemTemplate, Context context)
+    public static Score ScoreAmmo(TemplateItem itemTemplate, Context context)
     {
         var config = context.config.algorithmicalRebalancing.ammoRules;
 
-        float loyalty = (float)config.defaultBaseLoyaltyByPen;
-
         var props = itemTemplate.Properties;
+        double baseLoyalty = config.defaultBaseLoyaltyByPen;
+        var score = new Score();
         if (props != null)
         {
             // Base level from penetration
@@ -26,16 +26,18 @@ public static class Ammo
             {
                 if (props.PenetrationPower >= rule.penInterval[0] && props.PenetrationPower < rule.penInterval[1])
                 {
-                    loyalty = (float)rule.baseLoyalty;
+                    baseLoyalty = rule.baseLoyalty;
                 }
             }
+
+            score.Add($"Penetration {props.PenetrationPower}", baseLoyalty);
 
             // Modify by caliber
             foreach (var rule in config.caliberRules)
             {
                 if (props.Caliber == rule.caliber)
                 {
-                    loyalty += (float)rule.loyaltyDelta;
+                    score.Add("Caliber", rule.loyaltyDelta, rule.caliber);
                 }
             }
 
@@ -45,14 +47,18 @@ public static class Ammo
                 var totalDamage = props.Damage * props.ProjectileCount;
                 if (totalDamage >= rule.damageInterval[0] && totalDamage < rule.damageInterval[1])
                 {
-                    loyalty += (float)rule.loyaltyDelta;
+                    score.Add($"Damage {totalDamage:0.#}", rule.loyaltyDelta);
                 }
             }
         }
+        else
+        {
+            score.Add("Default for ammo", baseLoyalty);
+        }
 
-        loyalty += (float)config.globalDelta;
+        score.Add("Change for all ammo", config.globalDelta);
 
-        return loyalty;
+        return score;
     }
 
     public static void RebalanceAmmoCrafts(Context context)
@@ -76,9 +82,9 @@ public static class Ammo
             var caliber = template.Properties?.Caliber;
             if (caliber is null || config.ignoreCalibers.Contains(caliber)) continue;
 
-            float score = ScoreAmmo(template, context);
+            double score = ScoreAmmo(template, context).Value;
 
-            if (Utils.IsQuestLockedCraft(craft)) score += (float)context.config.algorithmicalRebalancing.questLockDelta;
+            if (Utils.IsQuestLockedCraft(craft)) score += context.config.algorithmicalRebalancing.questLockDelta;
 
             foreach (var map in config.craftSettings.loyaltyToLevelRanges)
             {

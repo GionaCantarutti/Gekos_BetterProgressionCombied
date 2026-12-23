@@ -504,10 +504,15 @@
     },
 
     //Module responsible for algorithmically rebalancing most military items in the game
-    //This module calculates a loyalty score for each item that can also be decimal. The actual in-game loyalty level of the item will be the floor of the loyalty score. So for example a loyalty score of 3.8 will correspond to loyalty level 3
+    //This module calculates a loyalty score for each item that can also be decimal. The actual in-game loyalty level of the item will be the loyalty score rounded down, unless scoreRounding is changed. So for example a loyalty score of 3.8 will correspond to loyalty level 3
     //The exact way in which this works will become more apparent by looking at the specific rules for each class of items (for example the ammoRules)
     "algorithmicalRebalancing": {
         "enable": true,
+
+        //How loyalty scores are turned into loyalty levels. Can be "down", "nearest" or "up"
+        //For example a score of 2.6 becomes level 2 with "down" and level 3 with the other two, while 2.3 only becomes level 3 with "up"
+        //Everything else in this module is balanced around "down"
+        "scoreRounding": "down",
 
         //If false, items that end up having a loyalty score greater or equal than 5 will be hidden (level >4 traders do not exist)
         //If it's true items with loyalty over 4 will be brought back to 4
@@ -519,7 +524,6 @@
     	//Change the loyalty score of all items this mod affects (for example barter items are unaffected) by this much if the item trade is a barter or if it's quest locked
         "barterDelta": -0.7,
         "questLockDelta": -1,
-        "logBartersAndLocks": false, //For debugging
 
         //Traders that will not be affected by the rebalancing module
         "excludeTraders": [
@@ -534,7 +538,6 @@
         //Ammo rebalancing module
         "ammoRules": {
             "enable": true,
-            "logChanges": false, //For debugging
 
             //Change every ammunition loyalty level by this much
             "globalDelta": 0,
@@ -728,7 +731,6 @@
         //Weapons rebalancing module
         "weaponRules": {
             "enable": true,
-            "logChanges": false, //For debugging
 
             //Change every weapon loyalty level by this much
             "globalDelta": 0,
@@ -965,7 +967,6 @@
             //Each magazine starts at the loyalty level of the lowest weapon that accepts it, and these rules take priority over attachmentsFollowDefaultBuild
             "magazineRules": {
                 "enable": true,
-                "logChanges": false, //For debugging
 
                 //Magazines that hold more than the default magazine of that weapon get a delta for each step up in capacity
                 //Going up in capacity, a new step starts every time a magazine holds more than the previous step by more than this tolerance. 0.1 means 10%
@@ -1041,12 +1042,24 @@
         }
     },
 
-    //Development options
+    //Options that help with finding out what the mod is doing and why. They only change what the server writes in its console and log files, never the game
     "dev": {
         //Hide info logging of each change being applied when mod is loading
         "muteProgressOnServerLoad": false,
 
         //When an error occurs show the whole error message
-        "showFullError": true
+        "showFullError": true,
+
+        //When the server starts, list every offer that trader rebalancing treats as a barter or as locked behind a quest, together with its trade ID
+        "logBartersAndQuestLocks": false,
+
+        //When the server starts, list the loyalty level and score that trader rebalancing gives to each ammo
+        "logAmmoLevels": false,
+
+        //When the server starts, list the loyalty level and score that trader rebalancing gives to each weapon
+        "logWeaponLevels": false,
+
+        //When the server starts, list the loyalty level and score that trader rebalancing gives to each magazine
+        "logMagazineLevels": false
     }
 }

@@ -26,7 +26,14 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
 
     //Options that got moved or renamed, so that everything written for an older version still works.
     //Full names such as "misc.oldName", oldest changes first
-    private static readonly (string from, string to)[] RENAMES = [("siccBuffs", "misc.siccBuffs")];
+    private static readonly (string from, string to)[] RENAMES =
+    [
+        ("siccBuffs", "misc.siccBuffs"),
+        ("algorithmicalRebalancing.logBartersAndLocks", "dev.logBartersAndQuestLocks"),
+        ("algorithmicalRebalancing.ammoRules.logChanges", "dev.logAmmoLevels"),
+        ("algorithmicalRebalancing.weaponRules.logChanges", "dev.logWeaponLevels"),
+        ("algorithmicalRebalancing.weaponRules.magazineRules.logChanges", "dev.logMagazineLevels")
+    ];
 
     private static readonly string[] NOT_IN_PRESETS = [PRESETS, NO_VIBE_CODE, VERSION];
 
@@ -354,7 +361,7 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
         }
     }
 
-    private static string ReadEmbedded(string name)
+    public static string ReadEmbedded(string name)
     {
         using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(name)
             ?? throw new FileNotFoundException($"The mod's DLL doesn't contain {name}");

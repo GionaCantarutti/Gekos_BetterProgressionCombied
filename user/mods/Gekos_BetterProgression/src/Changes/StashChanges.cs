@@ -10,7 +10,7 @@ namespace GekosBetterProgression.Changes;
 public static class StashChanges
 {
     //Ordered by stash level, the first one being level 1
-    private static readonly MongoId[] STARTING_STASHES = [
+    public static readonly MongoId[] STASHES = [
         ItemTpl.STASH_STANDARD_STASH_10X30,
         ItemTpl.STASH_LEFT_BEHIND_STASH_10X40,
         ItemTpl.STASH_PREPARE_FOR_ESCAPE_STASH_10X50,
@@ -22,8 +22,8 @@ public static class StashChanges
 
     public static bool Apply(Context context)
     {
-        int startingLevel = Math.Clamp(context.config.stashProgression.startingStashLevel, 1, STARTING_STASHES.Length);
-        MongoId startingStash = STARTING_STASHES[startingLevel - 1];
+        int startingLevel = Math.Clamp(context.config.stashProgression.startingStashLevel, 1, STASHES.Length);
+        MongoId startingStash = STASHES[startingLevel - 1];
 
         foreach (var profile in context.tables.Templates.Profiles)
         {
@@ -32,7 +32,7 @@ public static class StashChanges
                 BotHideoutArea? hideoutArea = side.Character.Hideout.Areas.Find((area) => area.Type == HideoutAreas.Stash);
                 hideoutArea.Level = startingLevel;
 
-                List<Item> startingStashItems = side.Character.Inventory.Items.FindAll((i) => STARTING_STASHES.Contains(i.Template));
+                List<Item> startingStashItems = side.Character.Inventory.Items.FindAll((i) => STASHES.Contains(i.Template));
                 foreach (var item in startingStashItems)
                 {
                     item.Template = startingStash;
@@ -76,15 +76,17 @@ public static class StashChanges
             var loyaltyReqs = stage.Requirements.FindAll((req) => req.LoyaltyLevel != null);
             foreach (var loyaltyReq in loyaltyReqs)
             {
-                loyaltyReq.LoyaltyLevel = Math.Max(1, loyaltyReq.LoyaltyLevel!.Value + context.config.stashProgression.stashUpgradeLoyaltyDelta);
+                loyaltyReq.LoyaltyLevel = ShiftLoyalty(loyaltyReq.LoyaltyLevel!.Value, context.config.stashProgression.stashUpgradeLoyaltyDelta);
             }
         }
 
         return true;
     }
 
+    public static int ShiftLoyalty(int level, int delta) => Math.Max(1, level + delta);
+
     //The multiplication has to happen before the rounding, otherwise factors below 0.5 make upgrades free
-    private static int ScaleCost(int cost, double factor)
+    public static int ScaleCost(int cost, double factor)
     {
         if (cost <= 0 || factor <= 0) return 0;
         return Math.Max(1, (int)Math.Round(cost * factor, MidpointRounding.AwayFromZero));

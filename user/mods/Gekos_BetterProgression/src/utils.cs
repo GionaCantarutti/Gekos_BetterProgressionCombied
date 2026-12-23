@@ -240,7 +240,7 @@ public static class Utils
 
                 if (tierOverrides.ContainsKey(tradeKey))
                 {
-                    loyalty = LoyaltyFromScore(tierOverrides[tradeKey].score, context.config.algorithmicalRebalancing.clampToMaxLevel);
+                    loyalty = LoyaltyFromScore(tierOverrides[tradeKey].score.Value, context.config.algorithmicalRebalancing.clampToMaxLevel, context);
                 }
                 else
                 {
@@ -256,7 +256,8 @@ public static class Utils
 
                 if (LoyaltyFromScore(
                         loyalty,
-                        context.config.algorithmicalRebalancing.clampToMaxLevel)
+                        context.config.algorithmicalRebalancing.clampToMaxLevel,
+                        context)
                     > tierCutoff)
                 {
                     continue;
@@ -486,20 +487,32 @@ public static class Utils
     // LOYALTY
     // ---------------------------------------------
 
-    public static int LoyaltyFromScore(float score, bool capToMax)
+    public static int LoyaltyFromScore(double score, bool capToMax, Context context)
     {
         int max = capToMax ? 4 : 999;
-        return Math.Max(1, Math.Min(max, (int)Math.Floor((double)score)));
+        return Math.Max(1, Math.Min(max, Round(score, context.config.algorithmicalRebalancing.scoreRounding)));
+    }
+
+    private static int Round(double score, ScoreRounding rounding)
+    {
+        return (int)(rounding switch
+        {
+            ScoreRounding.up => Math.Ceiling(score),
+            ScoreRounding.nearest => Math.Floor(score + 0.5),
+            _ => Math.Floor(score)
+        });
     }
 
     public static void SetLoyalty(
         string itemId,
-        float loyaltyScore,
+        ScoredOffer scored,
         Trader trader,
-        bool capToMax)
+        bool capToMax,
+        Context context)
     {
+        context.cache.scores[itemId] = scored;
         trader.Assort.LoyalLevelItems[itemId] =
-            LoyaltyFromScore(loyaltyScore, capToMax);
+            LoyaltyFromScore(scored.Score.Value, capToMax, context);
     }
 
     // ---------------------------------------------

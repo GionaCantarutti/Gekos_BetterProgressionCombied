@@ -183,7 +183,7 @@ public class SettingsDraft
     /// <summary>IDs added by the player that don't exist</summary>
     public List<(string[] path, IdKind kind, string id)> UnknownIds(NameService names)
     {
-        return OptionTypes.Ids(Current).Where(found => !names.Exists(found.kind, found.id) && !IsFromBaseline(found.kind, found.id)).ToList();
+        return OptionTypes.Ids(Current).Where(found => !names.Exists(found.kind, found.id) && !IsFromBaseline(found.kind, found.id) && OtherMods.Find(found.id) is null).ToList();
     }
 
     // ---------------------------------------------

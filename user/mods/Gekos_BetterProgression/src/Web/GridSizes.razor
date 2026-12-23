@@ -1,3 +1,4 @@
+@inject BaseGame Base
 @* Draws the compartments of a container, with controls to resize them. Works for a single size and for a list of them *@
 <div class="grids">
     @for (int i = 0; i < Sizes.Length; i++)
@@ -23,6 +24,10 @@
                         <input type="number" min="1" max="99" value="@size[side]" @onchange="e => Resize(index, side, int.TryParse(e.Value?.ToString(), out int typed) ? typed : size[side])" aria-label="@name" />
                         <button type="button" aria-label="@name more" @onclick="() => Resize(index, side, size[side] + 1)">+</button>
                     </div>
+                }
+                @if (!IsList && Base.SizesOf(Path[^1]).FirstOrDefault() is { } before && (before[0] != size[0] || before[1] != size[1]))
+                {
+                    <span class="dim was">@(before[0])x@(before[1]) in the base game</span>
                 }
                 @if (IsList && Sizes.Length > 1)
                 {

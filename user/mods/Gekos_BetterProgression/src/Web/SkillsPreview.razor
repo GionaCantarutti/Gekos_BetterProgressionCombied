@@ -1,0 +1,43 @@
+@* How many points the player gets, and how fast skills level up during a raid *@
+@if (Settings.enable && Settings.skillPointsSystem is { enable: true } points)
+{
+    <article class="card">
+        <h4>Skill points</h4>
+        <table class="facts wide">
+            <tr><th>PMC level</th>@foreach (int level in LEVELS) { <th class="number">@level</th> }</tr>
+            <tr><td>Points earned so far</td>@foreach (int level in LEVELS) { <td class="number" data-points="@level"><b>@Math.Floor(level * points.skillPointsPerLevel)</b></td> }</tr>
+            @if (points.limitToPlayerLevel) { <tr><td>Highest level with points</td>@foreach (int level in LEVELS) { <td class="number" data-cap="@level">@Math.Floor(Math.Clamp(level * points.playerLevelSkillCapMultiplier, 0, MAX_SKILL))</td> }</tr> }
+        </table>
+    </article>
+}
+else
+{
+    <p class="dim">Skill points are off, skills only level up by using them.</p>
+}
+@if (Settings.enable)
+{
+    double global = Settings.customMultipliers.globalXPMultiplier;
+    <article class="card">
+        <h4>Levelling up a skill in one raid</h4>
+        <table class="facts">
+            <tr><td>The first @Settings.skillFreshPoints @(Settings.skillFreshPoints == 1 ? "level" : "levels") worth of XP</td><td class="number"><b>x@(Number(Settings.skillFreshEffectiveness * global))</b></td></tr>
+            <tr><td>The next @Settings.skillPointsBeforeFatigue @(Settings.skillPointsBeforeFatigue == 1 ? "level" : "levels")</td><td class="number"><b>x@(Number(global))</b></td></tr>
+            <tr><td>After that XP keeps dropping, down to</td><td class="number"><b>x@(Number(Settings.skillMinEffectiveness * global))</b></td></tr>
+        </table>
+        @if (Settings.customMultipliers.skillXPMultipliers.Count > 0)
+        {
+            <p class="dim">Different for: @string.Join(", ", Settings.customMultipliers.skillXPMultipliers.Select(skill => $"{skill.Key} (another x{Number(skill.Value)})"))</p>
+        }
+    </article>
+}
+
+@code {
+    private const int MAX_SKILL = 51;
+    private static readonly int[] LEVELS = [5, 10, 20, 30, 40, 50, 60];
+
+    [Parameter, EditorRequired] public GekoConfig Config { get; set; } = null!;
+
+    private GekoConfig.SkillChanges Settings => Config.skillChanges;
+
+    private static string Number(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+}

@@ -1,0 +1,13 @@
+//Names of things from other mods that show up in config.json5 or in the presets that come with this mod
+//The game only knows what they're called while those mods are installed. The settings page uses this list the rest of the time, to show what the options are about
+//When adding settings for another mod add their IDs here too. Any kind of ID works: items, traders, trades and so on
+{
+    "WTT - Pack 'n' Strap": {
+        "12403f74773f49be6a2d84b7": "Small Medical Pouch",
+        "ae9e418fd5d4c4eec4a0e6ea": "Small Ammunition Pouch"
+    },
+    "Tactical Gear Component": {
+        "672e2e7526ba61dbb88be7ff": "TGC First Aid container",
+        "672e2e758808bacbb9d5abc4": "TGC Ammo Pouch"
+    }
+}

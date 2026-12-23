@@ -13,6 +13,9 @@ public record SettingsView(string Id, string Title, params string[] Path)
     public OfferKind? Offers { get; init; }
     public bool HasPreview { get; init; }
 
+    /// <summary>Draws what the settings of a module do, for the modules that have something to show</summary>
+    public Type? ModulePreview => SettingsViews.Previews.GetValueOrDefault(Id);
+
     public bool Includes(string option) => Only?.Contains(option) ?? !Except.Contains(option);
 
     /// <summary>True if an option can be found in this view</summary>
@@ -37,8 +40,20 @@ public static class SettingsViews
     //These don't get an entry of their own, or not among the modules
     private static readonly string[] ELSEWHERE = [nameof(GekoConfig.disableVibeCodedFeatures), nameof(GekoConfig.containerVariants), REBALANCING, nameof(GekoConfig.dev)];
 
+    public static readonly Dictionary<string, Type> Previews = new()
+    {
+        [nameof(GekoConfig.fleaMarketChanges)] = typeof(FleaPreview),
+        [nameof(GekoConfig.hideoutBuildsChanges)] = typeof(HideoutPreview),
+        [nameof(GekoConfig.stashProgression)] = typeof(StashPreview),
+        [nameof(GekoConfig.skillChanges)] = typeof(SkillsPreview),
+        [nameof(GekoConfig.refChanges)] = typeof(RefPreview),
+        [nameof(GekoConfig.bitcoinChanges)] = typeof(BitcoinPreview),
+        [nameof(GekoConfig.overrideInitialStanding)] = typeof(StandingPreview)
+    };
+
     public static readonly SettingsView[] Modules = OptionTypes.OptionsOf(typeof(GekoConfig))
         .Where(option => !ELSEWHERE.Contains(option.Name))
+        .OrderBy(option => option.PropertyType.GetProperty("enable") is null) //The ones without a switch at the end
         .Select(option => new SettingsView(option.Name, SettingsUi.Title(option.Name), option.Name)).ToArray();
 
     public static readonly SettingsView[] Rebalancing =

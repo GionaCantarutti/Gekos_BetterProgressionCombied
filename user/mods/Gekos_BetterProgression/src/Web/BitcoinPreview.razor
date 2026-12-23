@@ -1,0 +1,30 @@
+@inject BaseGame Base
+@* How fast the bitcoin farm is, depending on the graphics cards in it *@
+<table class="facts wide">
+    <tr><th>Graphics cards</th>@foreach (int cards in CARDS) { <th class="number">@cards</th> }</tr>
+    <tr><td>Hours for each bitcoin</td>@foreach (int cards in CARDS) { <td class="number" data-cards="@cards"><b>@Number(Hours(cards, true))</b></td> }</tr>
+    <tr class="dim"><td>In the base game</td>@foreach (int cards in CARDS) { <td class="number">@Number(Hours(cards, false))</td> }</tr>
+    <tr><td>Bitcoins per day</td>@foreach (int cards in CARDS) { <td class="number"><b>@Number(24 / Hours(cards, true))</b></td> }</tr>
+    <tr class="dim"><td>In the base game</td>@foreach (int cards in CARDS) { <td class="number">@Number(24 / Hours(cards, false))</td> }</tr>
+    <tr><td>Hours until the farm is full</td>@foreach (int cards in CARDS) { <td class="number"><b>@Number(Hours(cards, true) * (Settings.enable ? Settings.btcCapacity : Base.BitcoinCapacity))</b></td> }</tr>
+</table>
+<p class="dim">The capacity bonus of the hideout management skill isn't counted.</p>
+
+@code {
+    private static readonly int[] CARDS = [1, 5, 10, 25, 50];
+
+    [Parameter, EditorRequired] public GekoConfig Config { get; set; } = null!;
+
+    private GekoConfig.BitcoinChanges Settings => Config.bitcoinChanges;
+
+    //Same formula as the server
+    private double Hours(int cards, bool isChanged)
+    {
+        isChanged &= Settings.enable;
+        double seconds = isChanged ? Base.BitcoinSeconds / Settings.btcFarmSpeedMult : Base.BitcoinSeconds;
+        double boost = isChanged ? Settings.gpuBoostRate : Base.GpuBoostRate;
+        return seconds / (1 + (cards - 1) * boost) / 3600;
+    }
+
+    private static string Number(double value) => double.IsFinite(value) && value >= 0 ? value.ToString(value < 10 ? "0.##" : "0.#", CultureInfo.InvariantCulture) : "never";
+}

@@ -32,6 +32,13 @@ public static partial class SettingsUi
         ["devideNicheByCaliber"] = "Separate niches by caliber",
         ["devideNicheByBarterType"] = "Separate barters from purchases",
         ["devideNicheByQuestLock"] = "Separate quest locked offers",
+        ["scoreRounding"] = "Score rounding",
+        ["muteProgressOnServerLoad"] = "Hide the progress messages",
+        ["showFullError"] = "Show full errors",
+        ["logBartersAndQuestLocks"] = "List barter and quest locked offers",
+        ["logAmmoLevels"] = "List the loyalty levels of ammo",
+        ["logWeaponLevels"] = "List the loyalty levels of weapons",
+        ["logMagazineLevels"] = "List the loyalty levels of magazines",
         ["dev"] = "Troubleshooting"
     };
 

@@ -15,12 +15,7 @@ public static class FleaLevelChanges
 
         if (shift == 0 && config.categoriesUnlockLater) return true;
 
-        int NewLevel(int level)
-        {
-            //Negative levels mean that it can't be traded either
-            if (level <= 0 || level >= NEVER_UNLOCKS) return level;
-            return config.categoriesUnlockLater ? Math.Clamp(level + shift, 0, NEVER_UNLOCKS - 1) : 0;
-        }
+        int NewLevel(int level) => ShiftLevel(level, shift, config);
 
         foreach (var category in context.tables.Templates.Handbook.Categories)
         {
@@ -34,4 +29,13 @@ public static class FleaLevelChanges
 
         return true;
     }
+
+    public static int ShiftLevel(int level, int shift, GekoConfig.FleaMarketChanges config)
+    {
+        if (!CanUnlock(level)) return level;
+        return config.categoriesUnlockLater ? Math.Clamp(level + shift, 0, NEVER_UNLOCKS - 1) : 0;
+    }
+
+    //Negative levels mean that it can't be traded either
+    public static bool CanUnlock(int level) => level > 0 && level < NEVER_UNLOCKS;
 }

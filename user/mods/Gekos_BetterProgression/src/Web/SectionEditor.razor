@@ -8,7 +8,7 @@
     @if (OptionTypes.ShapeOf(option.PropertyType) == OptionShape.Section)
     {
         bool hasSwitch = option.PropertyType.GetProperty(ENABLE) is not null;
-        <section class="group" @key="name" data-section="@name">
+        <section class="group @(option.GetCustomAttribute<FeaturedAttribute>() is not null ? "featured" : "")" @key="name" data-section="@name">
             <header>
                 <h3>@SettingsUi.Title(option.Name)</h3><Tip Doc="@Settings.DocOf(path)" Option="@name" />
                 <span class="grow"></span>

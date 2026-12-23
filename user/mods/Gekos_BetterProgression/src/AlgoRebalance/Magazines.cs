@@ -9,7 +9,7 @@ public static class Magazines
 {
     private const string MAGAZINE_SLOT = "mod_magazine";
 
-    private record WeaponForSale(int Level, int DefaultCapacity, string? DefaultMagazine, List<string> Accepts);
+    private record WeaponForSale(string Id, int Level, int DefaultCapacity, string? DefaultMagazine, List<string> Accepts);
 
     //True for the stats where a higher number is the better one
     public static readonly Dictionary<string, bool> HigherIsBetter = new()
@@ -85,7 +85,7 @@ public static class Magazines
             //Without a default magazine the smallest one it accepts is used as the reference size
             if (defaultCapacity <= 0) defaultCapacity = accepts.Min(m => capacities[m]);
 
-            var weapon = new WeaponForSale(level, defaultCapacity, defaultMagazine, accepts);
+            var weapon = new WeaponForSale(offer.Template, level, defaultCapacity, defaultMagazine, accepts);
             weapons.Add(weapon);
 
             if (defaultMagazine is not null && (!shippedAt.TryGetValue(defaultMagazine, out var lowest) || level < lowest))
@@ -101,18 +101,20 @@ public static class Magazines
         }
 
         //Where each magazine starts from, before upshifting and before what's specific to each offer
-        var initialScores = new Dictionary<string, double>();
+        var initialScores = new Dictionary<string, (double score, WeaponForSale anchor, int steps)>();
 
         foreach (var (magazine, weaponsAtLevel) in anchors)
         {
             //The weapon it's the smallest step up for counts. Can't be the first one found, traders get loaded in a different order every time
-            int steps = weaponsAtLevel.Min(anchor => CapacitySteps(
-                capacities[magazine],
-                anchor.DefaultCapacity,
-                anchor.Accepts.Select(m => capacities[m]),
-                rules.capacityTolerance));
+            var (steps, weapon) = weaponsAtLevel
+                .Select(anchor => (steps: CapacitySteps(
+                    capacities[magazine],
+                    anchor.DefaultCapacity,
+                    anchor.Accepts.Select(m => capacities[m]),
+                    rules.capacityTolerance), anchor))
+                .OrderBy(option => option.steps).ThenBy(option => option.anchor.Id, StringComparer.Ordinal).First();
 
-            initialScores[magazine] = weaponsAtLevel[0].Level + steps * rules.capacityStepDelta;
+            initialScores[magazine] = (weapon.Level + steps * rules.capacityStepDelta, weapon, steps);
         }
 
         //Overridden magazines don't count for the shifting. One that still has an offer without an override does,
@@ -123,13 +125,18 @@ public static class Magazines
             .ToHashSet();
 
         var shifts = rules.upshiftRules.enable
-            ? Upshifts(initialScores.Where(s => rankable.Contains(s.Key)).ToDictionary(), weapons, capacities, context)
+            ? Upshifts(initialScores.Where(s => rankable.Contains(s.Key)).ToDictionary(s => s.Key, s => s.Value.score), weapons, capacities, context)
             : new Dictionary<string, int>();
 
         foreach (var (offer, trader) in magazineOffers)
         {
             if (Core.HasOverride(offer, context)) continue;
-            if (!initialScores.TryGetValue(offer.Template, out var initialScore)) continue;
+            if (!initialScores.TryGetValue(offer.Template, out var initial)) continue;
+            double initialScore = initial.score;
+
+            var score = new Score();
+            score.Add("Lowest level of a weapon that takes it", initial.anchor.Level, initial.anchor.Id);
+            score.Add("Holds more than what that weapon comes with", initial.steps * rules.capacityStepDelta);
 
             double shifted = initialScore + shifts.GetValueOrDefault(offer.Template) * rules.upshiftRules.shiftAmount;
 
@@ -139,17 +146,18 @@ public static class Magazines
                 shifted = Math.Max(initialScore, Math.Min(shifted, gunLevel));
             }
 
-            float score = (float)shifted + Core.TradeAdjustments(offer, trader, context);
+            score.Add("Better than others of its size", shifted - initialScore);
+            Core.AddTradeAdjustments(score, offer, trader, context);
 
             bool clamp = cfg.clampToMaxLevel
                 || (cfg.forceClampingOfQuestlockedItems && Utils.IsQuestLocked(offer, trader, context));
 
-            if (rules.logChanges)
+            if (context.config.dev.logMagazineLevels)
             {
-                context.logger.Info($"Setting magazine {context.tables.Templates.Items[offer.Template].Name} at loyalty level {Utils.LoyaltyFromScore(score, clamp)} ({score})");
+                context.logger.Info($"Setting magazine {context.tables.Templates.Items[offer.Template].Name} at loyalty level {Utils.LoyaltyFromScore(score.Value, clamp, context)} ({score.Value})");
             }
 
-            Utils.SetLoyalty(offer.Id, score, trader, clamp);
+            Utils.SetLoyalty(offer.Id, new ScoredOffer(score, false), trader, clamp, context);
         }
     }
 
@@ -175,7 +183,7 @@ public static class Magazines
         var shifts = new Dictionary<string, int>();
 
         var byLevel = initialScores.Keys
-            .GroupBy(magazine => Utils.LoyaltyFromScore((float)initialScores[magazine], cfg.clampToMaxLevel));
+            .GroupBy(magazine => Utils.LoyaltyFromScore(initialScores[magazine], cfg.clampToMaxLevel, context));
 
         foreach (var level in byLevel)
         {

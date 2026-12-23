@@ -1,0 +1,54 @@
+@using GekosBetterProgression.Changes
+@using SPTarkov.Server.Core.Models.Enums.Hideout
+@inject BaseGame Base
+@inject NameService Names
+@* The stash at every level, with what it takes to get there *@
+<div class="stashes">
+    @for (int i = 0; i < Base.StashSizes.Length; i++)
+    {
+        int level = i + 1;
+        int before = Base.StashSizes[i];
+        int lines = IsOn && i < Settings.stashSizes.Count ? Settings.stashSizes[i] : before;
+        var stage = Base.Areas.FirstOrDefault(area => area.Type == HideoutAreas.Stash)?.Stages.FirstOrDefault(stage => stage.Level == level);
+        bool isStart = IsOn && Math.Clamp(Settings.startingStashLevel, 1, Base.StashSizes.Length) == level;
+        <article class="@(isStart ? "starter" : "")" data-stash="@level">
+            <h4>Level @level @if (isStart) { <span class="tag">start</span> }</h4>
+            <div class="stash" style="height:@Height(Math.Max(lines, before))px" aria-hidden="true">
+                <div class="lines" style="height:@Height(lines)px"></div>
+                <div class="base" style="height:@Height(before)px"></div>
+            </div>
+            <p><b>@lines</b> lines</p>
+            <p class="dim">@(lines == before ? "as in the base game" : $"{before} in the base game")</p>
+            @if (stage is not null && level > 1)
+            {
+                <ul>
+                    @foreach (var money in stage.Items.Where(item => Utils.IsCurrency(item.Item)))
+                    {
+                        int cost = IsOn ? StashChanges.ScaleCost(money.Count, Settings.stashUpgradeCostFactor) : money.Count;
+                        <li>@if (cost != money.Count) { <span class="was">@Short(money.Count)</span> } <b>@Short(cost)</b> @Names.ShortNameOf(money.Item)</li>
+                    }
+                    @foreach (var loyalty in stage.Loyalty)
+                    {
+                        int needed = IsOn ? StashChanges.ShiftLoyalty(loyalty.Level, Settings.stashUpgradeLoyaltyDelta) : loyalty.Level;
+                        <li>@Names.TraderName(loyalty.Trader) @if (needed != loyalty.Level) { <span class="was">@loyalty.Level</span> } <b>@needed</b></li>
+                    }
+                </ul>
+            }
+        </article>
+    }
+</div>
+<p class="dim">The dashed line is the size in the base game. Under it there's what the upgrade costs, apart from items which are up to the hideout builds settings.</p>
+@if (Base.Areas.FirstOrDefault(area => area.Type == HideoutAreas.Stash)?.Stages.Any(stage => stage.Loyalty.Count > 0) != true)
+{
+    <p class="dim">In this version of the game none of the stash upgrades need a trader's loyalty level, so there is nothing for the loyalty delta to change.</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public GekoConfig Config { get; set; } = null!;
+
+    private GekoConfig.StashProgression Settings => Config.stashProgression;
+    private bool IsOn => Settings.enable;
+
+    private static int Height(int lines) => Math.Clamp(lines, 0, 200) * 2;
+    private static string Short(int money) => money >= 1000000 ? $"{(money / 1000000.0).ToString("0.##", CultureInfo.InvariantCulture)}M" : money >= 1000 ? $"{(money / 1000.0).ToString("0.#", CultureInfo.InvariantCulture)}k" : money.ToString();
+}

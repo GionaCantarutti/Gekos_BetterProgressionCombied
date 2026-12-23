@@ -31,6 +31,9 @@ public class RebalanceCache
     //For each item the best known loyalty level it can be bought at, and the offer that proves it
     public readonly Dictionary<string, (int loyalty, string offer)> purchasability = new();
 
+    //How the loyalty level of each offer was decided, for the settings page
+    public readonly Dictionary<string, AlgoRebalance.ScoredOffer> scores = new();
+
     public Dictionary<string, List<string>>? defaultBuilds;
 
     public readonly Dictionary<string, List<Item>> attachments = new();

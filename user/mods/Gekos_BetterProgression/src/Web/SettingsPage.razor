@@ -14,8 +14,8 @@
     {
         bool isVibeOn = !draft.IsOn(NO_VIBE_CODE);
         <label class="vibe-switch @(isVibeOn ? "on" : "")" data-vibe-switch>
-            <span>Vibe-coded features</span>
-            <input type="checkbox" checked="@isVibeOn" @onchange="e => SetVibe((bool)e.Value!)" data-path="@NO_VIBE_CODE" aria-label="Vibe-coded features" />
+            <span>Allow vibe-coded features</span>
+            <input type="checkbox" checked="@isVibeOn" @onchange="e => SetVibe((bool)e.Value!)" data-path="@NO_VIBE_CODE" aria-label="Allow vibe-coded features" />
             <Tip Doc="@Settings.DocOf([NO_VIBE_CODE])" Option="@NO_VIBE_CODE" />
         </label>
         @if (message is not null)
@@ -117,7 +117,7 @@
                         <button type="button" class="@(showPreview ? "on" : "")" @onclick="() => showPreview = true" data-show-preview>Trader preview</button>
                     </div>
                 }
-                <div class="@(shown.HasPreview ? "split" : "") @(showPreview ? "previewing" : "")">
+                <div class="@(shown.HasPreview ? "split" : shown.ModulePreview is not null ? "split below" : "") @(shown.HasPreview && showPreview ? "previewing" : "")">
                     <div class="settings @(enable is not null && !draft.IsOn(enable) ? "off" : "")">
                         @if (shown.Id == SettingsViews.SECURE_CONTAINERS)
                         {
@@ -135,6 +135,20 @@
                             <h3>Trader preview</h3>
                             <p class="dim">The loyalty level of everything the traders sell with these settings, even before saving them. Prices and stock aren't part of it.</p>
                             <TraderPreview Draft="draft" Version="draft.Version" StartWith="shown.Offers" />
+                        </div>
+                    }
+                    else if (shown.ModulePreview is { } preview)
+                    {
+                        <div class="side" data-module-preview>
+                            <h3>What this does</h3>
+                            @if (Built() is { } config)
+                            {
+                                <DynamicComponent @key="shown.Id" Type="preview" Parameters="@(new Dictionary<string, object> { ["Config"] = config })" />
+                            }
+                            else
+                            {
+                                <p class="dim">Some of the settings aren't valid, so there's nothing to show.</p>
+                            }
                         </div>
                     }
                 </div>
@@ -213,6 +227,19 @@
         message = null;
         unknown = [];
         StateHasChanged();
+    }
+
+    //What the mod would end up with. Null if a value isn't valid
+    private GekoConfig? Built()
+    {
+        try
+        {
+            return draft!.Build();
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     private void SetVibe(bool isOn)

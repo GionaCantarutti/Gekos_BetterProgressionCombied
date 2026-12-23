@@ -1,5 +1,6 @@
 @inject TraderPreviewService Previews
 @inject NameService Names
+@inject ItemFacts Facts
 @implements IDisposable
 @* Where the settings being edited put the offers of each trader *@
 <div class="tools">
@@ -45,15 +46,19 @@
             @foreach (var offer in level.OrderBy(offer => offer.Kind).ThenBy(offer => Names.ShortNameOf(offer.Item)))
             {
                 int moved = Moved(offer);
-                <div class="offer @(moved > 0 ? "up" : moved < 0 ? "down" : "")" @key="offer.Id" title="@Names.ItemName(offer.Item)" data-offer="@offer.Id">
+                <div class="offer @(moved > 0 ? "up" : moved < 0 ? "down" : "")" @key="offer.Id" data-offer="@offer.Id" @onmouseenter="e => Point(e, offer)" @onmouseleave="() => pointed = null">
                     <div class="line">
                         <b>@Names.ShortNameOf(offer.Item)</b>
-                        @if (offer.IsQuestLocked) { <span class="tag" title="Has to be unlocked with a quest or achievement">quest</span> }
+                        @if (offer.IsQuestLocked) { <span class="tag">quest</span> }
                         @if (offer.IsBarter) { <span class="tag">barter</span> }
-                        @if (offer.BaseLevel is null) { <span class="tag" title="Not in the base game">added</span> }
+                        @if (offer.BaseLevel is null) { <span class="tag">added</span> }
                         @if (moved != 0) { <span class="move">@(offer.Level - moved) → @offer.Level</span> }
                     </div>
-                    <small>@Names.Price(offer.Price)</small>
+                    <small class="summary">@Facts.Summary(offer.Item, offer.Kind)</small>
+                    <div class="line last">
+                        <small>@Names.Price(offer.Price)</small>
+                        @if (offer.Scored is { } scored) { <small class="score" data-score>@(scored.IsFixed ? "by hand" : OfferTooltip.Number(scored.Score.Value))</small> }
+                    </div>
                 </div>
             }
         </div>
@@ -62,6 +67,11 @@
 @if (offers.Count > 0 && !Shown.Any())
 {
     <p class="dim">Nothing to show for this trader with these filters.</p>
+}
+
+@if (pointed is not null)
+{
+    <OfferTooltip Offer="pointed" X="pointerX" Y="pointerY" Rounding="@rounding" />
 }
 
 @code {
@@ -81,6 +91,10 @@
     private string search = "";
     private string? error;
     private bool isWorking;
+    private PreviewOffer? pointed;
+    private double pointerX;
+    private double pointerY;
+    private ScoreRounding rounding;
     private int shownVersion = -1;
     private CancellationTokenSource? waiting;
 
@@ -89,6 +103,11 @@
         && (!onlyMoved || Moved(offer) != 0)
         && (search.Trim().Length == 0 || Names.ItemName(offer.Item).Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)
             || Names.ShortNameOf(offer.Item).Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)));
+
+    private void Point(MouseEventArgs e, PreviewOffer offer)
+    {
+        (pointed, pointerX, pointerY) = (offer, e.ClientX, e.ClientY);
+    }
 
     private bool IsKind(PreviewOffer offer) => kind is null || offer.Kind == kind;
 
@@ -131,6 +150,8 @@
             var result = await Task.Run(() => (current: Previews.Preview(config), saved: Previews.Preview(savedConfig)), token);
             if (token.IsCancellationRequested) return;
 
+            pointed = null;
+            rounding = config.algorithmicalRebalancing.scoreRounding;
             offers = result.current.OrderBy(offer => Names.TraderName(offer.Trader)).ToList();
             saved = result.saved.ToDictionary(offer => offer.Id, offer => offer.Level);
             PickTrader();

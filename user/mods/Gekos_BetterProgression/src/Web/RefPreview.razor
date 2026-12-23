@@ -1,0 +1,33 @@
+@using GekosBetterProgression.Changes
+@inject Context Context
+@* How many PMC kills Ref's loyalty levels take *@
+@if (Settings.enable && Settings.refStandingOnKill.enable)
+{
+    double start = StandingPreview.StartOf(RefChanges.REF_TRADER_ID, Config, Base);
+    <p>PMC kills needed to reach each of Ref's loyalty levels, starting from a standing of @Number(start).</p>
+    <table class="facts wide">
+        <tr><th>Level of the PMCs</th><th class="number">Standing</th>@foreach (var level in Levels) { <th class="number">LL@(level.number)</th> }</tr>
+        @foreach (int victim in VICTIMS)
+        {
+            double gained = GainRefRepOnKillPatch.RepForKill(victim, Settings.refStandingOnKill);
+            <tr data-victim="@victim"><td>@victim</td><td class="number">+@Number(gained)</td>@foreach (var level in Levels) { <td class="number"><b>@(level.standing <= start ? "0" : gained > 0 ? Math.Ceiling(Math.Round((level.standing - start) / gained, 6)).ToString() : "never")</b></td> }</tr>
+        }
+    </table>
+    <p class="dim">Standing from quests isn't counted. The loyalty levels also need a PMC level of @string.Join(", ", Levels.Select(level => level.player)).</p>
+}
+else
+{
+    <p class="dim">PMC kills don't give any standing with Ref.</p>
+}
+
+@code {
+    private static readonly int[] VICTIMS = [5, 15, 25, 35, 45, 55];
+
+    [Inject] public BaseGame Base { get; set; } = null!;
+    [Parameter, EditorRequired] public GekoConfig Config { get; set; } = null!;
+
+    private GekoConfig.RefChanges Settings => Config.refChanges;
+    private List<(int number, double standing, int player)> Levels => StandingPreview.LevelsOf(RefChanges.REF_TRADER_ID, Context).Skip(1).ToList();
+
+    private static string Number(double value) => value.ToString("0.####", CultureInfo.InvariantCulture);
+}

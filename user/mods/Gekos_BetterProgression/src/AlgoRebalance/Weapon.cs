@@ -5,30 +5,32 @@ namespace GekosBetterProgression.AlgoRebalance;
 
 public static class Weapon
 {
-    public static float CalculateWeaponLoyalty(Item item, List<Item> assort, Context context)
+    public static Score CalculateWeaponLoyalty(Item item, List<Item> assort, Context context)
     {
         var config = context.config.algorithmicalRebalancing.weaponRules;
 
         var itemTemplate = context.tables.Templates.Items[item.Template];
         var fireMode = Utils.BestFiremode(itemTemplate);
         var fireRate = itemTemplate.Properties.BFirerate;
-        float loyalty = (float)config.defaultBaseLoyalty;
+        double baseLoyalty = config.defaultBaseLoyalty;
+        var score = new Score();
 
         // Base loyalty level based on caliber
         foreach (var byCaliber in config.weaponBaseLoyaltyByCaliber)
         {
-            if (byCaliber.caliber == itemTemplate.Properties.AmmoCaliber) loyalty = (float)byCaliber.baseLoyalty;
+            if (byCaliber.caliber == itemTemplate.Properties.AmmoCaliber) baseLoyalty = byCaliber.baseLoyalty;
         }
+        score.Add("Caliber", baseLoyalty, itemTemplate.Properties.AmmoCaliber ?? "");
 
         // Account for best available fire mode
         foreach (var byMode in config.fireModeRules)
         {
-            if (byMode.mode == fireMode) loyalty += (float)byMode.delta;
+            if (byMode.mode == fireMode) score.Add($"Fire mode: {fireMode}", byMode.delta);
         }
 
         foreach (var byClass in config.weaponClassRules)
         {
-            if (byClass.weaponClass == itemTemplate.Properties.WeapClass) loyalty += (float)byClass.delta;
+            if (byClass.weaponClass == itemTemplate.Properties.WeapClass) score.Add($"Weapon class: {byClass.weaponClass}", byClass.delta);
         }
 
         // Account for fire rate if applicable
@@ -36,11 +38,13 @@ public static class Weapon
         {
             foreach (var byRate in config.fireRateRules)
             {
-                if (fireRate >= byRate.rateInterval[0] && fireRate < byRate.rateInterval[1]) loyalty += (float)byRate.delta;
+                if (fireRate >= byRate.rateInterval[0] && fireRate < byRate.rateInterval[1]) score.Add($"Fire rate: {fireRate:0}", byRate.delta);
             }
         }
 
-        return loyalty + (float)config.globalDelta;
+        score.Add("Change for all weapons", config.globalDelta);
+
+        return score;
     }
 
     // Move attachments that are part of some default build to the same tier of the weapon they are part of the build for.
@@ -51,7 +55,7 @@ public static class Weapon
         var changesById = Utils.IndexById(changedItems);
 
         //First find the lowest score among all the weapons that come with each part
-        var partScores = new Dictionary<string, float>();
+        var partScores = new Dictionary<string, (double score, string weapon)>();
 
         foreach (var weaponChange in changesById.Values)
         {
@@ -60,7 +64,8 @@ public static class Weapon
                 || Utils.IsAchievementLocked(weaponChange.trade, weaponChange.trader)) continue;
 
             //A weapon being cheaper to get as a barter or from a certain trader says nothing about its parts
-            float weaponScore = weaponChange.score - weaponChange.offerAdjustment;
+            double weaponScore = Math.Round(weaponChange.score.Value - weaponChange.offerAdjustment, 4);
+            string weapon = weaponChange.trade.Template;
 
             foreach (var part in Utils.GetDefaultAttachments(weaponChange.trade.Template, context))
             {
@@ -68,9 +73,10 @@ public static class Weapon
                 if (part == weaponChange.trade.Template.ToString()) continue;
                 if (context.itemHelper.IsOfBaseclass(part, BaseClasses.WEAPON)) continue;
 
-                if (!partScores.TryGetValue(part, out var best) || weaponScore < best)
+                if (!partScores.TryGetValue(part, out var best) || weaponScore < best.score
+                    || (weaponScore == best.score && string.CompareOrdinal(weapon, best.weapon) < 0))
                 {
-                    partScores[part] = weaponScore;
+                    partScores[part] = (weaponScore, weapon);
                 }
             }
         }
@@ -86,12 +92,14 @@ public static class Weapon
                 if (!Utils.IsOffer(offer) || Core.HasOverride(offer, context)) continue;
                 if (!partScores.TryGetValue(offer.Template, out var partScore)) continue;
 
-                float score = partScore + Core.TradeAdjustments(offer, trader, context);
-                int level = Utils.LoyaltyFromScore(score, cfg.clampToMaxLevel);
+                var score = new Score();
+                score.Add("Comes with", partScore.score, partScore.weapon);
+                Core.AddTradeAdjustments(score, offer, trader, context);
+                int level = Utils.LoyaltyFromScore(score.Value, cfg.clampToMaxLevel, context);
 
                 if (changesById.TryGetValue(offer.Id.ToString(), out var oldChange))
                 {
-                    int oldLevel = Utils.LoyaltyFromScore(oldChange.score, cfg.clampToMaxLevel);
+                    int oldLevel = Utils.LoyaltyFromScore(oldChange.score.Value, cfg.clampToMaxLevel, context);
                     if (oldLevel <= level) continue;
 
                     if (changedItems.TryGetValue(oldLevel, out var oldList)) oldList.Remove(oldChange);
@@ -144,8 +152,8 @@ public static class Weapon
                 changedItems[tier] = changedItems[tier].Where(item => item.trade.Id != change.trade.Id).ToList();
             }
 
-            change.score += (float)config.weaponRules.advancedAttachmentsDelta;
-            var newLevel = Utils.LoyaltyFromScore(change.score, config.clampToMaxLevel);
+            change.score.Add("Has parts that are only sold at a higher level", config.weaponRules.advancedAttachmentsDelta);
+            var newLevel = Utils.LoyaltyFromScore(change.score.Value, config.clampToMaxLevel, context);
             if (!changedItems.ContainsKey(newLevel)) changedItems[newLevel] = new List<ChangedItem>();
             changedItems[newLevel].Add(change);
         }
@@ -208,8 +216,8 @@ public static class Weapon
             {
                 if (shiftIndex < 0 || shiftIndex >= changesInLevel.Count) continue;
                 var change = changesInLevel[shiftIndex];
-                change.score += config.weaponRules.upshiftRules.shiftAmount * (reverse ? -1 : 1);
-                var newLevel = Utils.LoyaltyFromScore(change.score, config.clampToMaxLevel);
+                change.score.Add(reverse ? "Weaker than others in its niche" : "Better than others in its niche", config.weaponRules.upshiftRules.shiftAmount * (reverse ? -1 : 1));
+                var newLevel = Utils.LoyaltyFromScore(change.score.Value, config.clampToMaxLevel, context);
                 changedItems[levelKey] = changedItems[levelKey].Where(item => item.trade.Id != change.trade.Id).ToList();
                 if (!changedItems.ContainsKey(newLevel)) changedItems[newLevel] = new List<ChangedItem>();
                 changedItems[newLevel].Add(change);

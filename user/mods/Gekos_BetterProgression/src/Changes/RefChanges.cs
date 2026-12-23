@@ -106,14 +106,17 @@ public class GainRefRepOnKillPatch() : AbstractPatch
 
         foreach (var victim in victims)
         {
-            //Neighbouring ranges share their bounds, each kill only counts once and in the highest range it fits
-            var repRange = context.config.refChanges.refStandingOnKill.repByKillLevel
-                .Where((range) => victim.Level >= range.levelRange[0] && victim.Level <= range.levelRange[1])
-                .MaxBy((range) => range.levelRange[0]);
-
-            if (repRange is not null) totalRep += repRange.rep;
+            totalRep += RepForKill(victim.Level ?? 0, context.config.refChanges.refStandingOnKill);
         }
 
         return totalRep;
+    }
+
+    //Neighbouring ranges share their bounds, each kill only counts once and in the highest range it fits
+    public static double RepForKill(double level, GekoConfig.RefChanges.RefStandingOnKill config)
+    {
+        return config.repByKillLevel
+            .Where((range) => level >= range.levelRange[0] && level <= range.levelRange[1])
+            .MaxBy((range) => range.levelRange[0])?.rep ?? 0;
     }
 }

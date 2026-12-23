@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 
 namespace GekosBetterProgression.Web;
 
-public enum OptionShape { Switch, Number, Text, Section, Dictionary, List }
+public enum OptionShape { Switch, Number, Text, Choice, Section, Dictionary, List }
 
 /// <summary>
 /// Works out from the type of an option how it should be edited
@@ -16,6 +16,7 @@ public static class OptionTypes
         if (type == typeof(bool)) return OptionShape.Switch;
         if (type == typeof(int) || type == typeof(double)) return OptionShape.Number;
         if (type == typeof(string)) return OptionShape.Text;
+        if (type.IsEnum) return OptionShape.Choice;
         if (typeof(IDictionary).IsAssignableFrom(type)) return OptionShape.Dictionary;
         if (typeof(IEnumerable).IsAssignableFrom(type)) return OptionShape.List;
         return OptionShape.Section;
@@ -29,7 +30,8 @@ public static class OptionTypes
     //Presets have their own place in the page, and the version isn't meant to be changed
     public static IEnumerable<PropertyInfo> OptionsOf(Type section)
     {
-        return section.GetProperties().Where(option => option.CanWrite && option.Name is not (nameof(GekoConfig.presets) or nameof(GekoConfig.configVersion)));
+        //The most important sections come first
+        return section.GetProperties().OrderByDescending(option => option.GetCustomAttribute<FeaturedAttribute>() is not null).Where(option => option.CanWrite && option.Name is not (nameof(GekoConfig.presets) or nameof(GekoConfig.configVersion)));
     }
 
     public static PropertyInfo OptionAt(IEnumerable<string> path)
@@ -57,6 +59,7 @@ public static class OptionTypes
             case OptionShape.Switch: return JsonValue.Create(false);
             case OptionShape.Number: return JsonValue.Create(0);
             case OptionShape.Text: return JsonValue.Create("");
+            case OptionShape.Choice: return JsonValue.Create(Enum.GetNames(type)[0]);
             case OptionShape.Dictionary: return new JsonObject();
             case OptionShape.List: return IsPair(type) ? new JsonArray(1, 1) : type == typeof(int[][]) ? new JsonArray(new JsonArray(1, 1)) : new JsonArray();
             default:

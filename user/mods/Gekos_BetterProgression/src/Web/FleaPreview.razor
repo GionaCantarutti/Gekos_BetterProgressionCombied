@@ -1,0 +1,36 @@
+@using GekosBetterProgression.Changes
+@inject BaseGame Base
+@inject NameService Names
+@* What can be traded on the flea market from which level *@
+@if (Settings.disableFleaMarket)
+{
+    var left = new List<string>();
+    if (Settings.stillAllowKeys) left.Add("keys");
+    if (Settings.fleaWhitelist.Count > 0) left.Add(Settings.fleaWhitelist.Count == 1 ? "the whitelisted item" : $"the {Settings.fleaWhitelist.Count} whitelisted items");
+    <p>The flea market is disabled. @(left.Count == 0 ? "Nothing can be traded on it." : $"Only {string.Join(" and ", left)} can still be traded.")</p>
+}
+@if (!Settings.disableFleaMarket || Settings.stillAllowKeys)
+{
+    <table class="facts" data-flea-levels>
+        <tr><th class="number">Level</th><th>What unlocks</th></tr>
+        <tr><td class="number"><b>@Unlock</b></td><td>@(Settings.disableFleaMarket ? "The flea market itself" : Later.Any() ? "The flea market itself, with everything that isn't listed below" : "The flea market itself and everything on it")</td></tr>
+        @foreach (var group in Later)
+        {
+            <tr><td class="number"><b>@group.Key</b></td><td class="dim">@string.Join(", ", group.Select(category => category.name).Distinct().Order())</td></tr>
+        }
+    </table>
+    <p class="dim">Single items can have a level of their own. The base game unlocks the flea market at level @Base.FleaLevel.</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public GekoConfig Config { get; set; } = null!;
+
+    private GekoConfig.FleaMarketChanges Settings => Config.fleaMarketChanges;
+    private int Unlock => Config.disableVibeCodedFeatures ? Base.FleaLevel : Settings.unlockLevel;
+
+    private List<IGrouping<int, (string name, int level)>> Later => Base.FleaCategories
+        .Where(category => FleaLevelChanges.CanUnlock(category.Value) && (!Settings.disableFleaMarket || Base.KeyCategories.Contains(category.Key)))
+        .Select(category => (name: Names.FleaCategoryName(category.Key), level: Config.disableVibeCodedFeatures ? category.Value : FleaLevelChanges.ShiftLevel(category.Value, Unlock - Base.FleaLevel, Settings)))
+        .Where(category => category.level > Unlock && category.name.Length > 0)
+        .GroupBy(category => category.level).OrderBy(group => group.Key).ToList();
+}

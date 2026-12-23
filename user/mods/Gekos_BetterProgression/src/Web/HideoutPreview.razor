@@ -1,0 +1,38 @@
+@using GekosBetterProgression.Changes
+@inject BaseGame Base
+@inject NameService Names
+@* What every hideout upgrade asks for, compared with the base game *@
+@{
+    int before = Areas.Sum(area => area.Stages.Sum(stage => Needed(stage).Sum(item => item.Count)));
+    int after = Areas.Sum(area => area.Stages.Sum(stage => Needed(stage).Sum(item => Now(item.Count))));
+}
+<p>All the upgrades together need <b>@after</b> items@(after == before ? ", same as in the base game." : $" instead of {before}.")</p>
+<label class="pick">Upgrade <select value="@picked" @onchange="@(e => picked = e.Value?.ToString())" data-area>
+    @foreach (var area in Areas.OrderBy(area => Names.AreaName(area.Type))) { <option value="@area.Type">@Names.AreaName(area.Type)</option> }
+</select></label>
+<div class="cards">
+    @foreach (var stage in (Areas.FirstOrDefault(area => area.Type.ToString() == picked) ?? Areas.First()).Stages.Where(stage => Needed(stage).Any()))
+    {
+        <article data-stage="@stage.Level">
+            <h4>Level @stage.Level</h4>
+            <table class="facts">
+                @foreach (var item in Needed(stage))
+                {
+                    <tr class="@(Now(item.Count) == item.Count ? "dim" : "")"><td>@Names.ItemName(item.Item)</td><td class="number">@if (Now(item.Count) != item.Count) { <span class="was">@item.Count</span> } <b>@Now(item.Count)</b></td></tr>
+                }
+            </table>
+        </article>
+    }
+</div>
+<p class="dim">Money isn't affected by these settings.</p>
+
+@code {
+    [Parameter, EditorRequired] public GekoConfig Config { get; set; } = null!;
+
+    private string? picked = "Workbench";
+
+    private IEnumerable<BaseArea> Areas => Base.Areas.Where(area => area.Stages.Any(stage => Needed(stage).Any()));
+
+    private static IEnumerable<BaseRequirement> Needed(BaseStage stage) => stage.Items.Where(item => !Utils.IsCurrency(item.Item));
+    private int Now(int count) => Config.hideoutBuildsChanges.enable ? BuildChanges.ScaleCount(count, Config.hideoutBuildsChanges) : count;
+}

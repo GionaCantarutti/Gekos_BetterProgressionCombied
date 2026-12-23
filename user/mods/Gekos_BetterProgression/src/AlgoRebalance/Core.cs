@@ -59,10 +59,12 @@ public static class Core
             if (changed is null) continue;
 
             // Final modifications
-            changed.offerAdjustment = OfferAdjustments(changed.trade, changed.trader, context);
-            changed.score += changed.offerAdjustment + ItemAdjustment(changed.trade, context);
+            double before = changed.score.Value;
+            AddOfferAdjustments(changed.score, changed.trade, changed.trader, context);
+            changed.offerAdjustment = changed.score.Value - before;
+            AddItemAdjustment(changed.score, changed.trade, context);
 
-            var level = Utils.LoyaltyFromScore(changed.score, cfg.clampToMaxLevel);
+            var level = Utils.LoyaltyFromScore(changed.score.Value, cfg.clampToMaxLevel, context);
             if (!changedItems.ContainsKey(level)) changedItems[level] = new List<ChangedItem>();
             changedItems[level].Add(changed);
         }
@@ -75,42 +77,39 @@ public static class Core
     }
 
     //Every score change that isn't decided by the rules for the type of item
-    public static float TradeAdjustments(Item trade, Trader trader, Context context)
+    public static void AddTradeAdjustments(Score score, Item trade, Trader trader, Context context)
     {
-        return OfferAdjustments(trade, trader, context) + ItemAdjustment(trade, context);
+        AddOfferAdjustments(score, trade, trader, context);
+        AddItemAdjustment(score, trade, context);
     }
 
     //Score change set in the config for the item being sold, no matter who sells it and how
-    private static float ItemAdjustment(Item trade, Context context)
+    private static void AddItemAdjustment(Score score, Item trade, Context context)
     {
-        return context.config.algorithmicalRebalancing.explicitLoyaltyDelta.items.TryGetValue(trade.Template, out var delta)
-            ? (float)delta
-            : 0;
+        if (context.config.algorithmicalRebalancing.explicitLoyaltyDelta.items.TryGetValue(trade.Template, out var delta)) score.Add("Exception for this item", delta);
     }
 
     //Score changes that depend on how a specific offer is sold rather than on the item being sold
-    private static float OfferAdjustments(Item trade, Trader trader, Context context)
+    private static void AddOfferAdjustments(Score score, Item trade, Trader trader, Context context)
     {
         var cfg = context.config.algorithmicalRebalancing;
-        float delta = 0;
+        bool log = context.config.dev.logBartersAndQuestLocks;
 
         if (Utils.IsQuestLocked(trade, trader, context))
         {
-            delta += (float)cfg.questLockDelta;
-            if (cfg.logBartersAndLocks) context.logger.Info(context.tables.Templates.Items[trade.Template].Name + " is a quest-locked item\t(Trade ID: " + trade.Id + ")");
+            score.Add("Quest locked", cfg.questLockDelta);
+            if (log) context.logger.Info(context.tables.Templates.Items[trade.Template].Name + " is a quest-locked item\t(Trade ID: " + trade.Id + ")");
         }
 
         if (Utils.IsBarterTrade(trade, trader))
         {
-            delta += (float)cfg.barterDelta;
-            if (cfg.logBartersAndLocks) context.logger.Info(context.tables.Templates.Items[trade.Template].Name + " is a bartered item\t(Trade ID: " + trade.Id + ")");
+            score.Add("Barter", cfg.barterDelta);
+            if (log) context.logger.Info(context.tables.Templates.Items[trade.Template].Name + " is a bartered item\t(Trade ID: " + trade.Id + ")");
         }
 
-        if (cfg.deltaByTrader.TryGetValue(trader.Base.Id, out var traderD)) delta += (float)traderD;
+        if (cfg.deltaByTrader.TryGetValue(trader.Base.Id, out var traderD)) score.Add("Sold by", traderD, trader.Base.Id);
 
-        if (cfg.explicitLoyaltyDelta.trades.TryGetValue(trade.Id, out var tradeD)) delta += (float)tradeD;
-
-        return delta;
+        if (cfg.explicitLoyaltyDelta.trades.TryGetValue(trade.Id, out var tradeD)) score.Add("Exception for this offer", tradeD);
     }
 
     private static ChangedItem? CreateChangedItemForItem(Item item, Trader trader, IEnumerable<Item> itemsForSale, Context context)
@@ -125,7 +124,7 @@ public static class Core
         {
             bool ammoOrBox = false;
             string? ammo = null;
-            float loyaltyScore = 0f;
+            var loyaltyScore = new Score();
 
             if (itemHelper.IsOfBaseclass(item.Template, BaseClasses.AMMO))
             {
@@ -157,7 +156,7 @@ public static class Core
                 {
                     if (tpl.Properties.Caliber != null && !cfg.ammoRules.ignoreCalibers.Contains(tpl.Properties.Caliber))
                     {
-                        thisItem = new ChangedItem(item, loyaltyScore, trader, cfg.ammoRules.logChanges, false);
+                        thisItem = new ChangedItem(item, loyaltyScore, trader, context.config.dev.logAmmoLevels, false);
                     }
                 }
             }
@@ -169,7 +168,7 @@ public static class Core
             && !itemHelper.IsOfBaseclass(item.Template, BaseClasses.SPECIAL_WEAPON))
         {
             var loyaltyScore = Weapon.CalculateWeaponLoyalty(item, itemsForSale.ToList(), context);
-            thisItem = new ChangedItem(item, loyaltyScore, trader, cfg.weaponRules.logChanges, true);
+            thisItem = new ChangedItem(item, loyaltyScore, trader, context.config.dev.logWeaponLevels, true);
         }
 
         return thisItem;
@@ -195,8 +194,8 @@ public static class Core
             {
                 bool doClamp = cfg.clampToMaxLevel;
                 if (cfg.forceClampingOfQuestlockedItems && Utils.IsQuestLocked(changedItem.trade, changedItem.trader, context)) doClamp = true;
-                if (changedItem.logChange) context.logger.Info($"Setting {context.tables.Templates.Items[changedItem.trade.Template].Name} at loyalty level {Utils.LoyaltyFromScore(changedItem.score, doClamp)} ({changedItem.score})");
-                Utils.SetLoyalty(changedItem.trade.Id, changedItem.score, changedItem.trader, doClamp);
+                if (changedItem.logChange) context.logger.Info($"Setting {context.tables.Templates.Items[changedItem.trade.Template].Name} at loyalty level {Utils.LoyaltyFromScore(changedItem.score.Value, doClamp, context)} ({changedItem.score.Value})");
+                Utils.SetLoyalty(changedItem.trade.Id, new ScoredOffer(changedItem.score, false), changedItem.trader, doClamp, context);
             }
         }
     }
@@ -224,7 +223,9 @@ public static class Core
                 if (overrideVal == null && cfg.explicitLoyaltyOverride.items.TryGetValue(item.Template, out var it)) overrideVal = it;
                 if (overrideVal == null) continue;
 
-                Utils.SetLoyalty(item.Id, overrideVal.Value, trader, cfg.clampToMaxLevel);
+                var score = new Score();
+                score.Add("Level set by hand", overrideVal.Value);
+                Utils.SetLoyalty(item.Id, new ScoredOffer(score, true), trader, cfg.clampToMaxLevel, context);
             }
         }
     }

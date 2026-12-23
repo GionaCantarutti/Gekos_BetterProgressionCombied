@@ -1,6 +1,11 @@
+using System.Text.Json.Serialization;
 using SPTarkov.DI.Annotations;
 
 namespace GekosBetterProgression;
+
+//Written like this in the config
+[JsonConverter(typeof(JsonStringEnumConverter<ScoreRounding>))]
+public enum ScoreRounding { down, nearest, up }
 
 public record GekoConfig
 {
@@ -114,6 +119,7 @@ public record GekoConfig
         public double skillMinEffectiveness { get; set; }
 
         public required CustomMultipliers customMultipliers { get; set; }
+        [Featured]
         public required SkillPointsSystem skillPointsSystem { get; set; }
 
         public record CustomMultipliers
@@ -228,12 +234,12 @@ public record GekoConfig
     public record AlgorithmicalRebalancing
     {
         public bool enable { get; set; }
+        public ScoreRounding scoreRounding { get; set; }
         public bool clampToMaxLevel { get; set; }
         public bool forceClampingOfQuestlockedItems { get; set; }
 
         public double barterDelta { get; set; }
         public double questLockDelta { get; set; }
-        public bool logBartersAndLocks { get; set; }
 
         [Ids(IdKind.Trader)]
         public required List<string> excludeTraders { get; set; }
@@ -248,7 +254,6 @@ public record GekoConfig
         public record AmmoRules
         {
             public bool enable { get; set; }
-            public bool logChanges { get; set; }
             public double globalDelta { get; set; }
             public double defaultBaseLoyaltyByPen { get; set; }
 
@@ -296,7 +301,6 @@ public record GekoConfig
         public record WeaponRules
         {
             public bool enable { get; set; }
-            public bool logChanges { get; set; }
             public double globalDelta { get; set; }
             public bool attachmentsFollowDefaultBuild { get; set; }
             public double advancedAttachmentsDelta { get; set; }
@@ -314,8 +318,7 @@ public record GekoConfig
             public record MagazineRules
             {
                 public bool enable { get; set; }
-                public bool logChanges { get; set; }
-                public double capacityTolerance { get; set; } = 0.1;
+                    public double capacityTolerance { get; set; } = 0.1;
                 public double capacityStepDelta { get; set; } = 1;
                 public MagazineUpshiftRules upshiftRules { get; set; } = new();
 
@@ -405,5 +408,9 @@ public record GekoConfig
     {
         public bool muteProgressOnServerLoad { get; set; }
         public bool showFullError { get; set; }
+        public bool logBartersAndQuestLocks { get; set; }
+        public bool logAmmoLevels { get; set; }
+        public bool logWeaponLevels { get; set; }
+        public bool logMagazineLevels { get; set; }
     }
 }

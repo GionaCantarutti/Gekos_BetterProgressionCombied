@@ -4,6 +4,10 @@
 {
     <span title="@Id">@name</span>
 }
+else if (OtherMods.Find(Id) is { } other)
+{
+    <span class="absent explained" tabindex="0" data-absent data-other-mod>@other.name<span><b>@other.name</b> comes from another mod, "@other.mod", which isn't installed. This setting does nothing until you install it, so it's safe to leave here.<code>@Id</code></span></span>
+}
 else if (State.Draft.IsFromBaseline(Kind, Id))
 {
     <span class="absent" title="Not in the game. It comes with the mod's settings, most likely for another mod that isn't installed. It does nothing" data-absent>@Id</span>

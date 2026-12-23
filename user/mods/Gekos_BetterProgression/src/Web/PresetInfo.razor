@@ -1,4 +1,4 @@
-<input type="checkbox" checked="@IsUsed" @onchange="_ => Toggle()" aria-label="@Preset" />
+<button type="button" class="use @(IsUsed ? "" : "add")" @onclick="Toggle" title="@(IsUsed ? "Stop using this preset" : "Use this preset, on top of the others")" aria-label="@(IsUsed ? $"Stop using {Preset}" : $"Use {Preset}")" data-use>@(IsUsed ? "−" : "+")</button>
 <div class="grow">
     <b>@Preset</b> @if (State.Draft.IsUserPreset(Preset)) { <span class="dim">· made or imported by you</span> }
     <p>@State.Draft.DescribePreset(Preset)</p>

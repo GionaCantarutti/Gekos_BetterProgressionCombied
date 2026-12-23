@@ -8,9 +8,10 @@ namespace GekosBetterProgression.Web;
 
 public enum OfferKind { Weapon, Ammo, Magazine, Part, Other }
 
-//Level is where the settings put the offer, BaseLevel where it is without this mod. Offers added by a mod don't have the second one
+//Scored tells how the level was decided, it's null for offers that the rebalancing leaves alone. Level is where the settings put the offer, BaseLevel where it is without this mod. Offers added by a mod don't have the second one
 public record PreviewOffer(
-    string Id, string Trader, MongoId Item, OfferKind Kind, int Level, int? BaseLevel, bool IsBarter, bool IsQuestLocked, IReadOnlyList<BarterScheme> Price);
+    string Id, string Trader, MongoId Item, OfferKind Kind, int Level, int? BaseLevel, bool IsBarter, bool IsQuestLocked, IReadOnlyList<BarterScheme> Price,
+    AlgoRebalance.ScoredOffer? Scored);
 
 /// <summary>
 /// Runs the rebalancing on a copy of the traders, to show what some settings would do without touching the real ones
@@ -60,6 +61,7 @@ public class TraderPreviewService
         {
             foreach (var (id, levels) in baseLevels) copy.tables.Traders[id].Assort.LoyalLevelItems = new(levels);
             copy.cache.purchasability.Clear();
+            copy.cache.scores.Clear();
 
             var rules = config.algorithmicalRebalancing;
             //Crafts don't belong to a trader, and there's no copy of those
@@ -95,7 +97,8 @@ public class TraderPreviewService
             baseLevel,
             Utils.IsBarterTrade(offer, trader),
             Utils.IsQuestLocked(offer, trader, live) || Utils.IsAchievementLocked(offer, trader),
-            trader.Assort.BarterScheme.GetValueOrDefault(offer.Id)?.FirstOrDefault() ?? []);
+            trader.Assort.BarterScheme.GetValueOrDefault(offer.Id)?.FirstOrDefault() ?? [],
+            baseLevel is null ? null : copy.cache.scores.GetValueOrDefault(offer.Id));
     }
 
     private OfferKind KindOf(MongoId item)

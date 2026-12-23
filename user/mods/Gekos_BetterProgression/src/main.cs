@@ -144,7 +144,7 @@ public class PostDBLoader(
         RandomUtil randomUtil,
         LocaleService localeService,
         TraderPreviewService traderPreview,
-        BaseContainers baseContainers
+        BaseGame baseGame
 )
     : IOnLoad // Implement the `IOnLoad` interface so that this mod can do something
 {
@@ -164,7 +164,7 @@ public class PostDBLoader(
 
         //Has to see the traders before anything is changed
         traderPreview.Capture(context);
-        baseContainers.Capture(context);
+        baseGame.Capture(context);
 
         ApplyPostDBChanges(context);
 

@@ -27,3 +27,7 @@ public class FixedListAttribute(string entryName) : Attribute
 {
     public string EntryName { get; } = entryName;
 }
+
+/// <summary>A section that is important enough to be shown before everything around it</summary>
+[AttributeUsage(AttributeTargets.Property)]
+public class FeaturedAttribute : Attribute;

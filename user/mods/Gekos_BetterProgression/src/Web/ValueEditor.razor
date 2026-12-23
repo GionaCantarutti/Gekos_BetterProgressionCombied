@@ -1,3 +1,4 @@
+@using Upshift = GekosBetterProgression.GekoConfig.AlgorithmicalRebalancing.WeaponRules.UpshiftRules
 @inject NameService Names
 @* Edits one value of any type, including the contents of lists *@
 @switch (OptionTypes.ShapeOf(Type))
@@ -18,6 +19,12 @@
         <input value="@Value?.ToString()" @onchange="@(e => Set(JsonValue.Create(e.Value?.ToString() ?? "")))" data-path="@PathText" aria-label="@PathText" />
         break;
 
+    case OptionShape.Choice:
+        <select value="@Value?.ToString()" @onchange="@(e => Set(JsonValue.Create(e.Value?.ToString() ?? "")))" data-path="@PathText" aria-label="@PathText">
+            @foreach (string choice in Enum.GetNames(Type)) { <option value="@choice">@SettingsUi.Title(choice)</option> }
+        </select>
+        break;
+
     case OptionShape.List when Type == typeof(int[][]) || (OptionTypes.IsPair(Type) && Option?.GetCustomAttribute<GridSizeAttribute>() is not null):
         <GridSizes Path="Path" />
         break;
@@ -31,7 +38,7 @@
         break;
 
     case OptionShape.List when Option?.GetCustomAttribute<FixedListAttribute>() is { } list:
-        <div class="fixed">
+        <div class="slots">
             @for (int i = 0; i < Count; i++)
             {
                 string index = i.ToString();
@@ -76,7 +83,11 @@
 
     case OptionShape.Dictionary:
         <div class="dictionary">
-            @foreach (var group in Keys.GroupBy(key => Kind == IdKind.Weapon ? Names.WeaponGroup(key) : "").OrderBy(group => group.Key == "" ? "" : group.Key))
+            @if (Kind == IdKind.Weapon && OffersApart.Length > 0)
+            {
+                <p class="dim">Only compared within each group. @OffersApart</p>
+            }
+            @foreach (var group in Keys.GroupBy(GroupOf).OrderBy(group => group.Key == "" ? "" : group.Key))
             {
                 @if (group.Key.Length > 0)
                 {
@@ -115,6 +126,23 @@
     private int Count => (Value as JsonArray)?.Count ?? 0;
     private List<string> Keys => ((Value as JsonObject)?.Select(entry => entry.Key) ?? []).ToList();
     private string PathText => string.Join('.', Path);
+
+    //Weapons are grouped by what they get compared with
+    private string GroupOf(string key)
+    {
+        return Kind == IdKind.Weapon ? Names.WeaponGroup(key, IsNicheSplitBy(nameof(Upshift.devideNicheByCaliber)), IsNicheSplitBy(nameof(Upshift.devideNicheByFiremode))) : "";
+    }
+
+    private bool IsNicheSplitBy(string option) => State.Draft.IsOn([.. Path.SkipLast(1), option]);
+
+    //These depend on the offer and not on the weapon, the same one could be on both sides
+    private string OffersApart => (IsNicheSplitBy(nameof(Upshift.devideNicheByBarterType)), IsNicheSplitBy(nameof(Upshift.devideNicheByQuestLock))) switch
+    {
+        (true, true) => "Barters and quest locked offers are also kept apart from the others.",
+        (true, false) => "Barters are also kept apart from purchases.",
+        (false, true) => "Quest locked offers are also kept apart from the others.",
+        _ => ""
+    };
 
     private void Set(JsonNode? value)
     {

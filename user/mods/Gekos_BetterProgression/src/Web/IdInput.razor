@@ -1,15 +1,19 @@
 @inject NameService Names
 @* A text field that suggests everything that can be written in it. With OnAdd it empties itself after picking something, to add to a list *@
 <span class="picker">
-    <input class="@(IsMissing ? (State.Draft.IsFromBaseline(Kind, Value) ? "absent" : "missing") : "")" value="@text" placeholder="@Placeholder" autocomplete="off" spellcheck="false"
+    <input class="@(IsMissing ? (IsAbsent ? "absent" : "missing") : "")" value="@text" placeholder="@Placeholder" autocomplete="off" spellcheck="false"
            @oninput="Type" @onfocus="Open" @onblur="Close" @onkeydown="OnKey" data-ids="@Kind" data-path="@Label" aria-label="@Label" />
     @if (isOpen && (matches.Count > 0 || text.Trim().Length > 0))
     {
         <ul @onmousedown:preventDefault="true">
-            @for (int i = 0; i < matches.Count; i++)
+            @for (int i = 0; i < Math.Min(matches.Count, shown); i++)
             {
                 var match = matches[i];
                 <li><button type="button" tabindex="-1" class="@(i == picked ? "on" : "")" @onclick="() => Pick(match.Id)"><span>@match.Name</span><span class="dim">@match.Detail</span></button></li>
+            }
+            @if (matches.Count > shown)
+            {
+                <li class="more"><button type="button" tabindex="-1" @onclick="() => shown += LIMIT" data-more><span>Show more</span><span class="dim">@((matches.Count - shown).ToString("#,0", CultureInfo.InvariantCulture)) not listed yet, type to narrow them down</span></button></li>
             }
             @if (matches.Count == 0)
             {
@@ -37,10 +41,12 @@
     private string shownValue = "";
     private bool isOpen;
     private int picked = -1;
+    private int shown = LIMIT;
     private List<NamedId> matches = [];
 
     private bool IsAdding => OnAdd is not null;
     private bool IsMissing => !IsAdding && !Names.Exists(Kind, Value);
+    private bool IsAbsent => State.Draft.IsFromBaseline(Kind, Value) || OtherMods.Find(Value) is not null;
     private string Placeholder => IsAdding ? $"Add {SettingsUi.Describe(Kind)}" : "";
 
     protected override void OnParametersSet()
@@ -54,7 +60,8 @@
         isOpen = true;
         picked = -1;
         //Everything can be picked at first, not only what looks like the current value
-        matches = Names.Search(Kind, "", LIMIT);
+        shown = LIMIT;
+        matches = Names.Search(Kind, "");
     }
 
     private void Type(ChangeEventArgs e)
@@ -62,14 +69,15 @@
         text = e.Value?.ToString() ?? "";
         isOpen = true;
         picked = -1;
-        matches = Names.Search(Kind, text, LIMIT);
+        shown = LIMIT;
+        matches = Names.Search(Kind, text);
     }
 
     private void OnKey(KeyboardEventArgs e)
     {
         switch (e.Key)
         {
-            case "ArrowDown": picked = Math.Min(picked + 1, matches.Count - 1); break;
+            case "ArrowDown": picked = Math.Min(picked + 1, Math.Min(matches.Count, shown) - 1); break;
             case "ArrowUp": picked = Math.Max(picked - 1, 0); break;
             case "Escape": isOpen = false; text = Value; break;
             case "Enter" when picked >= 0 && picked < matches.Count: Pick(matches[picked].Id); break;
@@ -84,7 +92,7 @@
         if (IsAdding || text == Value) return;
 
         //Names work too, as long as there's no doubt about what they mean
-        var sameName = Names.Search(Kind, text, LIMIT).Where(match => match.Name.Equals(text.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+        var sameName = Names.Search(Kind, text).Where(match => match.Name.Equals(text.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
         Pick(!Names.Exists(Kind, text.Trim()) && sameName.Count == 1 ? sameName[0].Id : text.Trim());
     }
 
