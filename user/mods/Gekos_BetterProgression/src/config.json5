@@ -1,5 +1,7 @@
 //// GEKO'S BETTER PROGRESSION CONFIGURATION FILE ////
 //
+//      FOR EASIER EDITING PRESS F12 IN-GAME AND UNDER GEKO'S BETTER PROGRESSION PRESS THE BUTTON TO OPEN THE CONFIGURATION WEB UI
+//
 // Welcome to the config file. Nearly everything this mod does can be disabled or tweaked to your liking.
 // All text after "//" in a given line is a "comment" and the mod won't read it at all, such as these lines over here
 // You can find IDs for items and other things on https://moxopixel.com/tarkynator/. Failing that you can explore the SPT_Data/Server/database folder in your SPT installation to find the ID you need
@@ -20,7 +22,7 @@
     //Used by the mod to recognise config files from older versions, don't change it
     "configVersion": 3,
 
-    //Groups of settings from the presets folder that go on top of this file. It's better to pick them in userConfig.json5
+    //Ordered set of settings presets to override the defaults. User-made settings changes override presets
     "presets": ["default"],
 
     //Alternative versions of a container. Whatever this mod changes about the container on the left is also applied to the ones in its list
@@ -745,6 +747,15 @@
             //Won't affect attachments that are part of the default build of the weapon
             //If attachmentsFollowDefaultBuild is set to false i reccomend setting this to 0
             "advancedAttachmentsDelta": 1,
+
+            //Weapons of these calibers stay at their vanilla loyalty level
+            "ignoreCalibers": [
+                "Caliber40x46", //40mm grenade launchers such as the FN40GL and MSGL
+                "Caliber40mmRU", //VOG-25 grenade launchers
+                "Caliber30x29", //AGS-30
+                "Caliber26x75", //Flares and flare guns
+                "Caliber725" //RShG-2 rocket launcher
+            ],
 
             //Base loyalty score of each weapon is decided by its caliber. If the caliber of the weapon is not listed below then the default value will be picked
             //Loyalty score is then further modified by the other rules

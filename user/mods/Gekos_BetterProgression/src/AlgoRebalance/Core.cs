@@ -165,7 +165,8 @@ public static class Core
         // WEAPONS
         if (cfg.weaponRules.enable
             && itemHelper.IsOfBaseclass(item.Template, BaseClasses.WEAPON)
-            && !itemHelper.IsOfBaseclass(item.Template, BaseClasses.SPECIAL_WEAPON))
+            && !itemHelper.IsOfBaseclass(item.Template, BaseClasses.SPECIAL_WEAPON)
+            && !cfg.weaponRules.ignoreCalibers.Contains(context.tables.Templates.Items[item.Template].Properties?.AmmoCaliber ?? ""))
         {
             var loyaltyScore = Weapon.CalculateWeaponLoyalty(item, itemsForSale.ToList(), context);
             thisItem = new ChangedItem(item, loyaltyScore, trader, context.config.dev.logWeaponLevels, true);

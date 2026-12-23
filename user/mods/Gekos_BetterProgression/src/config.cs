@@ -304,6 +304,8 @@ public record GekoConfig
             public double globalDelta { get; set; }
             public bool attachmentsFollowDefaultBuild { get; set; }
             public double advancedAttachmentsDelta { get; set; }
+            [Ids(IdKind.Caliber)]
+            public List<string> ignoreCalibers { get; set; } = [];
 
             public double defaultBaseLoyalty { get; set; }
             public required List<WeaponCaliberBase> weaponBaseLoyaltyByCaliber { get; set; }
