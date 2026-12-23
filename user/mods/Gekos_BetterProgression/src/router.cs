@@ -20,12 +20,15 @@ namespace GekosBetterProgression
             ),
             new RouteAction<EmptyRequestData>(
                 "/server-config-router/misc", async (_, _, _, _, _) => await callbacks.HandleGetMiscConfig()
+            ),
+            new RouteAction<EmptyRequestData>(
+                "/server-config-router/settingspage", async (_, _, _, _, _) => await callbacks.HandleGetSettingsPage()
             )
         ])
     { }
 
     [Injectable]
-    public class Callbacks(JsonUtil jsonUtil, HttpResponseUtil httpResponseUtil, Context context)
+    public class Callbacks(JsonUtil jsonUtil, HttpResponseUtil httpResponseUtil, Context context, Web.LocalAddress localAddress)
     {
         public ValueTask<string> HandleGetSkillPointConfig()
         {
@@ -54,6 +57,11 @@ namespace GekosBetterProgression
             return new ValueTask<string>(jsonUtil.Serialize(response));
         }
 
+        public ValueTask<string> HandleGetSettingsPage()
+        {
+            return new ValueTask<string>(jsonUtil.Serialize(new SettingsPageResponse(Web.SettingsUi.PAGE, localAddress.Port)));
+        }
+
         public ValueTask<string> HandleGetMiscConfig()
         {
             var refChanges = context.config.refChanges;
@@ -70,6 +78,9 @@ namespace GekosBetterProgression
             return new ValueTask<string>(jsonUtil.Serialize(response));
         }
     }
+
+    //localPort is only reachable from the PC the server runs on
+    public record SettingsPageResponse(string path, int localPort);
 
     public record MiscConfigResponse(bool disableScavRaids, RefDogtags refDogtags);
 

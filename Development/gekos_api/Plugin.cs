@@ -12,7 +12,7 @@ using UnityEngine;
 
 namespace gekos_api
 {
-    [BepInPlugin("com.geko.gekosbetterprogression", "gekos_api", "3.0.0")]
+    [BepInPlugin("com.geko.gekosbetterprogression", "Geko's Better Progression", "3.0.0")]
     [BepInDependency("com.sptushonka.core")]
     public class Plugin : BasePlugin
     {
@@ -23,6 +23,9 @@ namespace gekos_api
         public override void Load()
         {
             LogSource = Log;
+
+            //Button in the F12 menu that opens the settings page of the server
+            Try("settings page button", () => SettingsPageButton.Add(Config));
 
             //Fix GP icon
             Try("GP icon fix", () => new GPFix().Enable());

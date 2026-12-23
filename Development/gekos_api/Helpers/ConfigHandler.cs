@@ -15,6 +15,9 @@ namespace gekos_api.Helpers
 
         private static readonly Lazy<MiscConfig> misc = new Lazy<MiscConfig>(() => Get<MiscConfig>("/server-config-router/misc"));
 
+        //Not remembered, the port can be different after restarting the server
+        public static SettingsPageConfig GetSettingsPage() => Get<SettingsPageConfig>("/server-config-router/settingspage");
+
         public static MiscConfig GetMiscConfig() => misc.Value;
 
         public static SkillsConfig GetSkillsConfig() => skills.Value;
@@ -50,6 +53,12 @@ namespace gekos_api.Helpers
         public bool enableDeallocation { get; set; }
         public bool limitToPlayerLevel { get; set; }
         public float playerLevelSkillCapMultiplier { get; set; } = 1;
+    }
+
+    public class SettingsPageConfig
+    {
+        public string path { get; set; } = "";
+        public int localPort { get; set; }
     }
 
     public class MiscConfig
