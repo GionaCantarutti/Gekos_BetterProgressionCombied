@@ -4,6 +4,9 @@
 **/bin/
 **/obj/
 
+# Release archives and notes
+/dist/
+
 # ================================
 # User-specific / IDE
 # ================================
