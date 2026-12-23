@@ -64,8 +64,12 @@
             "cashOfferPercent": 0,
 
             //What to do when no item has a value close enough to the price of the offer, which mostly happens with very cheap and very expensive ones
-            //If false the offer asks for the closest thing that is worth more than its price. If true the offer isn't listed at all
+            //If false the offer asks for something that is worth more than its price. If true the offer isn't listed at all
             "hideUnmatchedOffers": false,
+
+            //If fewer different items than this have a value close enough to the price of the offer, more expensive ones can be requested too until there are this many to pick from
+            //Higher values make cheap offers more varied but also more overpriced. Has no effect if hideUnmatchedOffers is true
+            "minimumVariety": 15,
 
             //Traders also list their stock on the flea market, at their normal prices. If false those offers are hidden from it
             "showTraderOffers": true,

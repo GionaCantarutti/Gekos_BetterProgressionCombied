@@ -43,6 +43,7 @@ public record GekoConfig
         public bool enable { get; set; }
         public double cashOfferPercent { get; set; } = 0;
         public bool hideUnmatchedOffers { get; set; } = false;
+        public int minimumVariety { get; set; } = 15;
         public bool showTraderOffers { get; set; } = true;
         public bool disablePlayerSales { get; set; } = true;
         public bool onlyPristineItems { get; set; } = false;
