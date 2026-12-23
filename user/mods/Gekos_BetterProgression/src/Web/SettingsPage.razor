@@ -6,6 +6,7 @@
 
 <PageTitle>Geko's Better Progression</PageTitle>
 
+<div class="head">
 <div class="top">
     <h1>Geko's Better Progression</h1>
     <a href="/">Back to the server</a>
@@ -27,6 +28,11 @@
         <button type="button" class="primary" @onclick="() => Save(false)" disabled="@(!draft.IsDirty)" data-save>@(unsaved > 0 ? $"Save {unsaved} {(unsaved == 1 ? "change" : "changes")}" : "Save")</button>
     }
 </div>
+@if (NeedsRestart)
+{
+    <div class="restart" role="status" data-restart><b>Restart needed</b><span>Your saved changes aren't in use yet. Restart the server and the game to apply them.</span></div>
+}
+</div>
 
 @if (error is not null)
 {
@@ -35,7 +41,7 @@
 @if (draft is not null)
 {
     <CascadingValue Value="state">
-    <div class="body">
+    <div class="body @(NeedsRestart ? "waiting" : "")">
         <nav>
             <input placeholder="Search options" @bind="filter" @bind:event="oninput" data-filter />
             <button type="button" class="@(IsOpen(GENERAL) ? "on" : "")" @onclick="() => Show(GENERAL)" data-view="@GENERAL">General</button>
@@ -60,10 +66,6 @@
                     <button type="button" @onclick="() => Save(true)" data-save-anyway>Save anyway</button>
                     <button type="button" class="quiet" @onclick="() => unknown = []">Keep editing</button>
                 </div>
-            }
-            @if (draft.NeedsRestart(Settings.Running))
-            {
-                <div class="notice" data-restart>What's saved is different from what the server is running with. Restart the server and the game to use it.</div>
             }
             @foreach (string warning in draft.Warnings)
             {
@@ -193,6 +195,9 @@
             <span>@entry.Title</span>
             @if (draft!.OwnChangesIn(entry.Path, entry.Includes) is > 0 and var changed) { <span class="count" title="Options you changed">@changed</span> }
         </button>;
+
+    //Stays true until the server restarts, or until what it's running with is saved again
+    private bool NeedsRestart => draft?.NeedsRestart(Settings.Running) == true;
 
     protected override void OnInitialized() => Load();
 

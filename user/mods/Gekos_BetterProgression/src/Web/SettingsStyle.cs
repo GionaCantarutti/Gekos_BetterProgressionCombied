@@ -26,7 +26,10 @@ public static class SettingsStyle
         .gk .dim { color:var(--dim); }
         .gk .grow { flex:1; }
 
-        .gk .top { position:sticky; top:0; z-index:40; display:flex; align-items:center; gap:10px; padding:10px 20px; background:var(--panel); border-bottom:1px solid var(--line); }
+        .gk .head { position:sticky; top:0; z-index:40; }
+        .gk .restart { display:flex; flex-wrap:wrap; justify-content:center; gap:2px 12px; padding:10px 20px; background:var(--accent); color:#1b1503; font-size:15px; line-height:22px; }
+        .gk .body { --bar:0px; } .gk .body.waiting { --bar:42px; }
+        .gk .top { display:flex; align-items:center; gap:10px; padding:10px 20px; background:var(--panel); border-bottom:1px solid var(--line); }
         .gk .top a { color:var(--dim); text-decoration:none; }
         .gk .top a:hover { color:var(--text); }
         .gk .vibe-switch { display:flex; align-items:center; gap:9px; padding:5px 10px 5px 14px; margin-right:8px; border:1px solid var(--vibe); border-radius:18px; color:var(--vibe); font-weight:600; cursor:pointer; }
@@ -34,7 +37,7 @@ public static class SettingsStyle
         .gk .vibe-switch input:checked { background:var(--vibe); }
         .gk .vibe-switch .tip { border-color:currentColor; color:inherit; font-weight:400; }
         .gk .body { display:grid; grid-template-columns:246px minmax(0,1fr); }
-        .gk nav { position:sticky; top:55px; align-self:start; height:calc(100vh - 55px); overflow:auto; padding:14px 10px; border-right:1px solid var(--line); }
+        .gk nav { position:sticky; top:calc(55px + var(--bar)); align-self:start; height:calc(100vh - 55px - var(--bar)); overflow:auto; padding:14px 10px; border-right:1px solid var(--line); }
         .gk nav input { width:100%; margin-bottom:10px; }
         .gk nav button { display:flex; align-items:center; gap:9px; justify-content:flex-start; width:100%; text-align:left; background:none; border:none; padding:5px 10px; color:var(--dim); }
         .gk nav button.on { background:var(--raised); color:var(--text); }
@@ -178,7 +181,7 @@ public static class SettingsStyle
         .gk .sides { display:none; gap:5px; margin-bottom:12px; }
         .gk .sides .on { border-color:var(--accent); color:var(--accent); }
         .gk .split { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:22px; }
-        .gk .split > .side { position:sticky; top:68px; align-self:start; max-height:calc(100vh - 82px); overflow:auto; }
+        .gk .split > .side { position:sticky; top:calc(68px + var(--bar)); align-self:start; max-height:calc(100vh - 82px - var(--bar)); overflow:auto; }
         .gk .side > h3 { margin-bottom:8px; }
         .gk .split > .side > p { margin:3px 0 10px; }
         .gk .split .row { grid-template-columns:minmax(120px,190px) minmax(0,1fr) auto; }
