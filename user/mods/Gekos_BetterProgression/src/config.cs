@@ -35,6 +35,25 @@ public record GekoConfig
         public bool disableFleaMarket { get; set; }
         public bool stillAllowKeys { get; set; }
         public required List<string> fleaWhitelist { get; set; }
+        public BarterOnlyFlea barterOnly { get; set; } = new();
+    }
+
+    public record BarterOnlyFlea
+    {
+        public bool enable { get; set; }
+        public double cashOfferPercent { get; set; } = 0;
+        public bool hideUnmatchedOffers { get; set; } = false;
+        public bool showTraderOffers { get; set; } = true;
+        public bool disablePlayerSales { get; set; } = true;
+        public bool onlyPristineItems { get; set; } = false;
+        public double priceMultiplier { get; set; } = 1;
+        public double priceVariancePercent { get; set; } = 50;
+        public int[] requestedItemCount { get; set; } = [1, 2];
+        public int[] offersPerItem { get; set; } = [7, 30];
+        public int[] itemsPerOffer { get; set; } = [1, 10];
+        public List<string> offeredCategories { get; set; } = [];
+        public List<string> requestedCategories { get; set; } = [];
+        public Dictionary<string, double> requestedItemPrices { get; set; } = [];
     }
 
     // ===================== HIDEOUT =====================

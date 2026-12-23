@@ -52,7 +52,63 @@
         //Even if the flea market is disabled the following items will still be sold (and sellable) on it
         "fleaWhitelist": [
 
-        ]
+        ],
+
+        //Make flea market offers ask for items instead of money. To use this as an alternative to disabling the flea market set disableFleaMarket to false
+        //If the flea market is disabled this still applies to the keys and whitelisted items that are left on it
+        //By default bartered items don't have to be found in raid, that is decided by removeFirFromFlea
+        "barterOnly": {
+            "enable": false,
+
+            //Percentage of offers that ask for money anyway
+            "cashOfferPercent": 0,
+
+            //What to do when no item has a value close enough to the price of the offer, which mostly happens with very cheap and very expensive ones
+            //If false the offer asks for the closest thing that is worth more than its price. If true the offer isn't listed at all
+            "hideUnmatchedOffers": false,
+
+            //Traders also list their stock on the flea market, at their normal prices. If false those offers are hidden from it
+            "showTraderOffers": true,
+
+            //If true nobody will buy the items that you put up for sale, since they would pay with money
+            "disablePlayerSales": true,
+
+            //If true weapons, armor and so on are always sold in perfect condition
+            "onlyPristineItems": false,
+
+            //Multiply the value of what barters ask for. For example 1.3 makes them 30% more expensive
+            "priceMultiplier": 1,
+
+            //How much the value of the requested items can differ from the price of the offer. Higher values make for more varied barters, but also for more unfair ones in both directions
+            "priceVariancePercent": 50,
+
+            //Minimum and maximum amount of the requested item. More can be requested if an offer is so expensive that nothing else would be worth enough, unless hideUnmatchedOffers is true
+            "requestedItemCount": [1, 2],
+
+            //Minimum and maximum amount of offers for each item. Ammo and ammo boxes have their own amounts and aren't affected
+            "offersPerItem": [7, 30],
+
+            //Minimum and maximum amount of times that the same offer can be bought. Only affects items that don't stack
+            "itemsPerOffer": [1, 10],
+
+            //Only sell items of these categories. Leave empty to allow everything
+            "offeredCategories": [
+
+            ],
+
+            //Only ask for items of these categories. Leave empty to allow everything
+            "requestedCategories": [
+                "5448eb774bdc2d0a728b4567", //Barter items, such as electronics, tools and valuables
+                "543be6674bdc2df1348b4569", //Food and drinks
+                "543be5664bdc2dd4348b4569", //Medical items
+                "5448ecbe4bdc2d60728b4568" //Info items
+            ],
+
+            //Change how much the given items are worth when they are requested, in roubles. Items set to 0 are never requested
+            "requestedItemPrices": {
+
+            }
+        }
     },
 
     //Reduce the amounts of items required by each hideout upgrade. All items required beyond a certain threshold will be multiplied by the given factor. Only the amount that goes past the threshold is mutliplied

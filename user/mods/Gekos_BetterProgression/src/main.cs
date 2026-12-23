@@ -1,3 +1,4 @@
+using SPTarkov.Server.Core.Services.Ragfair;
 using SPTarkov.Server.Core.Models.Spt.Tables;
 using SPTarkov.Server.Core.Models.Spt.Config;
 using SPTarkov.Server.Core.Services.Locales;
@@ -129,6 +130,8 @@ public class PostDBLoader(
         LocaleTable localeTable,
         QuestConfig questConfig,
         RagfairConfig ragfairConfig,
+        RagfairPriceService ragfairPriceService,
+        RandomUtil randomUtil,
         LocaleService localeService
 )
     : IOnLoad // Implement the `IOnLoad` interface so that this mod can do something
@@ -177,6 +180,10 @@ public class PostDBLoader(
         SafelyRunIf(cfg.stashProgression.enable, () => StashChanges.Apply(context), log,
             "Applying stash progression changes...",
             "Failed to apply stash progression changes!");
+
+        SafelyRunIf(cfg.fleaMarketChanges.barterOnly.enable, () => BarterFlea.Apply(context, ragfairConfig, ragfairPriceService, randomUtil), log,
+            "Making the flea market barter only...",
+            "Failed to make the flea market barter only!");
 
         SafelyRunIf(cfg.fleaMarketChanges.disableFleaMarket, () => FleaChanges.Apply(context), log,
             "Disabling flea market...",
