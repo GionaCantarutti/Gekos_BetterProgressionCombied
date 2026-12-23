@@ -543,6 +543,10 @@
                     "loyaltyDelta": -0.5
                 },
                 {
+                    "caliber": "Caliber9x33R", //.357 Magnum
+                    "loyaltyDelta": -0.4
+                },
+                {
                     "caliber": "Caliber784x49", //.308 Marlin Express
                     "loyaltyDelta": -1
                 },
@@ -629,6 +633,8 @@
             "globalDelta": 0,
 
             //All weapons will bring all of their default parts to their same loyalty level. If multiple weapons share the same default parts the lowest level is picked
+            //Discounts that a weapon gets for being a barter or for being sold by a certain trader don't carry over to its parts, each part only gets the ones of its own offer
+            //Weapons locked behind a quest or an achievement are ignored. Parts that only come with those keep their original loyalty level
             //For example if this is true the default m4 gas block will always be found on the same loyalty level as the m4
             "attachmentsFollowDefaultBuild": true,
 
@@ -704,6 +710,10 @@
                 {
                     "caliber": "Caliber93x64",
                     "baseLoyalty": 6
+                },
+                {
+                    "caliber": "Caliber784x49", //.308 Marlin Express
+                    "baseLoyalty": 3
                 },
                 {
                     "caliber": "Caliber1143x23ACP",
@@ -892,6 +902,7 @@
                 "583990e32459771419544dd2": -0.7, //AKS-74UN
                 "5839a40f24597726f856b511": -0.7, //AKS-74UB
                 "62e7c4fba689e8c9c50dfc38": -1, //AUG A1
+                "68a6399922b1e0bd360afe56": -0.6, //M16A2, stuck with its carry handle at tier 1
                 "61f7c9e189e6fb1a5e3ea78d": -2, //MP-18
                 "606587252535c57a13424cfd": 1, //Mutant
                 "5bb2475ed4351e00853264e3": 1, //HK 416A5
@@ -905,6 +916,7 @@
                 "576165642459773c7a400233": 1, //Saiga-12k
                 "674fe9a75e51f1c47c04ec23": 1, //Saiga-12k automatic
                 "6a15ae2ae5267ba21c07f98f": 1, //HK 416A5 (RAL 8000)
+                "67c6de3ce39861860909e8e5": 1, //MXLR, cycles very fast for a manual gun and has good ammo
                 "6871284e9a353bb50606f3ed": 1.5 //AS VAL MOD.4, only sold as a quest locked barter which would otherwise put it too low
             }
         },

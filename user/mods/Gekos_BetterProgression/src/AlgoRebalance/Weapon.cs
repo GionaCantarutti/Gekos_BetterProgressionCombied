@@ -38,7 +38,8 @@ public static class Weapon
         return loyalty + (float)config.globalDelta;
     }
 
-    // Move attachments that are part of some default build to the same tier of the weapon they are part of the build for
+    // Move attachments that are part of some default build to the same tier of the weapon they are part of the build for.
+    // Quests and achievements only unlock the weapon and not its parts, so parts that only come with those weapons are left where they are
     public static void FollowDefaultBuild(Dictionary<int, List<ChangedItem>> changedItems, Context context)
     {
         var cfg = context.config.algorithmicalRebalancing;
@@ -50,6 +51,11 @@ public static class Weapon
         foreach (var weaponChange in changesById.Values)
         {
             if (!weaponChange.isWeapon) continue;
+            if (Utils.IsQuestLocked(weaponChange.trade, weaponChange.trader, context)
+                || Utils.IsAchievementLocked(weaponChange.trade, weaponChange.trader)) continue;
+
+            //A weapon being cheaper to get as a barter or from a certain trader says nothing about its parts
+            float weaponScore = weaponChange.score - weaponChange.offerAdjustment;
 
             foreach (var part in Utils.GetDefaultAttachments(weaponChange.trade.Template, context))
             {
@@ -57,9 +63,9 @@ public static class Weapon
                 if (part == weaponChange.trade.Template.ToString()) continue;
                 if (context.itemHelper.IsOfBaseclass(part, BaseClasses.WEAPON)) continue;
 
-                if (!partScores.TryGetValue(part, out var best) || weaponChange.score < best)
+                if (!partScores.TryGetValue(part, out var best) || weaponScore < best)
                 {
-                    partScores[part] = weaponChange.score;
+                    partScores[part] = weaponScore;
                 }
             }
         }
@@ -73,9 +79,9 @@ public static class Weapon
             foreach (var offer in trader.Assort.Items)
             {
                 if (!Utils.IsOffer(offer) || Core.HasOverride(offer, context)) continue;
-                if (!partScores.TryGetValue(offer.Template, out var weaponScore)) continue;
+                if (!partScores.TryGetValue(offer.Template, out var partScore)) continue;
 
-                float score = weaponScore + Core.TradeAdjustments(offer, trader, context);
+                float score = partScore + Core.TradeAdjustments(offer, trader, context);
                 int level = Utils.LoyaltyFromScore(score, cfg.clampToMaxLevel);
 
                 if (changesById.TryGetValue(offer.Id.ToString(), out var oldChange))

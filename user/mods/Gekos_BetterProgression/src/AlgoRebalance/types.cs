@@ -9,6 +9,9 @@ public class ChangedItem
     public Trader trader;
     public bool logChange;
     public bool isWeapon;
+
+    //How much of the score comes from the way this specific offer is sold, see Core.OfferAdjustments
+    public float offerAdjustment;
     
     public ChangedItem(Item _trade, float _score, Trader _trader, bool _logChange, bool _isWeapon)
     {

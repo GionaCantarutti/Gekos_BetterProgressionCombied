@@ -59,7 +59,8 @@ public static class Core
             if (changed is null) continue;
 
             // Final modifications
-            changed.score += TradeAdjustments(changed.trade, changed.trader, context);
+            changed.offerAdjustment = OfferAdjustments(changed.trade, changed.trader, context);
+            changed.score += changed.offerAdjustment + ItemAdjustment(changed.trade, context);
 
             var level = Utils.LoyaltyFromScore(changed.score, cfg.clampToMaxLevel);
             if (!changedItems.ContainsKey(level)) changedItems[level] = new List<ChangedItem>();
@@ -73,8 +74,22 @@ public static class Core
         return overrides.trades.ContainsKey(item.Id) || overrides.items.ContainsKey(item.Template);
     }
 
-    //Score changes that depend on how a specific offer is sold rather than on the item being sold
+    //Every score change that isn't decided by the rules for the type of item
     public static float TradeAdjustments(Item trade, Trader trader, Context context)
+    {
+        return OfferAdjustments(trade, trader, context) + ItemAdjustment(trade, context);
+    }
+
+    //Score change set in the config for the item being sold, no matter who sells it and how
+    private static float ItemAdjustment(Item trade, Context context)
+    {
+        return context.config.algorithmicalRebalancing.explicitLoyaltyDelta.items.TryGetValue(trade.Template, out var delta)
+            ? (float)delta
+            : 0;
+    }
+
+    //Score changes that depend on how a specific offer is sold rather than on the item being sold
+    private static float OfferAdjustments(Item trade, Trader trader, Context context)
     {
         var cfg = context.config.algorithmicalRebalancing;
         float delta = 0;
@@ -94,7 +109,6 @@ public static class Core
         if (cfg.deltaByTrader.TryGetValue(trader.Base.Id, out var traderD)) delta += (float)traderD;
 
         if (cfg.explicitLoyaltyDelta.trades.TryGetValue(trade.Id, out var tradeD)) delta += (float)tradeD;
-        if (cfg.explicitLoyaltyDelta.items.TryGetValue(trade.Template, out var itemD)) delta += (float)itemD;
 
         return delta;
     }

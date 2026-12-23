@@ -538,10 +538,21 @@ public static class Utils
         Trader trader,
         Context context)
     {
+        return IsLockedByAny(QuestLockStates, trade, trader);
+    }
+
+    //Some offers are locked behind an achievement instead of a quest, the game lists them together with the quest locks
+    public static bool IsAchievementLocked(Item trade, Trader trader)
+    {
+        return IsLockedByAny(AchievementLockStates, trade, trader);
+    }
+
+    private static bool IsLockedByAny(string[] states, Item trade, Trader trader)
+    {
         if (trader.QuestAssort is null) return false;
 
         //Some modded traders don't define all of these lists, each one has to be checked on its own
-        foreach (var state in QuestLockStates)
+        foreach (var state in states)
         {
             if (trader.QuestAssort.TryGetValue(state, out var locks) && locks is not null && locks.ContainsKey(trade.Id))
             {
@@ -553,6 +564,7 @@ public static class Utils
     }
 
     private static readonly string[] QuestLockStates = ["success", "started", "fail"];
+    private static readonly string[] AchievementLockStates = ["achievement"];
 
     // ---------------------------------------------
     // PATHS
