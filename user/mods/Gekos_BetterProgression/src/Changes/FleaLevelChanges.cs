@@ -1,0 +1,37 @@
+namespace GekosBetterProgression.Changes;
+
+public static class FleaLevelChanges
+{
+    //Categories and items from this level on are never meant to be traded, the game uses 99
+    private const int NEVER_UNLOCKS = 80;
+
+    public static bool Apply(Context context)
+    {
+        var config = context.config.fleaMarketChanges;
+        var ragfair = context.tables.Globals.Configuration.RagFair;
+
+        int shift = config.unlockLevel - (int)ragfair.MinUserLevel;
+        ragfair.MinUserLevel = config.unlockLevel;
+
+        if (shift == 0 && config.categoriesUnlockLater) return true;
+
+        int NewLevel(int level)
+        {
+            //Negative levels mean that it can't be traded either
+            if (level <= 0 || level >= NEVER_UNLOCKS) return level;
+            return config.categoriesUnlockLater ? Math.Clamp(level + shift, 0, NEVER_UNLOCKS - 1) : 0;
+        }
+
+        foreach (var category in context.tables.Templates.Handbook.Categories)
+        {
+            if (category.RagfairLevelToTrade is not null) category.RagfairLevelToTrade = NewLevel((int)category.RagfairLevelToTrade);
+        }
+
+        foreach (var item in context.tables.Templates.Items.Values)
+        {
+            if (item.Properties?.RagfairLevelToTrade is not null) item.Properties.RagfairLevelToTrade = NewLevel((int)item.Properties.RagfairLevelToTrade);
+        }
+
+        return true;
+    }
+}

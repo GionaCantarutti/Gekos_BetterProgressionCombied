@@ -30,6 +30,18 @@ namespace gekos_api
             //Make it so that items whose sale price is close to 0 are sold for 1 instead of being unsellable
             Try("minimum price fix", () => new MinPriceFix().Enable());
 
+            //Multiply what Ref pays for dogtags
+            Try("dogtag price multiplier", () =>
+            {
+                DogtagsConfig dogtags = ConfigHandler.GetMiscConfig().refDogtags;
+                if (dogtags.priceMultiplier != 1) new DogtagPrice(dogtags).Enable();
+            });
+
+            Try("Scav raids block", () =>
+            {
+                if (ConfigHandler.GetMiscConfig().disableScavRaids) new DisableScav().Enable();
+            });
+
             //Apply skill XP multipliers
             Try("skill XP multipliers", () => new SkillsMultipliers().Enable());
 

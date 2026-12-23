@@ -13,6 +13,10 @@ namespace gekos_api.Helpers
         private static readonly Lazy<SkillsConfig> skills = new Lazy<SkillsConfig>(() => Get<SkillsConfig>("/server-config-router/skillsconfig"));
         private static readonly Lazy<PointsConfig> points = new Lazy<PointsConfig>(() => Get<PointsConfig>("/server-config-router/skillpoints"));
 
+        private static readonly Lazy<MiscConfig> misc = new Lazy<MiscConfig>(() => Get<MiscConfig>("/server-config-router/misc"));
+
+        public static MiscConfig GetMiscConfig() => misc.Value;
+
         public static SkillsConfig GetSkillsConfig() => skills.Value;
 
         public static PointsConfig GetPointsConfig() => points.Value;
@@ -44,5 +48,20 @@ namespace gekos_api.Helpers
         public float skillPointsPerLevel { get; set; }
         public bool automaticallyRefundOverflows { get; set; }
         public bool enableDeallocation { get; set; }
+        public bool limitToPlayerLevel { get; set; }
+        public float playerLevelMultiplier { get; set; } = 1;
+    }
+
+    public class MiscConfig
+    {
+        public bool disableScavRaids { get; set; }
+        public DogtagsConfig refDogtags { get; set; } = new DogtagsConfig();
+    }
+
+    public class DogtagsConfig
+    {
+        public string traderId { get; set; } = "";
+        public double priceMultiplier { get; set; } = 1;
+        public HashSet<string> dogtags { get; set; } = new HashSet<string>();
     }
 }

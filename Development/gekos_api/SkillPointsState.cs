@@ -222,7 +222,10 @@ namespace gekos_api
 
         public static bool CanAllocate(Skill skill)
         {
-            return CanChangePoints(skill) && SkillMath.CanAllocate(NativeLevel(skill), Allocated(skill.Id), AvailablePoints());
+            if (!CanChangePoints(skill)) return false;
+
+            int cap = SkillMath.AllocationCap(active.Profile.Info.Level, Config.limitToPlayerLevel, Config.playerLevelMultiplier);
+            return SkillMath.CanAllocate(NativeLevel(skill), Allocated(skill.Id), AvailablePoints(), cap);
         }
 
         public static bool CanDeallocate(Skill skill)

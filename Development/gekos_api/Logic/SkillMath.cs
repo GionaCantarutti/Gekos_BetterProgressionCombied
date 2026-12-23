@@ -32,9 +32,16 @@ namespace gekos_api.Logic
             return (int)Math.Floor(Math.Max(0f, earned - spent));
         }
 
-        public static bool CanAllocate(int native, float allocated, int available)
+        //Highest level a skill can be brought to by allocating points. Levelling it up naturally can go past this
+        public static int AllocationCap(int playerLevel, bool limitToPlayerLevel, float multiplier)
         {
-            return available >= 1 && native + (int)Math.Floor(allocated) < MaxLevel;
+            if (!limitToPlayerLevel) return MaxLevel;
+            return (int)Math.Floor(Math.Clamp(playerLevel * multiplier, 0f, MaxLevel));
+        }
+
+        public static bool CanAllocate(int native, float allocated, int available, int cap)
+        {
+            return available >= 1 && native + (int)Math.Floor(allocated) < cap;
         }
 
         public static bool CanDeallocate(int native, float allocated)

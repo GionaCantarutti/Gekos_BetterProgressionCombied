@@ -1,0 +1,10 @@
+//Opens the flea market, but makes it ask for items instead of money
+//With disableVibeCodedFeatures turned on this only opens the flea market, and offers will ask for money as usual
+{
+    "fleaMarketChanges": {
+        "disableFleaMarket": false,
+        "barterOnly": {
+            "enable": true
+        }
+    }
+}

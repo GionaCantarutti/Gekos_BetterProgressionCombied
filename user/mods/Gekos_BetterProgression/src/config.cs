@@ -4,6 +4,9 @@ namespace GekosBetterProgression;
 
 public record GekoConfig
 {
+    public bool disableVibeCodedFeatures { get; set; }
+    public int configVersion { get; set; }
+    public List<string> presets { get; set; } = [];
 
     public Dictionary<string, List<string>> containerVariants { get; set; } = new();
     public required SecureContainerProgression secureContainerProgression { get; set; }
@@ -19,6 +22,18 @@ public record GekoConfig
     public required AlgorithmicalRebalancing algorithmicalRebalancing { get; set; }
     public required Dev dev { get; set; }
 
+    /// <summary>
+    /// Everything that disableVibeCodedFeatures turns off, apart from FleaLevelChanges which is skipped when loading.
+    /// New features of this kind have to be added here. Bugfixes, support for new SPT versions and the ways to configure the mod (user file, presets, web UI) don't belong in it
+    /// </summary>
+    public void TurnOffVibeCodedFeatures()
+    {
+        fleaMarketChanges.barterOnly.enable = false;
+        skillChanges.skillPointsSystem.limitToPlayerLevel = false;
+        refChanges.dogtagPriceMultiplier = 1;
+        misc.disableScavRaids = false;
+    }
+
     // ===================== SECURE CONTAINER =====================
 
     public record SecureContainerProgression
@@ -32,6 +47,8 @@ public record GekoConfig
 
     public record FleaMarketChanges
     {
+        public int unlockLevel { get; set; } = 15;
+        public bool categoriesUnlockLater { get; set; } = true;
         public bool disableFleaMarket { get; set; }
         public bool stillAllowKeys { get; set; }
         public required List<string> fleaWhitelist { get; set; }
@@ -105,6 +122,8 @@ public record GekoConfig
             public double skillPointsPerLevel { get; set; }
             public bool automaticallyRefundOverflows { get; set; }
             public bool enableDeallocation { get; set; }
+            public bool limitToPlayerLevel { get; set; }
+            public double playerLevelMultiplier { get; set; } = 1;
         }
     }
 
@@ -116,6 +135,7 @@ public record GekoConfig
         public bool refBuysInGPCoins { get; set; }
         public bool refOnlyBuysDogtags { get; set; }
         public bool refAlsoBuysLegaMedals { get; set; }
+        public double dogtagPriceMultiplier { get; set; } = 1;
         public required RefStandingOnKill refStandingOnKill { get; set; }
 
         public record RefStandingOnKill
@@ -166,6 +186,8 @@ public record GekoConfig
 
     public record Misc
     {
+        public bool disableScavRaids { get; set; }
+
         public bool removeFirFromQuests { get; set; }
         public bool removeFirFromHideout { get; set; }
         public bool removeFirFromFlea { get; set; }
@@ -227,6 +249,7 @@ public record GekoConfig
                 public double baseLoyalty { get; set; }
             }
 
+            [ListKey("caliber")]
             public record CaliberRule
             {
                 public required string caliber { get; set; }
@@ -293,12 +316,14 @@ public record GekoConfig
                 }
             }
 
+            [ListKey("caliber")]
             public record WeaponCaliberBase
             {
                 public required string caliber { get; set; }
                 public double baseLoyalty { get; set; }
             }
 
+            [ListKey("mode")]
             public record FireModeRule
             {
                 public required string mode { get; set; }

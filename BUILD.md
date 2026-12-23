@@ -28,7 +28,10 @@ The zip is extracted straight into the SPT folder, so it has no top level folder
         GekosBetterProgression.dll
         config.json5            (from user/mods/Gekos_BetterProgression/src)
         advancedConfig.json5    (from user/mods/Gekos_BetterProgression/src)
+        presets/                (from user/mods/Gekos_BetterProgression/src)
         LICENSE
     BepInEx/plugins/gekos-progression/
         gekos_api.dll
         Assets/skillsbutton.bundle    (from Development/gekos_api)
+
+Never add a `userConfig.json5` to the archive, it would replace the settings of whoever installs it.

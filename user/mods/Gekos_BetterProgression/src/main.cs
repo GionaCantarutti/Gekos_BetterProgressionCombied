@@ -107,10 +107,10 @@ public class PreSPTLoader(
 
         var pathToMod = modHelper.GetAbsolutePathToModFolder(Assembly.GetExecutingAssembly());
 
-        var config = modHelper.GetJsonDataFromFile<GekoConfig>(pathToMod, "config.json5");
         var advancedConfig = modHelper.GetJsonDataFromFile<AdvancedConfig>(pathToMod, "advancedConfig.json5");
 
         var logWrapper = new LoggerWrapper<PreSPTLoader>(logger);
+        var config = new ConfigLoader(pathToMod, JsonUtil.JsonSerializerOptionsNoIndent!, logWrapper).Load();
 
         context.PreInitialize(itemHelper, presetHelper, profileHelper, hashUtil, config, advancedConfig, logWrapper);
 
@@ -180,6 +180,10 @@ public class PostDBLoader(
         SafelyRunIf(cfg.stashProgression.enable, () => StashChanges.Apply(context), log,
             "Applying stash progression changes...",
             "Failed to apply stash progression changes!");
+
+        SafelyRunIf(!cfg.disableVibeCodedFeatures, () => FleaLevelChanges.Apply(context), log,
+            "Changing flea market unlock levels...",
+            "Failed to change flea market unlock levels!");
 
         SafelyRunIf(cfg.fleaMarketChanges.barterOnly.enable, () => BarterFlea.Apply(context, ragfairConfig, ragfairPriceService, randomUtil), log,
             "Making the flea market barter only...",

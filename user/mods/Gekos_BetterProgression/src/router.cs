@@ -17,6 +17,9 @@ namespace GekosBetterProgression
             ),
             new RouteAction<EmptyRequestData>(
                 "/server-config-router/skillsconfig", async (_, _, _, _, _) => await callbacks.HandleGetSkillsConfig()
+            ),
+            new RouteAction<EmptyRequestData>(
+                "/server-config-router/misc", async (_, _, _, _, _) => await callbacks.HandleGetMiscConfig()
             )
         ])
     { }
@@ -50,7 +53,27 @@ namespace GekosBetterProgression
 
             return new ValueTask<string>(jsonUtil.Serialize(response));
         }
+
+        public ValueTask<string> HandleGetMiscConfig()
+        {
+            var refChanges = context.config.refChanges;
+
+            var response = new MiscConfigResponse(
+                context.config.misc.disableScavRaids,
+                new RefDogtags(
+                    Changes.RefChanges.REF_TRADER_ID,
+                    refChanges.enable ? refChanges.dogtagPriceMultiplier : 1,
+                    Utils.GetDogtagsList(context).Select(id => id.ToString()).ToList()
+                )
+            );
+
+            return new ValueTask<string>(jsonUtil.Serialize(response));
+        }
     }
+
+    public record MiscConfigResponse(bool disableScavRaids, RefDogtags refDogtags);
+
+    public record RefDogtags(string traderId, double priceMultiplier, List<string> dogtags);
 
     public record SkillsConfigResponse(
         bool enable,

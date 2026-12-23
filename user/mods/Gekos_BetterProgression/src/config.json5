@@ -5,10 +5,24 @@
 // You can find IDs for items and other things on https://moxopixel.com/tarkynator/. Failing that you can explore the SPT_Data/Server/database folder in your SPT installation to find the ID you need
 // A few times "Deltas" are mentioned in this config file. Delta is a fancy word to mean "change", a negative delta will reduce a value and a positive one will increase it
 // All ranges are considered to be inclusive of the lower bound but exclusive of the upper one. For example a [10, 40] range will be all values from 10 to 40 with 10 included but 40 excluded
+// Updating the mod replaces this file. To keep your changes put them in userConfig.json5, which the mod creates the first time the server starts
 // If you encounter any bugs please do let me know either on the GitHub page or as a comment on the SPT Hub page for the mod
 //
 
 {
+    //DISABLE VIBE-CODED FEATURES
+    //If true, these vibe-coded (made with AI) features are disabled no matter how they're set up below: the barter only flea market, flea market unlock levels, disabling Scav raids,
+    //the skill point allocation limit and the dogtag price multiplier. All of them are marked with "Vibe-coded feature" in this file
+    //This does NOT affect bugfixes and the work that went into porting the mod to new versions of SPT. AI was used for those too and they are always active
+    //The ways to configure the mod (userConfig.json5 and presets) also have to keep working regardless of this option
+    "disableVibeCodedFeatures": false,
+
+    //Used by the mod to recognise config files from older versions, don't change it
+    "configVersion": 3,
+
+    //Groups of settings from the presets folder that go on top of this file. It's better to pick them in userConfig.json5
+    "presets": [],
+
     //Alternative versions of a container. Whatever this mod changes about the container on the left is also applied to the ones in its list
     //If you want a variant to be left alone just remove it from here
     "containerVariants": {
@@ -44,6 +58,15 @@
 
     //This mod is intended to (and balanced around) playing without the flea market. Change this setting at your own peril!
     "fleaMarketChanges": {
+        //Vibe-coded feature, disableVibeCodedFeatures turns this off and leaves the levels as they are in the base game
+        //Level needed to use the flea market
+        "unlockLevel": 15,
+
+        //Vibe-coded feature, disableVibeCodedFeatures turns this off
+        //In the base game most categories of items unlock 5 to 25 levels after the flea market itself. If true that is still the case, counting from unlockLevel
+        //If false everything unlocks together at unlockLevel
+        "categoriesUnlockLater": true,
+
         "disableFleaMarket": true,
 
         //If true, keys that are tradable on the flea market by default will still be tradable even if disableFleaMarket is true
@@ -54,6 +77,7 @@
 
         ],
 
+        //Vibe-coded feature, disableVibeCodedFeatures turns this off
         //Make flea market offers ask for items instead of money. To use this as an alternative to disabling the flea market set disableFleaMarket to false
         //If the flea market is disabled this still applies to the keys and whitelisted items that are left on it
         //By default bartered items don't have to be found in raid, that is decided by removeFirFromFlea
@@ -317,7 +341,13 @@
             "automaticallyRefundOverflows": true,
 
             //If true, players can freely deallocate invested points. I suggest keeping this off as it otherwise encourages moving skill points around constantly
-            "enableDeallocation": false
+            "enableDeallocation": false,
+
+            //Vibe-coded feature, disableVibeCodedFeatures turns this off
+            //If true, points can only be allocated into a skill until it reaches the level of your PMC multiplied by playerLevelMultiplier
+            //This only limits the allocation of points, skills can still level up naturally past that. Points that are already allocated are not removed
+            "limitToPlayerLevel": false,
+            "playerLevelMultiplier": 1
         }
     },
 
@@ -335,6 +365,10 @@
         //Ref won't buy anything except dogtags (and Lega Medals if enabled)
         "refOnlyBuysDogtags": true,
         "refAlsoBuysLegaMedals": true, //Works regardless of the value of the previous option
+
+        //Vibe-coded feature, disableVibeCodedFeatures turns this off
+        //Multiplies what Ref pays for dogtags, after the conversion to GP coins. The result is rounded and never goes below 1
+        "dogtagPriceMultiplier": 1,
 
         //Gain standing/rep for Ref every time you get a PMC kill
         "refStandingOnKill": {
@@ -412,6 +446,10 @@
 
     //Miscellaneous changes
     "misc": {
+
+        //Vibe-coded feature, disableVibeCodedFeatures turns this off
+        //If true, only PMC raids can be played
+        "disableScavRaids": false,
 
         //Remove Found in Raid requirements from various places
         "removeFirFromQuests": true,
@@ -794,12 +832,7 @@
                 {
                     "caliber": "Caliber12g",
                     "baseLoyalty": 3.7
-                },
-                {
-                    "caliber": "Caliber762x39",
-                    "baseLoyalty": 3
                 }
-                
             ],
 
             //Modify the loyalty score depending on the BEST fire mode available to the weapon

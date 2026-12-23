@@ -25,9 +25,18 @@
         <None Update="config.json5">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
+        <None Update="presets\*.json5">
+            <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+        </None>
         <None Update="advancedConfig.json5">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
+    </ItemGroup>
+
+    <!-- The defaults are also kept inside of the DLL, to tell which options were changed by the player -->
+    <ItemGroup>
+        <EmbeddedResource Include="config.json5" LogicalName="config.json5" />
+        <EmbeddedResource Include="PreviousConfigs\*.json5" LogicalName="PreviousConfigs.%(Filename)%(Extension)" />
     </ItemGroup>
 
 </Project>
