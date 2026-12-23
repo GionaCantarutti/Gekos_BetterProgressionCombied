@@ -1,0 +1,45 @@
+@inject NameService Names
+@* Looks for items, traders and categories by name. Anything else can be typed in directly *@
+<span class="picker">
+    <input placeholder="@Placeholder" value="@text" @oninput="Search" @onkeydown="OnKey" data-picker />
+    @if (text.Trim().Length > 0)
+    {
+        <ul>
+            @foreach (var match in matches)
+            {
+                <li><button @onclick="() => Pick(match.Id)"><span>@match.Name</span><span class="dim">@match.Type</span></button></li>
+            }
+            @if (matches.All(match => match.Id != text.Trim()))
+            {
+                <li><button @onclick="() => Pick(text.Trim())"><span>Use "@text.Trim()"</span><span class="dim">as it is</span></button></li>
+            }
+        </ul>
+    }
+</span>
+
+@code {
+    [Parameter] public string Placeholder { get; set; } = "Add by name or ID";
+    [Parameter] public EventCallback<string> Picked { get; set; }
+
+    private string text = "";
+    private List<NamedId> matches = [];
+
+    private void Search(ChangeEventArgs e)
+    {
+        text = e.Value?.ToString() ?? "";
+        matches = Names.Search(text, 25).ToList();
+    }
+
+    private Task OnKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") text = "";
+        return Task.CompletedTask;
+    }
+
+    private async Task Pick(string id)
+    {
+        text = "";
+        matches = [];
+        await Picked.InvokeAsync(id);
+    }
+}

@@ -1,4 +1,5 @@
 using SPTarkov.Server.Core.Models.Spt.Tables;
+using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 using SPTarkov.Server.Core.Models.Spt.Config;
 using SPTarkov.Server.Core.Services.Locales;
 using SPTarkov.Server.Core.Helpers.Items;
@@ -22,6 +23,20 @@ public record DatabaseTables(
     LocaleTable Locales
 );
 
+/// <summary>
+/// Things that take long to look up while rebalancing. They depend on the traders being rebalanced, so every context has its own
+/// </summary>
+public class RebalanceCache
+{
+    //For each item the best known loyalty level it can be bought at, and the offer that proves it
+    public readonly Dictionary<string, (int loyalty, string offer)> purchasability = new();
+
+    public Dictionary<string, List<string>>? defaultBuilds;
+
+    public readonly Dictionary<string, List<Item>> attachments = new();
+    public readonly HashSet<string> missingTemplateWarned = new();
+}
+
 // Singleton: both loaders and the router callbacks have to share the same instance
 [Injectable(InjectionType.Singleton)]
 public class Context
@@ -37,6 +52,7 @@ public class Context
     public AdvancedConfig advancedConfig;
     public ILoggerWrapper logger;
     public LocaleService localeService;
+    public readonly RebalanceCache cache = new();
 
 
     public bool IsInitialized => config != null;

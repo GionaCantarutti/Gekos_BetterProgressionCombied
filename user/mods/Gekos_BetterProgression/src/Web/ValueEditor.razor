@@ -1,0 +1,138 @@
+@inject NameService Names
+@* Edits one value of any type, including the contents of lists *@
+@switch (OptionTypes.ShapeOf(Type))
+{
+    case OptionShape.Switch:
+        <input type="checkbox" checked="@(Value?.GetValue<bool>() ?? false)" @onchange="e => Set(JsonValue.Create((bool)e.Value!))" data-path="@PathText" aria-label="@PathText" />
+        break;
+
+    case OptionShape.Number:
+        <input type="number" step="@(Type == typeof(int) ? "1" : "any")" value="@NumberText" @onchange="SetNumber" data-path="@PathText" aria-label="@PathText" />
+        break;
+
+    case OptionShape.Text:
+        <input value="@Value?.ToString()" @onchange="@(e => Set(JsonValue.Create(e.Value?.ToString() ?? "")))" data-path="@PathText" aria-label="@PathText" />
+        @if (Names.NameOf(Value?.ToString() ?? "") is { } name)
+        {
+            <span class="dim">@name</span>
+        }
+        break;
+
+    case OptionShape.Section:
+        <span class="values">
+            @foreach (var option in OptionTypes.OptionsOf(Type))
+            {
+                <span class="field" @key="option.Name">@SettingsUi.Title(option.Name) <ValueEditor Draft="Draft" Path="[.. Path, option.Name]" Type="option.PropertyType" Changed="Changed" /></span>
+            }
+        </span>
+        break;
+
+    case OptionShape.List when OptionTypes.IsPair(Type):
+        <span class="values">
+            @for (int i = 0; i < Count; i++)
+            {
+                var index = i.ToString();
+                @if (i > 0)
+                {
+                    <span class="dim">@(IsSize ? "×" : "to")</span>
+                }
+                <ValueEditor @key="index" Draft="Draft" Path="[.. Path, index]" Type="OptionTypes.ElementOf(Type)" Changed="Changed" />
+            }
+        </span>
+        break;
+
+    case OptionShape.List when OptionTypes.ShapeOf(OptionTypes.ElementOf(Type)) == OptionShape.Text:
+        <div class="values">
+            @for (int i = 0; i < Count; i++)
+            {
+                string[] path = [.. Path, i.ToString()];
+                string id = Draft.Get(path)?.ToString() ?? "";
+                <span class="chip" title="@id">@(Names.NameOf(id) ?? id)<button @onclick="() => Remove(path)" aria-label="Remove">✕</button></span>
+            }
+            <IdPicker Picked="id => Add(JsonValue.Create(id))" />
+        </div>
+        break;
+
+    case OptionShape.List:
+        <div class="entries">
+            @for (int i = 0; i < Count; i++)
+            {
+                string[] path = [.. Path, i.ToString()];
+                <div class="entry">
+                    <ValueEditor Draft="Draft" Path="path" Type="OptionTypes.ElementOf(Type)" Changed="Changed" />
+                    <span class="grow"></span>
+                    <button class="x" @onclick="() => Remove(path)" aria-label="Remove">✕</button>
+                </div>
+            }
+            <div><button @onclick="() => Add(OptionTypes.NewValue(OptionTypes.ElementOf(Type)))">Add</button></div>
+        </div>
+        break;
+
+    case OptionShape.Dictionary:
+        <div class="entries">
+            @foreach (string key in ((Value as JsonObject)?.Select(entry => entry.Key) ?? []).ToList())
+            {
+                <div class="entry" @key="key">
+                    <span class="key">@if (Names.NameOf(key) is { } keyName) { @keyName <span class="id">@key</span> } else { @key }</span>
+                    <ValueEditor Draft="Draft" Path="[.. Path, key]" Type="OptionTypes.ElementOf(Type)" Changed="Changed" />
+                    <button class="x" @onclick="() => Remove([.. Path, key])" aria-label="Remove">✕</button>
+                </div>
+            }
+            <div><IdPicker Picked="AddKey" /></div>
+        </div>
+        break;
+}
+
+@code {
+    [Parameter, EditorRequired] public SettingsDraft Draft { get; set; } = null!;
+    [Parameter, EditorRequired] public string[] Path { get; set; } = [];
+    [Parameter, EditorRequired] public Type Type { get; set; } = null!;
+    [Parameter] public EventCallback Changed { get; set; }
+
+    private JsonNode? Value => Draft.Get(Path);
+    private int Count => (Value as JsonArray)?.Count ?? 0;
+    private bool IsSize => Path.Any(part => part.Contains("size", StringComparison.OrdinalIgnoreCase));
+    private string PathText => string.Join('.', Path);
+    private string? NumberText => Value?.ToJsonString();
+
+    private Task Set(JsonNode? value)
+    {
+        Draft.Set(Path, value);
+        return Changed.InvokeAsync();
+    }
+
+    private Task SetNumber(ChangeEventArgs e)
+    {
+        string text = e.Value?.ToString() ?? "";
+        if (Type == typeof(int))
+        {
+            if (int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int whole)) return Set(JsonValue.Create(whole));
+        }
+        else if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) && double.IsFinite(number))
+        {
+            return Set(JsonValue.Create(number));
+        }
+
+        //Not a number, go back to the previous one
+        return Set(Value?.DeepClone());
+    }
+
+    private Task Add(JsonNode? value)
+    {
+        Draft.Add(Path, value);
+        return Changed.InvokeAsync();
+    }
+
+    private Task AddKey(string key)
+    {
+        if ((Value as JsonObject)?.ContainsKey(key) == true) return Task.CompletedTask;
+        Draft.Set([.. Path, key], OptionTypes.NewValue(OptionTypes.ElementOf(Type)));
+        return Changed.InvokeAsync();
+    }
+
+    private Task Remove(string[] path)
+    {
+        Draft.Remove(path);
+        return Changed.InvokeAsync();
+    }
+}

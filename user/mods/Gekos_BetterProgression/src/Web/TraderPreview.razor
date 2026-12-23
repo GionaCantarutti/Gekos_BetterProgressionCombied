@@ -1,0 +1,138 @@
+@inject TraderPreviewService Previews
+@inject NameService Names
+@implements IDisposable
+@* Where the settings being edited put the offers of each trader *@
+<div class="tools">
+    <label>Compare with
+        <select @onchange="@(e => { compareWithSaved = e.Value?.ToString() == "saved"; })" data-compare>
+            <option value="base">the base game</option>
+            <option value="saved">your saved settings</option>
+        </select>
+    </label>
+    <label>Show
+        <select @onchange="@(e => kind = Enum.TryParse<OfferKind>(e.Value?.ToString(), out var picked) ? picked : null)" data-kind>
+            <option value="">everything</option>
+            <option value="@OfferKind.Weapon">weapons</option>
+            <option value="@OfferKind.Ammo">ammo</option>
+            <option value="@OfferKind.Magazine">magazines</option>
+            <option value="@OfferKind.Part">other weapon parts</option>
+            <option value="@OfferKind.Other">other items</option>
+        </select>
+    </label>
+    <label><input type="checkbox" @bind="onlyMoved" data-only-moved /> Only what moves</label>
+    <input placeholder="Search an item" @bind="search" @bind:event="oninput" data-search />
+    @if (isWorking)
+    {
+        <span class="dim">Updating…</span>
+    }
+</div>
+@if (error is not null)
+{
+    <div class="notice bad">@error</div>
+}
+<div class="tabs">
+    @foreach (string id in offers.Select(offer => offer.Trader).Distinct().OrderBy(id => Names.NameOf(id) ?? id))
+    {
+        int moved = offers.Count(offer => offer.Trader == id && Moved(offer) != 0);
+        <button class="@(id == trader ? "on" : "")" @onclick="() => trader = id" data-trader="@id">@(Names.NameOf(id) ?? id) @if (moved > 0) { <small title="Offers that move">@moved</small> }</button>
+    }
+</div>
+<div class="levels">
+    @foreach (var level in Shown.GroupBy(offer => offer.Level).OrderBy(level => level.Key))
+    {
+        <div class="level" data-level="@level.Key">
+            <h3><span>@(level.Key > 4 ? "Out of reach" : $"Loyalty level {level.Key}")</span><span class="dim">@level.Count()</span></h3>
+            @foreach (var offer in level.OrderBy(offer => offer.Kind).ThenBy(offer => Names.ShortNameOf(offer.Item)))
+            {
+                int moved = Moved(offer);
+                <div class="offer @(moved > 0 ? "up" : moved < 0 ? "down" : "")" @key="offer.Id" title="@Names.NameOf(offer.Item)" data-offer="@offer.Id">
+                    <div class="line">
+                        <b>@Names.ShortNameOf(offer.Item)</b>
+                        @if (offer.IsQuestLocked) { <span class="tag" title="Has to be unlocked with a quest or achievement">quest</span> }
+                        @if (offer.IsBarter) { <span class="tag">barter</span> }
+                        @if (offer.BaseLevel is null) { <span class="tag" title="Not in the base game">added</span> }
+                        @if (moved != 0) { <span class="move">@(offer.Level - moved) → @offer.Level</span> }
+                    </div>
+                    <small>@Price(offer)</small>
+                </div>
+            }
+        </div>
+    }
+</div>
+@if (offers.Count > 0 && !Shown.Any())
+{
+    <p class="dim">Nothing to show for this trader with these filters.</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public SettingsDraft Draft { get; set; } = null!;
+    [Parameter] public int Version { get; set; }
+
+    private List<PreviewOffer> offers = [];
+    private Dictionary<string, int> saved = [];
+    private string trader = "";
+    private bool compareWithSaved;
+    private OfferKind? kind;
+    private bool onlyMoved;
+    private string search = "";
+    private string? error;
+    private bool isWorking;
+    private int shownVersion = -1;
+    private CancellationTokenSource? waiting;
+
+    private IEnumerable<PreviewOffer> Shown => offers.Where(offer => offer.Trader == trader
+        && (kind is null || offer.Kind == kind)
+        && (!onlyMoved || Moved(offer) != 0)
+        && (search.Trim().Length == 0 || Names.NameOf(offer.Item)?.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) == true
+            || Names.ShortNameOf(offer.Item).Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)));
+
+    private int Moved(PreviewOffer offer)
+    {
+        int? before = compareWithSaved ? saved.TryGetValue(offer.Id, out int level) ? level : null : offer.BaseLevel;
+        return before is null ? 0 : offer.Level - before.Value;
+    }
+
+    private string Price(PreviewOffer offer)
+    {
+        return string.Join(" + ", offer.Price.Select(part => $"{part.Count?.ToString("#,0.##", CultureInfo.InvariantCulture)} {Names.ShortNameOf(part.Template)}"));
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Version == shownVersion) return;
+        bool isFirst = shownVersion < 0;
+        shownVersion = Version;
+
+        waiting?.Cancel();
+        waiting = new CancellationTokenSource();
+        var token = waiting.Token;
+        isWorking = true;
+
+        try
+        {
+            //Several changes in a row only need one update
+            if (!isFirst) await Task.Delay(300, token);
+
+            var config = Draft.Build();
+            var savedConfig = Draft.BuildSaved();
+            var result = await Task.Run(() => (current: Previews.Preview(config), saved: Previews.Preview(savedConfig)), token);
+            if (token.IsCancellationRequested) return;
+
+            offers = result.current.OrderBy(offer => Names.NameOf(offer.Trader)).ToList();
+            saved = result.saved.ToDictionary(offer => offer.Id, offer => offer.Level);
+            if (trader.Length == 0) trader = (offers.FirstOrDefault(offer => Moved(offer) != 0) ?? offers.FirstOrDefault())?.Trader ?? "";
+            error = null;
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception e)
+        {
+            error = $"Can't preview these settings: {e.Message}";
+        }
+        isWorking = false;
+    }
+
+    public void Dispose() => waiting?.Cancel();
+}

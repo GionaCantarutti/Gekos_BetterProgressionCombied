@@ -1,0 +1,213 @@
+@page "/gekos-better-progression"
+@attribute [Authorize(Policy = "Administrator")]
+@layout SettingsLayout
+@inject SettingsService Settings
+
+<PageTitle>Geko's Better Progression</PageTitle>
+
+<div class="top">
+    <h1>Geko's Better Progression</h1>
+    <a href="/">Back to the server</a>
+    <span class="grow"></span>
+    @if (message is not null)
+    {
+        <span class="dim" role="status" data-message>@message</span>
+    }
+    @if (draft is not null)
+    {
+        int unsaved = draft.UnsavedChanges;
+        <button @onclick="Load" disabled="@(!draft.IsDirty)" data-discard>Discard</button>
+        <button class="primary" @onclick="Save" disabled="@(!draft.IsDirty)" data-save>@(unsaved > 0 ? $"Save {unsaved} {(unsaved == 1 ? "change" : "changes")}" : "Save")</button>
+    }
+</div>
+
+@if (error is not null)
+{
+    <main><div class="notice bad" data-error>@error</div></main>
+}
+@if (draft is not null)
+{
+    <div class="body">
+        <nav>
+            <input placeholder="Search options" @bind="filter" @bind:event="oninput" data-filter />
+            <button class="@(filter.Length == 0 && view == GENERAL ? "on" : "")" @onclick="() => Show(GENERAL)" data-view="general"><span>General</span></button>
+            <button class="@(filter.Length == 0 && view == TRADERS ? "on" : "")" @onclick="() => Show(TRADERS)" data-view="traders"><span>Trader preview</span></button>
+            <hr />
+            @foreach (var area in Sections)
+            {
+                int changed = Changes(area.Name);
+                <button class="@(filter.Length == 0 && view == area.Name ? "on" : "") @(IsOff(area.Name) ? "off" : "")" @onclick="() => Show(area.Name)" data-view="@area.Name">
+                    <span>@SettingsUi.Title(area.Name)</span>
+                    @if (changed > 0) { <span class="count" title="Options you changed">@changed</span> }
+                </button>
+            }
+        </nav>
+        <main>
+            @if (draft.NeedsRestart(Settings.Running))
+            {
+                <div class="notice" data-restart>What's saved is different from what the server is running with. Restart the server and the game to use it.</div>
+            }
+            @foreach (string warning in draft.Warnings)
+            {
+                <div class="notice bad">@warning</div>
+            }
+
+            @if (filter.Trim().Length > 0)
+            {
+                <h2>Options matching "@filter.Trim()"</h2>
+                <SectionEditor Draft="draft" Path="[]" Type="typeof(GekoConfig)" Filter="@filter.Trim()" Changed="Changed" />
+            }
+            else if (view == GENERAL)
+            {
+                <h2>General</h2>
+                <p class="lead">Your settings are saved in userConfig.json5, which updates of the mod never replace. Options you changed are shown in blue.
+Saving writes that file again without the comments you might have added to it, the previous version is kept in userConfig.backup.json5.</p>
+                <section class="group">
+                    <div class="row @(draft.IsChanged([NO_VIBE_CODE]) ? "mine" : "")" data-option="@NO_VIBE_CODE">
+                        <span class="label"><span class="name">@SettingsUi.Title(NO_VIBE_CODE)</span><Tip Doc="@Settings.Docs.GetValueOrDefault(NO_VIBE_CODE, "")" Option="@NO_VIBE_CODE" /></span>
+                        <div class="values">
+                            <ValueEditor Draft="draft" Path="[NO_VIBE_CODE]" Type="typeof(bool)" Changed="Changed" />
+                            <span class="dim">Bugfixes and support for new SPT versions always stay active, and so do presets and this page.</span>
+                        </div>
+                    </div>
+                </section>
+                <section class="group">
+                    <header><h3>Presets</h3><Tip Doc="@Settings.Docs.GetValueOrDefault("presets", "")" Option="presets" /></header>
+                    @foreach (string preset in draft.Presets.Union(draft.AvailablePresets).ToList())
+                    {
+                        <div class="preset" @key="preset" data-preset="@preset">
+                            <input type="checkbox" checked="@draft.Presets.Contains(preset)" @onchange="e => TogglePreset(preset, (bool)e.Value!)" aria-label="@preset" />
+                            <div class="grow"><b>@preset</b><p>@draft.DescribePreset(preset)</p></div>
+                            @if (draft.Presets.IndexOf(preset) > 0)
+                            {
+                                <button class="quiet" title="Presets further down win over the ones above them" @onclick="() => MoveUp(preset)">Move up</button>
+                            }
+                        </div>
+                    }
+                </section>
+            }
+            else if (view == TRADERS)
+            {
+                <h2>Trader preview</h2>
+                <p class="lead">The loyalty level of everything the traders sell with the settings on this page, even before saving them. Prices, stock and other changes aren't part of the preview.</p>
+                <TraderPreview Draft="draft" Version="draft.Version" />
+            }
+            else
+            {
+                var shown = Sections.First(area => area.Name == view);
+                <h2>@SettingsUi.Title(view)</h2>
+                <p class="lead">@Settings.Docs.GetValueOrDefault(view, "")</p>
+                <div class="@(view == REBALANCING ? "split" : "")">
+                    <div>
+                        @if (OptionTypes.ShapeOf(shown.PropertyType) == OptionShape.Section)
+                        {
+                            <section class="group"><SectionEditor Draft="draft" Path="[view]" Type="shown.PropertyType" Changed="Changed" /></section>
+                        }
+                        else
+                        {
+                            <section class="group"><div class="row tall"><span class="label"><span class="name">Entries</span></span><div class="values"><ValueEditor Draft="draft" Path="[view]" Type="shown.PropertyType" Changed="Changed" /></div>
+                            @if (draft.IsChanged([view])) { <button class="quiet" @onclick="() => { draft.Reset([view]); Changed(); }">Reset</button> }</div></section>
+                        }
+                    </div>
+                    @if (view == REBALANCING)
+                    {
+                        <div class="side"><h3>Preview</h3><p></p><TraderPreview Draft="draft" Version="draft.Version" /></div>
+                    }
+                </div>
+            }
+        </main>
+    </div>
+}
+
+@code {
+    private const string GENERAL = "";
+    private const string TRADERS = "traders";
+    private const string REBALANCING = nameof(GekoConfig.algorithmicalRebalancing);
+    private const string NO_VIBE_CODE = nameof(GekoConfig.disableVibeCodedFeatures);
+
+    private static readonly List<System.Reflection.PropertyInfo> Sections = OptionTypes.OptionsOf(typeof(GekoConfig))
+        .Where(option => option.Name != NO_VIBE_CODE).ToList();
+
+    private SettingsDraft? draft;
+    private string view = GENERAL;
+    private string filter = "";
+    private string? message;
+    private string? error;
+
+    protected override void OnInitialized() => Load();
+
+    private void Load()
+    {
+        message = null;
+        try
+        {
+            draft = Settings.Open();
+            error = null;
+        }
+        catch (Exception e)
+        {
+            draft = null;
+            error = $"{e.Message}. Fix the file and reload this page.";
+        }
+    }
+
+    private void Save()
+    {
+        try
+        {
+            draft!.Save();
+            message = "Saved";
+            error = null;
+        }
+        catch (Exception e)
+        {
+            error = $"Nothing was saved: {e.Message}";
+        }
+    }
+
+    private void Changed() => message = null;
+
+    private void Show(string next)
+    {
+        view = next;
+        filter = "";
+    }
+
+    private int Changes(string section)
+    {
+        var changes = ConfigMerger.Difference(
+            new JsonObject { [section] = draft!.Baseline[section]?.DeepClone() },
+            new JsonObject { [section] = draft.Current[section]?.DeepClone() },
+            typeof(GekoConfig));
+        return changes.Count == 0 ? 0 : ConfigMerger.Count(changes);
+    }
+
+    private bool IsOff(string section) => draft!.Get([section, "enable"])?.GetValue<bool>() == false;
+
+    private void TogglePreset(string preset, bool use)
+    {
+        UsePresets(use ? [.. draft!.Presets, preset] : draft!.Presets.Where(other => other != preset).ToList());
+    }
+
+    private void MoveUp(string preset)
+    {
+        var presets = draft!.Presets.ToList();
+        int index = presets.IndexOf(preset);
+        (presets[index - 1], presets[index]) = (presets[index], presets[index - 1]);
+        UsePresets(presets);
+    }
+
+    private void UsePresets(List<string> presets)
+    {
+        try
+        {
+            draft!.UsePresets(presets);
+            error = null;
+        }
+        catch (Exception e)
+        {
+            error = e.Message;
+        }
+        Changed();
+    }
+}

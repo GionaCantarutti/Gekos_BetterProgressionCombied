@@ -1,0 +1,18 @@
+@if (IsVibeCoded)
+{
+    <span class="tip vibe" tabindex="0" data-vibe>vibe-coded<span>Made with AI. "Disable vibe-coded features" in the General section turns this off. It never affects bugfixes and the work that went into porting the mod to new versions of SPT, those are always active.</span></span>
+}
+@if (Text.Length > 0 || Option.Length > 0)
+{
+    <span class="tip" tabindex="0">?<span>@Text<code>@Option</code></span></span>
+}
+
+@code {
+    [Parameter] public string Doc { get; set; } = "";
+    [Parameter] public string Option { get; set; } = "";
+
+    private bool IsVibeCoded => Doc.StartsWith(SettingsUi.VIBE_CODED);
+
+    //The first line only says that it's vibe-coded, that already has its own label
+    private string Text => IsVibeCoded ? string.Join('\n', Doc.Split('\n').Skip(1)) : Doc;
+}

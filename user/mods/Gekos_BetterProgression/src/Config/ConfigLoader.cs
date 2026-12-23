@@ -15,6 +15,7 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
 {
     private const string MAIN_FILE = "config.json5";
     private const string USER_FILE = "userConfig.json5";
+    private const string USER_BACKUP = "userConfig.backup.json5";
     private const string OLD_FILE = "config.old.json5";
     private const string PRESETS_FOLDER = "presets";
     private const string DEFAULT_PRESET = "default";
@@ -41,57 +42,80 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
         //"presets" are groups of settings from the presets folder. You can pick more than one, later ones win over earlier ones, for example ["default", "barter-flea"]. Your own settings always win over them
         """;
 
+    /// <summary>The settings Load() ended up with, before anything is turned off by disableVibeCodedFeatures</summary>
+    public JsonObject? Loaded { get; private set; }
+
     public GekoConfig Load()
     {
-        string defaultsText = ReadEmbedded(MAIN_FILE);
-        var defaults = Parse(defaultsText, "the default config");
-
         var user = ReadFile(USER_FILE);
-        var main = ReadFile(MAIN_FILE);
 
-        if (main is not null && !main.ContainsKey(VERSION))
-        {
-            user = ImportOldConfig(main, user, defaultsText);
-            main = null;
-        }
-
-        var config = main ?? (JsonObject)defaults.DeepClone();
-        if (main is not null)
-        {
-            ReportUnknown(main, MAIN_FILE);
-            ConfigMerger.FillMissing(config, defaults, typeof(GekoConfig));
-
-            if (!JsonNode.DeepEquals(config, defaults))
-            {
-                logger.Warning($"{MAIN_FILE} was edited. The changes work, but they will be lost when updating the mod. Move them to {USER_FILE} to keep them");
-            }
-        }
-
+        if (ReadFile(MAIN_FILE) is { } main && !main.ContainsKey(VERSION)) user = ImportOldConfig(main, user);
         user ??= CreateUserFile();
 
-        foreach (string preset in PresetNames(user[PRESETS] ?? config[PRESETS]))
+        var presets = PresetsOf(user);
+        var config = Compose(presets);
+        foreach (string preset in presets.Where(preset => preset != DEFAULT_PRESET)) logger.Info($"Using preset \"{preset}\"");
+
+        ApplyUser(config, user);
+        Loaded = config;
+
+        var result = Build(config);
+        if (result.disableVibeCodedFeatures) logger.Info("Vibe-coded features are disabled");
+        return result;
+    }
+
+    //Everything the player's own settings go on top of
+    public JsonObject Compose(IEnumerable<string> presets)
+    {
+        var config = ReadMain();
+
+        foreach (string preset in presets)
         {
             var changes = ReadFile(Path.Combine(PRESETS_FOLDER, preset + ".json5"));
             if (changes is null && preset == DEFAULT_PRESET) continue; //It doesn't change anything anyway
-            if (changes is null) throw Error($"There is no preset called \"{preset}\". Available ones: {AvailablePresets()}");
+            if (changes is null) throw Error($"There is no preset called \"{preset}\". Available ones: {string.Join(", ", AvailablePresets())}");
 
             //These are only up to the user
             changes.Remove(PRESETS);
             changes.Remove(NO_VIBE_CODE);
             Apply(config, changes, $"preset \"{preset}\"");
-            if (preset != DEFAULT_PRESET) logger.Info($"Using preset \"{preset}\"");
         }
 
-        Apply(config, user, USER_FILE);
+        return config;
+    }
 
+    private JsonObject ReadMain()
+    {
+        var defaults = Parse(ReadEmbedded(MAIN_FILE), "the default config");
+        if (ReadFile(MAIN_FILE) is not { } main) return defaults;
+
+        ConfigMerger.Apply([], main, typeof(GekoConfig), name => WarnUnknown(name, MAIN_FILE));
+        ConfigMerger.FillMissing(main, defaults, typeof(GekoConfig));
+
+        if (!JsonNode.DeepEquals(main, defaults))
+        {
+            logger.Warning($"{MAIN_FILE} was edited. The changes work, but they will be lost when updating the mod. Move them to {USER_FILE} to keep them");
+        }
+
+        return main;
+    }
+
+    public JsonObject ReadUser() => ReadFile(USER_FILE) ?? new JsonObject();
+
+    public List<string> PresetsOf(JsonObject user)
+    {
+        return PresetNames(user[PRESETS] ?? ReadFile(MAIN_FILE)?[PRESETS] ?? new JsonArray(DEFAULT_PRESET));
+    }
+
+    public void ApplyUser(JsonObject config, JsonObject user) => Apply(config, user, USER_FILE);
+
+    //Turns the settings into the config used by the mod, or fails if a value isn't valid
+    public GekoConfig Build(JsonObject config)
+    {
         try
         {
             var result = config.Deserialize<GekoConfig>(options)!;
-            if (result.disableVibeCodedFeatures)
-            {
-                result.TurnOffVibeCodedFeatures();
-                logger.Info("Vibe-coded features are disabled");
-            }
+            if (result.disableVibeCodedFeatures) result.TurnOffVibeCodedFeatures();
             return result;
         }
         catch (JsonException e)
@@ -100,15 +124,24 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
         }
     }
 
+    //The previous file is kept, it could have comments in it
+    public void SaveUser(IEnumerable<string> presets, JsonObject changes)
+    {
+        var user = (JsonObject)changes.DeepClone();
+        user.Remove(PRESETS);
+        user.Insert(0, PRESETS, new JsonArray(presets.Select(preset => (JsonNode)preset).ToArray()));
+
+        string path = Path.Combine(folder, USER_FILE);
+        if (File.Exists(path)) File.Copy(path, Path.Combine(folder, USER_BACKUP), true);
+        WriteUserFile(user);
+    }
+
+    public static string DefaultsText => ReadEmbedded(MAIN_FILE);
+
     private void Apply(JsonObject config, JsonObject changes, string source)
     {
         foreach (var (from, to) in RENAMES) Rename(changes, from.Split('.'), to.Split('.'));
         ConfigMerger.Apply(config, changes, typeof(GekoConfig), name => WarnUnknown(name, source));
-    }
-
-    private void ReportUnknown(JsonObject config, string source)
-    {
-        ConfigMerger.Apply([], config, typeof(GekoConfig), name => WarnUnknown(name, source));
     }
 
     private void WarnUnknown(string name, string source)
@@ -133,9 +166,8 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
         if (!target.ContainsKey(to[^1])) target[to[^1]] = value;
     }
 
-    private IEnumerable<string> PresetNames(JsonNode? presets)
+    private List<string> PresetNames(JsonNode presets)
     {
-        if (presets is null) return [];
         try
         {
             return presets.Deserialize<List<string>>()!;
@@ -146,11 +178,19 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
         }
     }
 
-    private string AvailablePresets()
+    public List<string> AvailablePresets()
     {
         string path = Path.Combine(folder, PRESETS_FOLDER);
-        if (!Directory.Exists(path)) return "none";
-        return string.Join(", ", Directory.GetFiles(path, "*.json5").Select(Path.GetFileNameWithoutExtension).Order());
+        if (!Directory.Exists(path)) return [];
+        return Directory.GetFiles(path, "*.json5").Select(file => Path.GetFileNameWithoutExtension(file)).Order().ToList();
+    }
+
+    //The comment at the top of the preset's file
+    public string DescribePreset(string preset)
+    {
+        string path = Path.Combine(folder, PRESETS_FOLDER, preset + ".json5");
+        if (!File.Exists(path)) return "";
+        return string.Join("\n", File.ReadLines(path).Select(line => line.Trim()).TakeWhile(line => line.StartsWith("//")).Select(line => line[2..].Trim()));
     }
 
     private JsonObject CreateUserFile()
@@ -175,7 +215,7 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
 
     //Versions up to 2.2.2 had everything in config.json5. Only the options that are different from what those versions came with
     //were changed by the player, all the others should follow the new defaults
-    private JsonObject ImportOldConfig(JsonObject old, JsonObject? user, string defaultsText)
+    private JsonObject ImportOldConfig(JsonObject old, JsonObject? user)
     {
         if (user is not null && user.Any(option => option.Key != PRESETS))
         {
@@ -195,7 +235,7 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
         string backup = Path.Combine(folder, OLD_FILE);
         for (int i = 2; File.Exists(backup); i++) backup = Path.Combine(folder, $"config.old{i}.json5");
         File.Move(main, backup);
-        File.WriteAllText(main, defaultsText);
+        File.WriteAllText(main, DefaultsText);
 
         logger.Success($"Found the config of an older version. The {count} settings you had changed are now in {USER_FILE}, and the old file was renamed to {Path.GetFileName(backup)}");
         return changes;

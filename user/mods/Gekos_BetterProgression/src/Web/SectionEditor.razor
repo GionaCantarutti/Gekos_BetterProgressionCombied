@@ -1,0 +1,64 @@
+@inject SettingsService Settings
+@* All the options of a section, sections inside of it get their own box *@
+@foreach (var option in OptionTypes.OptionsOf(Type).Where(option => Matches([.. Path, option.Name], option.PropertyType, Filter)))
+{
+    string[] path = [.. Path, option.Name];
+    string name = string.Join('.', path);
+    string doc = Settings.Docs.GetValueOrDefault(name, "");
+
+    @if (OptionTypes.ShapeOf(option.PropertyType) == OptionShape.Section)
+    {
+        <section class="group" @key="name" data-section="@name">
+            <header><h3>@SettingsUi.Title(option.Name)</h3><Tip Doc="@doc" Option="@name" /></header>
+            <SectionEditor Draft="Draft" Path="path" Type="option.PropertyType" Filter="@(MatchesName(path, Filter) ? "" : Filter)" Changed="Changed" />
+        </section>
+    }
+    else
+    {
+        bool isChanged = Draft.IsChanged(path);
+        bool isTall = OptionTypes.ShapeOf(option.PropertyType) is OptionShape.List or OptionShape.Dictionary && !OptionTypes.IsPair(option.PropertyType);
+        bool isOff = NoVibeCode && doc.StartsWith(SettingsUi.VIBE_CODED);
+        <div class="row @(isTall ? "tall" : "") @(isChanged ? "mine" : "") @(isOff || SectionIsOff ? "inactive" : "")" @key="name" data-option="@name">
+            <span class="label"><span class="name">@SettingsUi.Title(option.Name)</span><Tip Doc="@doc" Option="@name" /></span>
+            <div class="values"><ValueEditor Draft="Draft" Path="path" Type="option.PropertyType" Changed="Changed" /></div>
+            @if (isChanged)
+            {
+                <button class="quiet" title="Go back to the value of the presets and config.json5" @onclick="() => Reset(path)">Reset</button>
+            }
+        </div>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public SettingsDraft Draft { get; set; } = null!;
+    [Parameter, EditorRequired] public string[] Path { get; set; } = [];
+    [Parameter, EditorRequired] public Type Type { get; set; } = null!;
+    [Parameter] public string Filter { get; set; } = "";
+    [Parameter] public EventCallback Changed { get; set; }
+
+    private bool NoVibeCode => Draft.Get([nameof(GekoConfig.disableVibeCodedFeatures)])?.GetValue<bool>() == true;
+
+    //Sections inside of a vibe-coded one are turned off with it
+    private bool SectionIsOff => NoVibeCode && Enumerable.Range(1, Path.Length).Any(length =>
+        Settings.Docs.GetValueOrDefault(string.Join('.', Path.Take(length)), "").StartsWith(SettingsUi.VIBE_CODED));
+
+    private Task Reset(string[] path)
+    {
+        Draft.Reset(path);
+        return Changed.InvokeAsync();
+    }
+
+    public static bool MatchesName(string[] path, string filter)
+    {
+        return filter.Length == 0
+            || path[^1].Contains(filter.Replace(" ", ""), StringComparison.OrdinalIgnoreCase)
+            || SettingsUi.Title(path[^1]).Contains(filter, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private bool Matches(string[] path, Type type, string filter)
+    {
+        return MatchesName(path, filter)
+            || Settings.Docs.GetValueOrDefault(string.Join('.', path), "").Contains(filter, StringComparison.OrdinalIgnoreCase)
+            || (OptionTypes.ShapeOf(type) == OptionShape.Section && OptionTypes.OptionsOf(type).Any(option => Matches([.. path, option.Name], option.PropertyType, filter)));
+    }
+}

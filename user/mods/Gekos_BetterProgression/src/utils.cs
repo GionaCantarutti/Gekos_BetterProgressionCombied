@@ -21,14 +21,6 @@ public static class Utils
         "6656560053eaaa7a23349c86"  // Lega Medal
     };
 
-    //For each item the best known loyalty level it can be bought at, and the offer that proves it
-    private static readonly Dictionary<string, (int loyalty, string offer)> Purchasability = new();
-
-    private static Dictionary<string, List<string>>? DefaultBuilds;
-
-    private static readonly Dictionary<string, List<Item>> CachedAttachments = new();
-    private static readonly HashSet<string> MissingTemplateWarned = new();
-
     // ---------------------------------------------
     // VARIANTS
     // ---------------------------------------------
@@ -107,28 +99,28 @@ public static class Utils
 
     public static List<string> GetDefaultAttachments(string weaponId, Context context)
     {
-        if (DefaultBuilds is null)
+        if (context.cache.defaultBuilds is null)
         {
             //SPT keys these presets by their own ID, so they have to be indexed by the weapon they belong to
-            DefaultBuilds = new();
+            context.cache.defaultBuilds = new();
             foreach (var preset in context.presetHelper.GetDefaultWeaponPresets().Values)
             {
                 if (preset?.Encyclopedia is not { } weapon) continue;
-                DefaultBuilds[weapon.ToString()] = preset.Items.Select(x => (string)x.Template).ToList();
+                context.cache.defaultBuilds[weapon.ToString()] = preset.Items.Select(x => (string)x.Template).ToList();
             }
         }
 
-        return DefaultBuilds.TryGetValue(weaponId, out var parts) ? parts : new();
+        return context.cache.defaultBuilds.TryGetValue(weaponId, out var parts) ? parts : new();
     }
 
     // ---------------------------------------------
     // ATTACHMENTS
     // ---------------------------------------------
 
-    public static List<Item> UnrollAttachments(Item item, List<Item> assort)
+    public static List<Item> UnrollAttachments(Item item, List<Item> assort, Context context)
     {
 
-        if (CachedAttachments.TryGetValue(item.Id.ToString(), out var cached))
+        if (context.cache.attachments.TryGetValue(item.Id.ToString(), out var cached))
         {
             return cached;
         }
@@ -148,10 +140,10 @@ public static class Utils
 
         foreach (var att in children)
         {
-            attachments.AddRange(UnrollAttachments(att, assort));
+            attachments.AddRange(UnrollAttachments(att, assort, context));
         }
 
-        CachedAttachments[item.Id.ToString()] = attachments;
+        context.cache.attachments[item.Id.ToString()] = attachments;
         return attachments;
     }
 
@@ -161,9 +153,9 @@ public static class Utils
         {
             // Warn only once per missing template to avoid flooding logs when other mods reference
             // non-existent items repeatedly.
-            if (!MissingTemplateWarned.Contains(item.Template))
+            if (!context.cache.missingTemplateWarned.Contains(item.Template))
             {
-                MissingTemplateWarned.Add(item.Template);
+                context.cache.missingTemplateWarned.Add(item.Template);
                 context.logger.Warning(
                     $"Trader item {item.Id} with table ID {item.Template} couldn't be found in the tables!"
                 );
@@ -177,7 +169,7 @@ public static class Utils
             }
         }
 
-        return UnrollAttachments(item, assort)
+        return UnrollAttachments(item, assort, context)
             .Any(x => x.Template == attachmentId);
     }
 
@@ -218,7 +210,7 @@ public static class Utils
         Context context)
     {
         //The offer that proved it might be one the caller wants to ignore, like the gun whose own parts are being checked
-        if (Purchasability.TryGetValue(itemId, out var cached)
+        if (context.cache.purchasability.TryGetValue(itemId, out var cached)
             && cached.loyalty <= tierCutoff
             && !skip.Contains(cached.offer))
         {
@@ -238,9 +230,9 @@ public static class Utils
                 // Skip trades which reference table templates that don't exist.
                 if (string.IsNullOrEmpty(trade.Template) || !context.tables.Templates.Items.ContainsKey(trade.Template))
                 {
-                    if (!MissingTemplateWarned.Contains(trade.Template))
+                    if (!context.cache.missingTemplateWarned.Contains(trade.Template))
                     {
-                        MissingTemplateWarned.Add(trade.Template);
+                        context.cache.missingTemplateWarned.Add(trade.Template);
                         context.logger.Warning($"Trader item {trade.Id} from trader {trader.Base.Name} ({trader.Base.Id}) with table ID {trade.Template} couldn't be found in the tables!");
                     }
                     continue;
@@ -282,9 +274,9 @@ public static class Utils
                 if (excludeQuestlocks && IsQuestLocked(trade, trader, context)) continue;
                 if (skip.Contains(trade.Id)) continue;
 
-                if (!Purchasability.TryGetValue(itemId, out var known) || loyalty < known.loyalty)
+                if (!context.cache.purchasability.TryGetValue(itemId, out var known) || loyalty < known.loyalty)
                 {
-                    Purchasability[itemId] = (loyalty, tradeKey);
+                    context.cache.purchasability[itemId] = (loyalty, tradeKey);
                 }
 
                 return true;
@@ -304,7 +296,7 @@ public static class Utils
         Dictionary<string, ChangedItem> tierOverrides,
         Context context)
     {
-        var attachments = UnrollAttachments(item, assort);
+        var attachments = UnrollAttachments(item, assort, context);
 
         foreach (var att in attachments)
         {

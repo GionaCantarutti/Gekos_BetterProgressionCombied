@@ -1,4 +1,6 @@
 using SPTarkov.Server.Core.Services.Ragfair;
+using SPTarkov.Server.Web;
+using GekosBetterProgression.Web;
 using SPTarkov.Server.Core.Models.Spt.Tables;
 using SPTarkov.Server.Core.Models.Spt.Config;
 using SPTarkov.Server.Core.Services.Locales;
@@ -28,7 +30,7 @@ namespace GekosBetterProgression;
 /// All properties must be implemented, properties you don't use may be left null.
 /// It is read by the mod loader when this mod is loaded.
 /// </summary>
-public record ModMetadata : IModMetadata
+public record ModMetadata : IModMetadata, IModBlazorMetadata
 {
     /// <summary>
     /// Any string can be used for a modId, but it should ideally be unique and not easily duplicated
@@ -87,6 +89,11 @@ public record ModMetadata : IModMetadata
     /// What Licence does your mod use
     /// </summary>
     public string License { get; init; } = "MIT";
+
+    //The settings page, linked on the front page of the server's website
+    public string? WWWRootUrl { get; init; }
+    public string? HomePage { get; init; } = SettingsUi.PAGE;
+    public string? HomePageDescription { get; init; } = "Change the settings of the mod and preview what they do to the traders.";
 }
 
 // The database is fully loaded by Preload, we only need this to run before PostDBLoader.
@@ -98,6 +105,7 @@ public class PreSPTLoader(
         ProfileHelper profileHelper,
         HashUtil hashUtil,
         ModHelper modHelper,
+        SettingsService settings,
         Context context
     ) // We inject a logger for use inside our class, it must have the class inside the diamond <> brackets
     : IOnLoad // Implement the IOnLoad interface so that this mod can do something on server load
@@ -110,7 +118,9 @@ public class PreSPTLoader(
         var advancedConfig = modHelper.GetJsonDataFromFile<AdvancedConfig>(pathToMod, "advancedConfig.json5");
 
         var logWrapper = new LoggerWrapper<PreSPTLoader>(logger);
-        var config = new ConfigLoader(pathToMod, JsonUtil.JsonSerializerOptionsNoIndent!, logWrapper).Load();
+        var loader = new ConfigLoader(pathToMod, JsonUtil.JsonSerializerOptionsNoIndent!, logWrapper);
+        var config = loader.Load();
+        settings.Started(pathToMod, loader.Loaded!);
 
         context.PreInitialize(itemHelper, presetHelper, profileHelper, hashUtil, config, advancedConfig, logWrapper);
 
@@ -132,7 +142,8 @@ public class PostDBLoader(
         RagfairConfig ragfairConfig,
         RagfairPriceService ragfairPriceService,
         RandomUtil randomUtil,
-        LocaleService localeService
+        LocaleService localeService,
+        TraderPreviewService traderPreview
 )
     : IOnLoad // Implement the `IOnLoad` interface so that this mod can do something
 {
@@ -149,6 +160,9 @@ public class PostDBLoader(
         var tables = new DatabaseTables(templateTable, tradersTable, hideoutTable, globalTable, localeTable);
 
         context.PostInitialize(tables, questConfig, logWrapper, localeService);
+
+        //Has to see the traders before anything is changed
+        traderPreview.Capture(context);
 
         ApplyPostDBChanges(context);
 
