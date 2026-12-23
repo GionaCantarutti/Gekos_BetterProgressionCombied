@@ -67,8 +67,8 @@ public static class Magazines
         //Lowest tier each magazine is needed at as the default magazine of a weapon on sale
         var shippedAt = new Dictionary<string, int>();
 
-        //For every magazine the weapon that decides where it goes: the lowest tier one, with the largest default magazine on ties
-        var anchors = new Dictionary<string, WeaponForSale>();
+        //For every magazine the weapons that decide where it goes: the ones at the lowest tier
+        var anchors = new Dictionary<string, List<WeaponForSale>>();
 
         foreach (var (offer, level) in weaponOffers)
         {
@@ -95,27 +95,24 @@ public static class Magazines
 
             foreach (var magazine in accepts)
             {
-                if (!anchors.TryGetValue(magazine, out var current)
-                    || weapon.Level < current.Level
-                    || (weapon.Level == current.Level && weapon.DefaultCapacity > current.DefaultCapacity))
-                {
-                    anchors[magazine] = weapon;
-                }
+                if (!anchors.TryGetValue(magazine, out var current) || weapon.Level < current[0].Level) anchors[magazine] = [weapon];
+                else if (weapon.Level == current[0].Level) current.Add(weapon);
             }
         }
 
         //Where each magazine starts from, before upshifting and before what's specific to each offer
         var initialScores = new Dictionary<string, double>();
 
-        foreach (var (magazine, anchor) in anchors)
+        foreach (var (magazine, weaponsAtLevel) in anchors)
         {
-            int steps = CapacitySteps(
+            //The weapon it's the smallest step up for counts. Can't be the first one found, traders get loaded in a different order every time
+            int steps = weaponsAtLevel.Min(anchor => CapacitySteps(
                 capacities[magazine],
                 anchor.DefaultCapacity,
                 anchor.Accepts.Select(m => capacities[m]),
-                rules.capacityTolerance);
+                rules.capacityTolerance));
 
-            initialScores[magazine] = anchor.Level + steps * rules.capacityStepDelta;
+            initialScores[magazine] = weaponsAtLevel[0].Level + steps * rules.capacityStepDelta;
         }
 
         //Overridden magazines don't count for the shifting. One that still has an offer without an override does,
