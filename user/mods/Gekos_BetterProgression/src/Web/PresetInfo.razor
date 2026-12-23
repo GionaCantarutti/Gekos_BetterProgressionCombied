@@ -1,0 +1,28 @@
+<input type="checkbox" checked="@IsUsed" @onchange="_ => Toggle()" aria-label="@Preset" />
+<div class="grow">
+    <b>@Preset</b> @if (State.Draft.IsUserPreset(Preset)) { <span class="dim">· made or imported by you</span> }
+    <p>@State.Draft.DescribePreset(Preset)</p>
+</div>
+@if (Delete is not null && State.Draft.IsUserPreset(Preset))
+{
+    @if (isDeleting)
+    {
+        <button type="button" class="danger" @onclick="Delete" data-delete-confirm>Delete the file</button>
+        <button type="button" class="quiet" @onclick="() => isDeleting = false">Keep it</button>
+    }
+    else
+    {
+        <button type="button" class="quiet" disabled="@(!State.Draft.CanDeletePreset(Preset))" title="@(State.Draft.CanDeletePreset(Preset) ? "" : "It's still used by your saved settings, save first")" @onclick="() => isDeleting = true" data-delete>Delete</button>
+    }
+}
+<a class="button" download="@(Preset).json5" href="data:application/json;charset=utf-8,@Uri.EscapeDataString(State.Draft.PresetText(Preset))" title="Download the preset as a file that others can import" data-export>Export</a>
+
+@code {
+    [CascadingParameter] public EditorState State { get; set; } = null!;
+    [Parameter, EditorRequired] public string Preset { get; set; } = "";
+    [Parameter, EditorRequired] public Action Toggle { get; set; } = null!;
+    [Parameter] public Action? Delete { get; set; }
+
+    private bool isDeleting;
+    private bool IsUsed => State.Draft.Presets.Contains(Preset);
+}

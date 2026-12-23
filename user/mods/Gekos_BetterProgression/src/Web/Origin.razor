@@ -1,0 +1,27 @@
+@* Tells where the value of an option comes from *@
+@switch (Of.origin)
+{
+    case ValueOrigin.User:
+        <span class="origin user" title="You changed this. It wins over the presets" data-origin="user">Yours</span>
+        <button type="button" class="quiet" title="Go back to the value of the presets and the defaults" @onclick="Reset">Reset</button>
+        break;
+    case ValueOrigin.Preset:
+        <span class="origin preset" title="@($"Set by the preset \"{Of.preset}\"")" data-origin="preset">@Of.preset</span>
+        break;
+    default:
+        <span class="origin" title="What the mod comes with" data-origin="default">Default</span>
+        break;
+}
+
+@code {
+    [CascadingParameter] public EditorState State { get; set; } = null!;
+    [Parameter, EditorRequired] public string[] Path { get; set; } = [];
+
+    private (ValueOrigin origin, string preset) Of => State.Draft.OriginOf(Path);
+
+    private void Reset()
+    {
+        State.Draft.Reset(Path);
+        State.Changed();
+    }
+}

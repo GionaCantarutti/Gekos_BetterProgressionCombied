@@ -26,6 +26,11 @@ public static class Weapon
             if (byMode.mode == fireMode) loyalty += (float)byMode.delta;
         }
 
+        foreach (var byClass in config.weaponClassRules)
+        {
+            if (byClass.weaponClass == itemTemplate.Properties.WeapClass) loyalty += (float)byClass.delta;
+        }
+
         // Account for fire rate if applicable
         if (fireMode == "fullauto" || fireMode == "burst")
         {

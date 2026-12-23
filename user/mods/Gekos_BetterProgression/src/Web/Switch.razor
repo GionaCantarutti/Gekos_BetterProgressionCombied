@@ -1,0 +1,19 @@
+@* The switch that turns a whole module on or off *@
+<label class="switch @(IsOn ? "on" : "")">
+    <span>@(IsOn ? "On" : "Off")</span>
+    <input type="checkbox" checked="@IsOn" @onchange="Set" data-path="@string.Join('.', Path)" aria-label="@Label" />
+</label>
+
+@code {
+    [CascadingParameter] public EditorState State { get; set; } = null!;
+    [Parameter, EditorRequired] public string[] Path { get; set; } = [];
+    [Parameter] public string Label { get; set; } = "Enable";
+
+    private bool IsOn => State.Draft.IsOn(Path);
+
+    private void Set(ChangeEventArgs e)
+    {
+        State.Draft.Set(Path, JsonValue.Create((bool)e.Value!));
+        State.Changed();
+    }
+}

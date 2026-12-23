@@ -8,6 +8,7 @@ public record GekoConfig
     public int configVersion { get; set; }
     public List<string> presets { get; set; } = [];
 
+    [Ids(IdKind.Container, Values = IdKind.Container)]
     public Dictionary<string, List<string>> containerVariants { get; set; } = new();
     public required SecureContainerProgression secureContainerProgression { get; set; }
     public required FleaMarketChanges fleaMarketChanges { get; set; }
@@ -15,7 +16,6 @@ public record GekoConfig
     public required StashProgression stashProgression { get; set; }
     public required SkillChanges skillChanges { get; set; }
     public required RefChanges refChanges { get; set; }
-    public required SICCBuffs siccBuffs { get; set; }
     public required BitcoinChanges bitcoinChanges { get; set; }
     public required OverrideInitialStanding overrideInitialStanding { get; set; }
     public required Misc misc { get; set; }
@@ -39,7 +39,9 @@ public record GekoConfig
     public record SecureContainerProgression
     {
         public bool enable { get; set; }
+        [Ids(IdKind.SecureContainer)]
         public required string starterContainer { get; set; }
+        [Ids(IdKind.SecureContainer), GridSize]
         public required Dictionary<string, int[][]> sizeChanges { get; set; }
     }
 
@@ -51,6 +53,7 @@ public record GekoConfig
         public bool categoriesUnlockLater { get; set; } = true;
         public bool disableFleaMarket { get; set; }
         public bool stillAllowKeys { get; set; }
+        [Ids(IdKind.Item)]
         public required List<string> fleaWhitelist { get; set; }
         public BarterOnlyFlea barterOnly { get; set; } = new();
     }
@@ -68,9 +71,12 @@ public record GekoConfig
         public double priceVariancePercent { get; set; } = 50;
         public int[] requestedItemCount { get; set; } = [1, 2];
         public int[] offersPerItem { get; set; } = [7, 30];
-        public int[] itemsPerOffer { get; set; } = [1, 10];
+        public int[] itemsPerOffer { get; set; } = [1, 5];
+        [Ids(IdKind.ItemCategory)]
         public List<string> offeredCategories { get; set; } = [];
+        [Ids(IdKind.ItemCategory)]
         public List<string> requestedCategories { get; set; } = [];
+        [Ids(IdKind.Item)]
         public Dictionary<string, double> requestedItemPrices { get; set; } = [];
     }
 
@@ -90,6 +96,7 @@ public record GekoConfig
     {
         public bool enable { get; set; }
         public int startingStashLevel { get; set; }
+        [FixedList("Level")]
         public required List<int> stashSizes { get; set; }
         public double stashUpgradeCostFactor { get; set; }
         public int stashUpgradeLoyaltyDelta { get; set; }
@@ -112,7 +119,9 @@ public record GekoConfig
         public record CustomMultipliers
         {
             public double globalXPMultiplier { get; set; }
+            [Ids(IdKind.Skill)]
             public required Dictionary<string, double> skillXPMultipliers { get; set; }
+            [Ids(IdKind.SkillBuff)]
             public required Dictionary<string, double> skillBuffMultipliers { get; set; }
         }
 
@@ -157,6 +166,7 @@ public record GekoConfig
     {
         public bool enable { get; set; }
         public bool canHoldWhatDocsCan { get; set; }
+        [Ids(IdKind.ItemOrCategory)]
         public required List<string> additionalWhitelistedItems { get; set; }
     }
 
@@ -179,6 +189,7 @@ public record GekoConfig
     {
         public bool enable { get; set; }
         public double defaultOverride { get; set; }
+        [Ids(IdKind.Trader)]
         public required Dictionary<string, double> individualOverrides { get; set; }
     }
 
@@ -198,13 +209,16 @@ public record GekoConfig
         public bool enableExtraQuestRewards { get; set; }
         public bool addCustomTrades { get; set; }
 
+        public required SICCBuffs siccBuffs { get; set; }
         public required ContainerSizeChanges containerSizeChanges { get; set; }
+        [Ids(IdKind.Item)]
         public required Dictionary<string, int> priceChanges { get; set; }
 
         public record ContainerSizeChanges
         {
             public bool enable { get; set; }
 
+            [Ids(IdKind.Container), GridSize]
             public required Dictionary<string, int[]> changes { get; set; }
         }
     }
@@ -221,7 +235,9 @@ public record GekoConfig
         public double questLockDelta { get; set; }
         public bool logBartersAndLocks { get; set; }
 
+        [Ids(IdKind.Trader)]
         public required List<string> excludeTraders { get; set; }
+        [Ids(IdKind.Trader)]
         public required Dictionary<string, double> deltaByTrader { get; set; }
 
         public required AmmoRules ammoRules { get; set; }
@@ -240,6 +256,7 @@ public record GekoConfig
             public required List<CaliberRule> caliberRules { get; set; }
             public required List<DamageRule> damageRules { get; set; }
 
+            [Ids(IdKind.Caliber)]
             public required List<string> ignoreCalibers { get; set; }
             public required AmmoCraftSettings craftSettings { get; set; }
 
@@ -252,6 +269,7 @@ public record GekoConfig
             [ListKey("caliber")]
             public record CaliberRule
             {
+                [Ids(IdKind.Caliber)]
                 public required string caliber { get; set; }
                 public double loyaltyDelta { get; set; }
             }
@@ -288,6 +306,7 @@ public record GekoConfig
 
             public required List<FireModeRule> fireModeRules { get; set; }
             public required List<FireRateRule> fireRateRules { get; set; }
+            public List<WeaponClassRule> weaponClassRules { get; set; } = [];
 
             public required UpshiftRules upshiftRules { get; set; }
             public MagazineRules magazineRules { get; set; } = new();
@@ -305,6 +324,7 @@ public record GekoConfig
                     public bool enable { get; set; }
                     public int shiftAmount { get; set; } = 1;
                     // Key = stat name, value = smallest difference that counts
+                    [Ids(IdKind.MagazineStat)]
                     public Dictionary<string, double> comparedStats { get; set; } = new()
                     {
                         ["LoadUnloadModifier"] = 5,
@@ -319,6 +339,7 @@ public record GekoConfig
             [ListKey("caliber")]
             public record WeaponCaliberBase
             {
+                [Ids(IdKind.Caliber)]
                 public required string caliber { get; set; }
                 public double baseLoyalty { get; set; }
             }
@@ -326,7 +347,16 @@ public record GekoConfig
             [ListKey("mode")]
             public record FireModeRule
             {
+                [Ids(IdKind.FireMode)]
                 public required string mode { get; set; }
+                public double delta { get; set; }
+            }
+
+            [ListKey("weaponClass")]
+            public record WeaponClassRule
+            {
+                [Ids(IdKind.WeaponClass)]
+                public required string weaponClass { get; set; }
                 public double delta { get; set; }
             }
 
@@ -347,19 +377,24 @@ public record GekoConfig
                 public bool devideNicheByBarterType { get; set; }
                 public bool devideNicheByQuestLock { get; set; }
 
+                [Ids(IdKind.Weapon)]
                 public required Dictionary<string, int> powerLevels { get; set; }
             }
         }
 
         public record ExplicitLoyaltyDelta
         {
+            [Ids(IdKind.Offer)]
             public required Dictionary<string, double> trades { get; set; }
+            [Ids(IdKind.Item)]
             public required Dictionary<string, double> items { get; set; }
         }
 
         public record ExplicitLoyaltyOverride
         {
+            [Ids(IdKind.Offer)]
             public required Dictionary<string, int> trades { get; set; }
+            [Ids(IdKind.Item)]
             public required Dictionary<string, int> items { get; set; }
         }
     }

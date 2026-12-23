@@ -16,9 +16,22 @@ public static partial class SettingsUi
     private static readonly Dictionary<string, string> Titles = new()
     {
         ["disableVibeCodedFeatures"] = "Disable vibe-coded features",
+        ["secureContainerProgression"] = "Secure containers",
+        ["fleaMarketChanges"] = "Flea market",
+        ["hideoutBuildsChanges"] = "Hideout builds",
+        ["stashProgression"] = "Stash",
+        ["skillChanges"] = "Skills",
+        ["refChanges"] = "Ref",
+        ["bitcoinChanges"] = "Bitcoin",
+        ["disableFleaMarket"] = "Disable the flea market",
         ["siccBuffs"] = "SICC buffs",
         ["algorithmicalRebalancing"] = "Trader rebalancing",
         ["overrideInitialStanding"] = "Starting trader standing",
+        ["containerVariants"] = "Variants of containers",
+        ["devideNicheByFiremode"] = "Separate niches by fire mode",
+        ["devideNicheByCaliber"] = "Separate niches by caliber",
+        ["devideNicheByBarterType"] = "Separate barters from purchases",
+        ["devideNicheByQuestLock"] = "Separate quest locked offers",
         ["dev"] = "Troubleshooting"
     };
 
@@ -35,6 +48,16 @@ public static partial class SettingsUi
         var text = string.Join(' ', words);
         return char.ToUpperInvariant(text[0]) + text[1..];
     }
+
+    public static string Describe(IdKind kind) => kind switch
+    {
+        IdKind.None => "text",
+        IdKind.Item => "an item",
+        IdKind.ItemCategory => "a category",
+        IdKind.ItemOrCategory => "an item or category",
+        IdKind.Offer => "an offer",
+        _ => "a " + Title(char.ToLowerInvariant(kind.ToString()[0]) + kind.ToString()[1..]).ToLowerInvariant()
+    };
 
     [GeneratedRegex("[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+")]
     private static partial Regex Words();

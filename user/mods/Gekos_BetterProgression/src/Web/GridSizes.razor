@@ -1,0 +1,78 @@
+@* Draws the compartments of a container, with controls to resize them. Works for a single size and for a list of them *@
+<div class="grids">
+    @for (int i = 0; i < Sizes.Length; i++)
+    {
+        int index = i;
+        var size = Sizes[i];
+        <div class="grid" data-grid="@index">
+            <div class="cells" style="grid-template-columns:repeat(@Math.Clamp(size[0], 1, 14),1fr);width:@(Math.Clamp(size[0], 1, 14) * Cell)px" aria-hidden="true">
+                @for (int cell = 0; cell < Math.Clamp(size[0], 1, 14) * Math.Clamp(size[1], 1, MAX_ROWS); cell++)
+                {
+                    <i></i>
+                }
+            </div>
+            @if (Path is not null)
+            {
+                @for (int axis = 0; axis < 2; axis++)
+                {
+                    int side = axis;
+                    string name = side == 0 ? "Width" : "Height";
+                    <div class="step">
+                        <span class="dim">@name</span>
+                        <button type="button" aria-label="@name less" disabled="@(size[side] <= 1)" @onclick="() => Resize(index, side, size[side] - 1)">−</button>
+                        <input type="number" min="1" max="99" value="@size[side]" @onchange="e => Resize(index, side, int.TryParse(e.Value?.ToString(), out int typed) ? typed : size[side])" aria-label="@name" />
+                        <button type="button" aria-label="@name more" @onclick="() => Resize(index, side, size[side] + 1)">+</button>
+                    </div>
+                }
+                @if (IsList && Sizes.Length > 1)
+                {
+                    <button type="button" class="quiet" @onclick="() => RemoveAt(index)">Remove</button>
+                }
+            }
+        </div>
+    }
+    @if (Path is not null && IsList)
+    {
+        <button type="button" class="add" @onclick="Add" data-add-grid>+ Compartment</button>
+    }
+</div>
+
+@code {
+    private const int MAX_ROWS = 14;
+
+    [CascadingParameter] public EditorState State { get; set; } = null!;
+
+    /// <summary>The option to edit. Without one it only draws ReadOnlySizes</summary>
+    [Parameter] public string[]? Path { get; set; }
+    [Parameter] public int[][] ReadOnlySizes { get; set; } = [];
+
+    private JsonArray? Value => Path is null ? null : State.Draft.Get(Path) as JsonArray;
+    private int Cell => Path is not null && !IsList ? 9 : 20;
+    private bool IsList => Value is null || Value.Count == 0 || Value[0] is JsonArray;
+    private int[][] Sizes => Path is null ? ReadOnlySizes : IsList ? Value?.Select(size => Read(size)).ToArray() ?? [] : [Read(Value)];
+
+    private static int[] Read(JsonNode? size)
+    {
+        var numbers = (size as JsonArray)?.Select(number => int.TryParse(number?.ToString(), out int cells) ? cells : 1).ToArray() ?? [];
+        return numbers.Length >= 2 ? numbers : [1, 1];
+    }
+
+    private void Resize(int index, int side, int cells)
+    {
+        var value = JsonValue.Create(Math.Clamp(cells, 1, 99));
+        State.Draft.Set(IsList ? [.. Path!, index.ToString(), side.ToString()] : [.. Path!, side.ToString()], value);
+        State.Changed();
+    }
+
+    private void Add()
+    {
+        State.Draft.Add(Path!, new JsonArray(1, 1));
+        State.Changed();
+    }
+
+    private void RemoveAt(int index)
+    {
+        State.Draft.Remove([.. Path!, index.ToString()]);
+        State.Changed();
+    }
+}

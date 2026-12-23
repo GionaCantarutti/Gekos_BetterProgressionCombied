@@ -12,7 +12,7 @@ public static class Magazines
     private record WeaponForSale(int Level, int DefaultCapacity, string? DefaultMagazine, List<string> Accepts);
 
     //True for the stats where a higher number is the better one
-    private static readonly Dictionary<string, bool> HigherIsBetter = new()
+    public static readonly Dictionary<string, bool> HigherIsBetter = new()
     {
         ["LoadUnloadModifier"] = false,
         ["CheckTimeModifier"] = false,

@@ -1,0 +1,79 @@
+@inject NameService Names
+@inject BaseContainers Base
+@* The sizes of secure containers and the one that new profiles start with, drawn the way they look in the game *@
+<div class="containers">
+    @foreach (string id in Shown)
+    {
+        string[] path = [.. SIZES, id];
+        bool isResized = State.Draft.Get(path) is not null;
+        int slots = isResized ? Slots(State.Draft.Get(path)) : Base.SizesOf(id).Sum(size => size[0] * size[1]);
+        int baseSlots = Base.SizesOf(id).Sum(size => size[0] * size[1]);
+        int variants = (State.Draft.Get([nameof(GekoConfig.containerVariants), id]) as JsonArray)?.Count ?? 0;
+        <article class="container @(id == Starter ? "starter" : "")" @key="id" data-container="@id">
+            <header>
+                <h3><IdName Kind="IdKind.SecureContainer" Id="@id" /></h3>
+                <label title="New profiles start with this container. It doesn't change profiles that already exist"><input type="radio" name="starter" checked="@(id == Starter)" @onchange="() => SetStarter(id)" /> Starter</label>
+            </header>
+            <p class="dim"><b>@slots</b> slots @if (baseSlots != slots) { <span class="@(slots > baseSlots ? "better" : "worse")">(@baseSlots in the base game)</span> }</p>
+            @if (isResized)
+            {
+                <GridSizes Path="path" />
+                <footer>
+                    <Origin Path="path" />
+                    <span class="grow"></span>
+                    <button type="button" class="quiet" @onclick="() => { State.Draft.Remove(path); State.Changed(); }">Use the base game size</button>
+                </footer>
+            }
+            else
+            {
+                <GridSizes ReadOnlySizes="Base.SizesOf(id)" />
+                <footer><span class="dim">Base game size</span><span class="grow"></span><button type="button" @onclick="() => Resize(id)" data-resize>Change size</button></footer>
+            }
+            @if (variants > 0)
+            {
+                <p class="dim">Also resizes @variants @(variants == 1 ? "variant" : "variants") of it</p>
+            }
+        </article>
+    }
+</div>
+<p><IdInput Kind="IdKind.SecureContainer" OnAdd="Resize" Label="Change another container" /></p>
+
+@code {
+    private static readonly string[] SIZES = [nameof(GekoConfig.secureContainerProgression), nameof(GekoConfig.SecureContainerProgression.sizeChanges)];
+    private static readonly string[] STARTER = [nameof(GekoConfig.secureContainerProgression), nameof(GekoConfig.SecureContainerProgression.starterContainer)];
+
+    [CascadingParameter] public EditorState State { get; set; } = null!;
+
+    //Containers stay on the page after going back to their base size, until it's closed
+    private readonly List<string> order = [];
+    private string Starter => State.Draft.Get(STARTER)?.ToString() ?? "";
+
+    private IEnumerable<string> Shown
+    {
+        get
+        {
+            var resized = (State.Draft.Get(SIZES) as JsonObject)?.Select(size => size.Key) ?? [];
+            foreach (string id in new[] { Starter }.Concat(resized).Where(id => !order.Contains(id))) order.Add(id);
+            return order;
+        }
+    }
+
+    private static int Slots(JsonNode? sizes)
+    {
+        return (sizes as JsonArray)?.OfType<JsonArray>().Where(size => size.Count >= 2).Sum(size => int.Parse(size[0]!.ToString()) * int.Parse(size[1]!.ToString())) ?? 0;
+    }
+
+    private void SetStarter(string id)
+    {
+        State.Draft.Set(STARTER, JsonValue.Create(id));
+        State.Changed();
+    }
+
+    private void Resize(string id)
+    {
+        if (State.Draft.Get([.. SIZES, id]) is not null) return;
+        var sizes = Base.SizesOf(id).Select(size => (JsonNode)new JsonArray(size[0], size[1])).DefaultIfEmpty(new JsonArray(1, 1));
+        State.Draft.Set([.. SIZES, id], new JsonArray(sizes.ToArray()));
+        State.Changed();
+    }
+}

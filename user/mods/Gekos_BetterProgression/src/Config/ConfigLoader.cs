@@ -18,14 +18,17 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
     private const string USER_BACKUP = "userConfig.backup.json5";
     private const string OLD_FILE = "config.old.json5";
     private const string PRESETS_FOLDER = "presets";
-    private const string DEFAULT_PRESET = "default";
+    private const string USER_PRESETS_FOLDER = "userPresets";
+    public const string DEFAULT_PRESET = "default";
     private const string PRESETS = nameof(GekoConfig.presets);
     private const string NO_VIBE_CODE = nameof(GekoConfig.disableVibeCodedFeatures);
     private const string VERSION = nameof(GekoConfig.configVersion);
 
-    //Options that got moved or renamed after 3.0.0, so that user files and presets written for an older version still work.
+    //Options that got moved or renamed, so that everything written for an older version still works.
     //Full names such as "misc.oldName", oldest changes first
-    private static readonly (string from, string to)[] RENAMES = [];
+    private static readonly (string from, string to)[] RENAMES = [("siccBuffs", "misc.siccBuffs")];
+
+    private static readonly string[] NOT_IN_PRESETS = [PRESETS, NO_VIBE_CODE, VERSION];
 
     //What the config looked like in versions that didn't have a user file yet
     private static readonly string[] PREVIOUS_CONFIGS = ["PreviousConfigs.2.0.json5", "PreviousConfigs.2.2.json5"];
@@ -65,23 +68,33 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
     }
 
     //Everything the player's own settings go on top of
-    public JsonObject Compose(IEnumerable<string> presets)
+    public JsonObject Compose(IEnumerable<string> presets) => Layers(presets)[^1].config;
+
+    /// <summary>What the config looks like after each preset, starting from config.json5 on its own</summary>
+    public List<(string preset, JsonObject config)> Layers(IEnumerable<string> presets)
     {
         var config = ReadMain();
+        List<(string, JsonObject)> layers = [(DEFAULT_PRESET, config)];
 
         foreach (string preset in presets)
         {
-            var changes = ReadFile(Path.Combine(PRESETS_FOLDER, preset + ".json5"));
-            if (changes is null && preset == DEFAULT_PRESET) continue; //It doesn't change anything anyway
-            if (changes is null) throw Error($"There is no preset called \"{preset}\". Available ones: {string.Join(", ", AvailablePresets())}");
+            string? file = PresetFile(preset);
+            if (file is null && preset == DEFAULT_PRESET) continue; //It doesn't change anything anyway
+            if (file is null) throw Error($"There is no preset called \"{preset}\". Available ones: {string.Join(", ", AvailablePresets())}");
 
-            //These are only up to the user
-            changes.Remove(PRESETS);
-            changes.Remove(NO_VIBE_CODE);
-            Apply(config, changes, $"preset \"{preset}\"");
+            config = (JsonObject)config.DeepClone();
+            ApplyPreset(config, ReadFile(file)!, $"preset \"{preset}\"");
+            layers.Add((preset, config));
         }
 
-        return config;
+        return layers;
+    }
+
+    private void ApplyPreset(JsonObject config, JsonObject changes, string source)
+    {
+        //These are only up to the user
+        foreach (string option in NOT_IN_PRESETS) changes.Remove(option);
+        Apply(config, changes, source);
     }
 
     private JsonObject ReadMain()
@@ -89,6 +102,7 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
         var defaults = Parse(ReadEmbedded(MAIN_FILE), "the default config");
         if (ReadFile(MAIN_FILE) is not { } main) return defaults;
 
+        MoveRenamed(main);
         ConfigMerger.Apply([], main, typeof(GekoConfig), name => WarnUnknown(name, MAIN_FILE));
         ConfigMerger.FillMissing(main, defaults, typeof(GekoConfig));
 
@@ -140,13 +154,18 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
 
     private void Apply(JsonObject config, JsonObject changes, string source)
     {
-        foreach (var (from, to) in RENAMES) Rename(changes, from.Split('.'), to.Split('.'));
+        MoveRenamed(changes);
         ConfigMerger.Apply(config, changes, typeof(GekoConfig), name => WarnUnknown(name, source));
     }
 
     private void WarnUnknown(string name, string source)
     {
         logger.Warning($"\"{name}\" in {source} was ignored, it isn't an existing option or doesn't have a value");
+    }
+
+    private static void MoveRenamed(JsonObject changes)
+    {
+        foreach (var (from, to) in RENAMES) Rename(changes, from.Split('.'), to.Split('.'));
     }
 
     private static void Rename(JsonObject changes, string[] from, string[] to)
@@ -178,19 +197,66 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
         }
     }
 
+    //The ones made or imported by the player have their own folder, so that updates never touch them
+    private string? PresetFile(string preset)
+    {
+        return new[] { PRESETS_FOLDER, USER_PRESETS_FOLDER }
+            .Select(presets => Path.Combine(presets, preset + ".json5"))
+            .FirstOrDefault(file => File.Exists(Path.Combine(folder, file)));
+    }
+
     public List<string> AvailablePresets()
     {
-        string path = Path.Combine(folder, PRESETS_FOLDER);
-        if (!Directory.Exists(path)) return [];
-        return Directory.GetFiles(path, "*.json5").Select(file => Path.GetFileNameWithoutExtension(file)).Order().ToList();
+        return new[] { PRESETS_FOLDER, USER_PRESETS_FOLDER }
+            .Select(presets => Path.Combine(folder, presets))
+            .Where(Directory.Exists)
+            .SelectMany(path => Directory.GetFiles(path, "*.json5").Select(file => Path.GetFileNameWithoutExtension(file)).Order())
+            .Distinct().ToList();
     }
+
+    public bool IsUserPreset(string preset) => PresetFile(preset)?.StartsWith(USER_PRESETS_FOLDER) == true;
+
+    public string PresetText(string preset) => PresetFile(preset) is { } file ? File.ReadAllText(Path.Combine(folder, file)) : "";
 
     //The comment at the top of the preset's file
     public string DescribePreset(string preset)
     {
-        string path = Path.Combine(folder, PRESETS_FOLDER, preset + ".json5");
-        if (!File.Exists(path)) return "";
-        return string.Join("\n", File.ReadLines(path).Select(line => line.Trim()).TakeWhile(line => line.StartsWith("//")).Select(line => line[2..].Trim()));
+        return string.Join("\n", PresetText(preset).Split('\n').Select(line => line.Trim()).TakeWhile(line => line.StartsWith("//")).Select(line => line[2..].Trim()));
+    }
+
+    /// <summary>Makes a preset out of settings that are complete, only what's different from config.json5 ends up in it</summary>
+    public string CreatePreset(string name, string description, JsonObject settings)
+    {
+        var changes = ConfigMerger.Difference(ReadMain(), settings, typeof(GekoConfig));
+        foreach (string option in NOT_IN_PRESETS) changes.Remove(option);
+
+        string comment = string.Concat(description.Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0).Select(line => $"//{line}\n"));
+        return WritePreset(name, comment + ToText(changes));
+    }
+
+    /// <summary>Adds a preset that came from somewhere else, but only if it can be used</summary>
+    public string ImportPreset(string name, string text)
+    {
+        var config = ReadMain();
+        ApplyPreset(config, Parse(text, $"\"{name}\""), $"preset \"{name}\"");
+        Build(config);
+        return WritePreset(name, text);
+    }
+
+    private string WritePreset(string name, string text)
+    {
+        name = new string(name.Trim().Where(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '_').Take(60).ToArray()).Trim();
+        if (name.Length == 0) throw Error("The preset needs a name made of letters or numbers");
+        if (AvailablePresets().Contains(name, StringComparer.OrdinalIgnoreCase)) throw Error($"There already is a preset called \"{name}\"");
+
+        Directory.CreateDirectory(Path.Combine(folder, USER_PRESETS_FOLDER));
+        File.WriteAllText(Path.Combine(folder, USER_PRESETS_FOLDER, name + ".json5"), text);
+        return name;
+    }
+
+    public void DeletePreset(string preset)
+    {
+        if (IsUserPreset(preset)) File.Delete(Path.Combine(folder, PresetFile(preset)!));
     }
 
     private JsonObject CreateUserFile()
@@ -209,8 +275,12 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
 
     private void WriteUserFile(JsonObject user)
     {
-        var writeOptions = new JsonSerializerOptions { WriteIndented = true, IndentSize = 4, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-        File.WriteAllText(Path.Combine(folder, USER_FILE), USER_FILE_HEADER + "\n" + user.ToJsonString(writeOptions) + "\n");
+        File.WriteAllText(Path.Combine(folder, USER_FILE), USER_FILE_HEADER + "\n" + ToText(user));
+    }
+
+    private static string ToText(JsonObject settings)
+    {
+        return settings.ToJsonString(new JsonSerializerOptions { WriteIndented = true, IndentSize = 4, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) + "\n";
     }
 
     //Versions up to 2.2.2 had everything in config.json5. Only the options that are different from what those versions came with
@@ -222,8 +292,14 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
             throw Error($"{MAIN_FILE} is from an old version of the mod, but {USER_FILE} already has settings in it. Remove one of the two");
         }
 
+        MoveRenamed(old);
         var changes = PREVIOUS_CONFIGS
-            .Select(name => ConfigMerger.Difference(Parse(ReadEmbedded(name), name), old, typeof(GekoConfig)))
+            .Select(name =>
+            {
+                var defaults = Parse(ReadEmbedded(name), name);
+                MoveRenamed(defaults);
+                return ConfigMerger.Difference(defaults, old, typeof(GekoConfig));
+            })
             .MinBy(difference => difference.Count == 0 ? 0 : ConfigMerger.Count(difference))!;
 
         int count = changes.Count == 0 ? 0 : ConfigMerger.Count(changes);

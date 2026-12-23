@@ -143,7 +143,8 @@ public class PostDBLoader(
         RagfairPriceService ragfairPriceService,
         RandomUtil randomUtil,
         LocaleService localeService,
-        TraderPreviewService traderPreview
+        TraderPreviewService traderPreview,
+        BaseContainers baseContainers
 )
     : IOnLoad // Implement the `IOnLoad` interface so that this mod can do something
 {
@@ -163,6 +164,7 @@ public class PostDBLoader(
 
         //Has to see the traders before anything is changed
         traderPreview.Capture(context);
+        baseContainers.Capture(context);
 
         ApplyPostDBChanges(context);
 
@@ -229,7 +231,7 @@ public class PostDBLoader(
             "Applying changes to item prices...",
             "Failed to apply changes to item prices!");
 
-        SafelyRunIf(cfg.siccBuffs.enable, () => SICCCaseChanges.Apply(context), log,
+        SafelyRunIf(cfg.misc.siccBuffs.enable, () => SICCCaseChanges.Apply(context), log,
             "Applying changes to SICC container...",
             "Failed to apply changes to SICC container!");
 

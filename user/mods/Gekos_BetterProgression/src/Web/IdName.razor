@@ -1,0 +1,20 @@
+@inject NameService Names
+@* The name of something, highlighted if it doesn't exist *@
+@if (Names.NameOf(Kind, Id) is { } name)
+{
+    <span title="@Id">@name</span>
+}
+else if (State.Draft.IsFromBaseline(Kind, Id))
+{
+    <span class="absent" title="Not in the game. It comes with the mod's settings, most likely for another mod that isn't installed. It does nothing" data-absent>@Id</span>
+}
+else
+{
+    <span class="missing" title="This doesn't exist, so it won't do anything" data-missing>@(Id.Length == 0 ? "(empty)" : Id)</span>
+}
+
+@code {
+    [CascadingParameter] public EditorState State { get; set; } = null!;
+    [Parameter, EditorRequired] public IdKind Kind { get; set; }
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+}

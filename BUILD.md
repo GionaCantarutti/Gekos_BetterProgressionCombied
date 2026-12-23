@@ -36,4 +36,4 @@ The zip is extracted straight into the SPT folder, so it has no top level folder
 
 The `GekosBetterProgression.staticwebassets.*.json` files that the build creates aren't needed, the settings page is all inside of the DLL.
 
-Never add a `userConfig.json5` to the archive, it would replace the settings of whoever installs it.
+Never add a `userConfig.json5` or a `userPresets` folder to the archive, they would replace the settings and presets of whoever installs it.

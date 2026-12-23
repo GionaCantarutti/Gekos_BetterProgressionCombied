@@ -1,0 +1,103 @@
+@inject NameService Names
+@* A text field that suggests everything that can be written in it. With OnAdd it empties itself after picking something, to add to a list *@
+<span class="picker">
+    <input class="@(IsMissing ? (State.Draft.IsFromBaseline(Kind, Value) ? "absent" : "missing") : "")" value="@text" placeholder="@Placeholder" autocomplete="off" spellcheck="false"
+           @oninput="Type" @onfocus="Open" @onblur="Close" @onkeydown="OnKey" data-ids="@Kind" data-path="@Label" aria-label="@Label" />
+    @if (isOpen && (matches.Count > 0 || text.Trim().Length > 0))
+    {
+        <ul @onmousedown:preventDefault="true">
+            @for (int i = 0; i < matches.Count; i++)
+            {
+                var match = matches[i];
+                <li><button type="button" tabindex="-1" class="@(i == picked ? "on" : "")" @onclick="() => Pick(match.Id)"><span>@match.Name</span><span class="dim">@match.Detail</span></button></li>
+            }
+            @if (matches.Count == 0)
+            {
+                <li class="none">Nothing called "@text.Trim()" was found</li>
+            }
+            @if (IsAdding && text.Trim().Length > 0 && !Names.Exists(Kind, text.Trim()))
+            {
+                <li><button type="button" tabindex="-1" @onclick="() => Pick(text.Trim())" data-anyway><span>Use "@text.Trim()" anyway</span></button></li>
+            }
+        </ul>
+    }
+</span>
+
+@code {
+    private const int LIMIT = 40;
+
+    [CascadingParameter] public EditorState State { get; set; } = null!;
+    [Parameter, EditorRequired] public IdKind Kind { get; set; }
+    [Parameter] public string Value { get; set; } = "";
+    [Parameter] public string Label { get; set; } = "";
+    [Parameter] public Action<string>? OnChange { get; set; }
+    [Parameter] public Action<string>? OnAdd { get; set; }
+
+    private string text = "";
+    private string shownValue = "";
+    private bool isOpen;
+    private int picked = -1;
+    private List<NamedId> matches = [];
+
+    private bool IsAdding => OnAdd is not null;
+    private bool IsMissing => !IsAdding && !Names.Exists(Kind, Value);
+    private string Placeholder => IsAdding ? $"Add {SettingsUi.Describe(Kind)}" : "";
+
+    protected override void OnParametersSet()
+    {
+        if (Value == shownValue) return;
+        shownValue = text = Value;
+    }
+
+    private void Open()
+    {
+        isOpen = true;
+        picked = -1;
+        //Everything can be picked at first, not only what looks like the current value
+        matches = Names.Search(Kind, "", LIMIT);
+    }
+
+    private void Type(ChangeEventArgs e)
+    {
+        text = e.Value?.ToString() ?? "";
+        isOpen = true;
+        picked = -1;
+        matches = Names.Search(Kind, text, LIMIT);
+    }
+
+    private void OnKey(KeyboardEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case "ArrowDown": picked = Math.Min(picked + 1, matches.Count - 1); break;
+            case "ArrowUp": picked = Math.Max(picked - 1, 0); break;
+            case "Escape": isOpen = false; text = Value; break;
+            case "Enter" when picked >= 0 && picked < matches.Count: Pick(matches[picked].Id); break;
+            case "Enter" when Names.Exists(Kind, text.Trim()): Pick(text.Trim()); break;
+            case "Enter" when text.Trim().Length > 0 && matches.Count > 0: Pick(matches[0].Id); break;
+        }
+    }
+
+    private void Close()
+    {
+        isOpen = false;
+        if (IsAdding || text == Value) return;
+
+        //Names work too, as long as there's no doubt about what they mean
+        var sameName = Names.Search(Kind, text, LIMIT).Where(match => match.Name.Equals(text.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+        Pick(!Names.Exists(Kind, text.Trim()) && sameName.Count == 1 ? sameName[0].Id : text.Trim());
+    }
+
+    private void Pick(string id)
+    {
+        isOpen = false;
+        if (IsAdding)
+        {
+            text = "";
+            OnAdd!(id);
+            return;
+        }
+        text = shownValue = id;
+        if (id != Value) OnChange?.Invoke(id);
+    }
+}

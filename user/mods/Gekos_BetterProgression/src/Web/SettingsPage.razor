@@ -2,6 +2,7 @@
 @attribute [Authorize(Policy = "Administrator")]
 @layout SettingsLayout
 @inject SettingsService Settings
+@inject NameService Names
 
 <PageTitle>Geko's Better Progression</PageTitle>
 
@@ -9,15 +10,21 @@
     <h1>Geko's Better Progression</h1>
     <a href="/">Back to the server</a>
     <span class="grow"></span>
-    @if (message is not null)
-    {
-        <span class="dim" role="status" data-message>@message</span>
-    }
     @if (draft is not null)
     {
+        bool isVibeOn = !draft.IsOn(NO_VIBE_CODE);
+        <label class="vibe-switch @(isVibeOn ? "on" : "")" data-vibe-switch>
+            <span>Vibe-coded features</span>
+            <input type="checkbox" checked="@isVibeOn" @onchange="e => SetVibe((bool)e.Value!)" data-path="@NO_VIBE_CODE" aria-label="Vibe-coded features" />
+            <Tip Doc="@Settings.DocOf([NO_VIBE_CODE])" Option="@NO_VIBE_CODE" />
+        </label>
+        @if (message is not null)
+        {
+            <span class="dim" role="status" data-message>@message</span>
+        }
         int unsaved = draft.UnsavedChanges;
-        <button @onclick="Load" disabled="@(!draft.IsDirty)" data-discard>Discard</button>
-        <button class="primary" @onclick="Save" disabled="@(!draft.IsDirty)" data-save>@(unsaved > 0 ? $"Save {unsaved} {(unsaved == 1 ? "change" : "changes")}" : "Save")</button>
+        <button type="button" @onclick="Load" disabled="@(!draft.IsDirty)" data-discard>Discard</button>
+        <button type="button" class="primary" @onclick="() => Save(false)" disabled="@(!draft.IsDirty)" data-save>@(unsaved > 0 ? $"Save {unsaved} {(unsaved == 1 ? "change" : "changes")}" : "Save")</button>
     }
 </div>
 
@@ -27,22 +34,33 @@
 }
 @if (draft is not null)
 {
+    <CascadingValue Value="state">
     <div class="body">
         <nav>
             <input placeholder="Search options" @bind="filter" @bind:event="oninput" data-filter />
-            <button class="@(filter.Length == 0 && view == GENERAL ? "on" : "")" @onclick="() => Show(GENERAL)" data-view="general"><span>General</span></button>
-            <button class="@(filter.Length == 0 && view == TRADERS ? "on" : "")" @onclick="() => Show(TRADERS)" data-view="traders"><span>Trader preview</span></button>
-            <hr />
-            @foreach (var area in Sections)
-            {
-                int changed = Changes(area.Name);
-                <button class="@(filter.Length == 0 && view == area.Name ? "on" : "") @(IsOff(area.Name) ? "off" : "")" @onclick="() => Show(area.Name)" data-view="@area.Name">
-                    <span>@SettingsUi.Title(area.Name)</span>
-                    @if (changed > 0) { <span class="count" title="Options you changed">@changed</span> }
-                </button>
-            }
+            <button type="button" class="@(IsOpen(GENERAL) ? "on" : "")" @onclick="() => Show(GENERAL)" data-view="@GENERAL">General</button>
+            <h4>Modules</h4>
+            @foreach (var entry in SettingsViews.Modules) { @NavEntry(entry) }
+            <h4 class="major">Trader rebalancing</h4>
+            @foreach (var entry in SettingsViews.Rebalancing) { @NavEntry(entry) }
+            <h4 class="major">Other</h4>
+            @foreach (var entry in SettingsViews.Other) { @NavEntry(entry) }
         </nav>
         <main>
+            @if (unknown.Count > 0)
+            {
+                <div class="notice bad" role="alertdialog" data-unknown>
+                    <b>@(unknown.Count == 1 ? "This doesn't exist" : "These don't exist") in the game, so @(unknown.Count == 1 ? "it" : "they") won't do anything:</b>
+                    <ul>
+                        @foreach (var (path, kind, id) in unknown)
+                        {
+                            <li><span class="missing">@(id.Length == 0 ? "(empty)" : id)</span> in <button type="button" class="link" @onclick="() => GoTo(path)">@string.Join(" › ", path.Select(SettingsUi.Title))</button></li>
+                        }
+                    </ul>
+                    <button type="button" @onclick="() => Save(true)" data-save-anyway>Save anyway</button>
+                    <button type="button" class="quiet" @onclick="() => unknown = []">Keep editing</button>
+                </div>
+            }
             @if (draft.NeedsRestart(Settings.Running))
             {
                 <div class="notice" data-restart>What's saved is different from what the server is running with. Restart the server and the game to use it.</div>
@@ -55,93 +73,115 @@
             @if (filter.Trim().Length > 0)
             {
                 <h2>Options matching "@filter.Trim()"</h2>
-                <SectionEditor Draft="draft" Path="[]" Type="typeof(GekoConfig)" Filter="@filter.Trim()" Changed="Changed" />
+                <SectionEditor Path="[]" Type="typeof(GekoConfig)" Filter="@filter.Trim()" />
             }
             else if (view == GENERAL)
             {
                 <h2>General</h2>
-                <p class="lead">Your settings are saved in userConfig.json5, which updates of the mod never replace. Options you changed are shown in blue.
-Saving writes that file again without the comments you might have added to it, the previous version is kept in userConfig.backup.json5.</p>
-                <section class="group">
-                    <div class="row @(draft.IsChanged([NO_VIBE_CODE]) ? "mine" : "")" data-option="@NO_VIBE_CODE">
-                        <span class="label"><span class="name">@SettingsUi.Title(NO_VIBE_CODE)</span><Tip Doc="@Settings.Docs.GetValueOrDefault(NO_VIBE_CODE, "")" Option="@NO_VIBE_CODE" /></span>
-                        <div class="values">
-                            <ValueEditor Draft="draft" Path="[NO_VIBE_CODE]" Type="typeof(bool)" Changed="Changed" />
-                            <span class="dim">Bugfixes and support for new SPT versions always stay active, and so do presets and this page.</span>
-                        </div>
-                    </div>
-                </section>
-                <section class="group">
-                    <header><h3>Presets</h3><Tip Doc="@Settings.Docs.GetValueOrDefault("presets", "")" Option="presets" /></header>
-                    @foreach (string preset in draft.Presets.Union(draft.AvailablePresets).ToList())
+                <p class="lead">Your changes are saved in userConfig.json5, which updates of the mod never replace. Saving writes that file again without any comments you added to it, the previous version is kept in userConfig.backup.json5.</p>
+                <PresetStack Doc="@Settings.DocOf(["presets"])" />
+                <h2>Modules</h2>
+                <div class="modules">
+                    @foreach (var module in SettingsViews.Modules.Append(SettingsViews.Rebalancing[0]).Where(module => EnablePath(module) is not null))
                     {
-                        <div class="preset" @key="preset" data-preset="@preset">
-                            <input type="checkbox" checked="@draft.Presets.Contains(preset)" @onchange="e => TogglePreset(preset, (bool)e.Value!)" aria-label="@preset" />
-                            <div class="grow"><b>@preset</b><p>@draft.DescribePreset(preset)</p></div>
-                            @if (draft.Presets.IndexOf(preset) > 0)
-                            {
-                                <button class="quiet" title="Presets further down win over the ones above them" @onclick="() => MoveUp(preset)">Move up</button>
-                            }
-                        </div>
+                        string title = module.Id == REBALANCING ? SettingsUi.Title(REBALANCING) : module.Title;
+                        <article class="@(draft.IsOn(EnablePath(module)!) ? "" : "off")" data-module="@module.Id">
+                            <header><button type="button" class="link" @onclick="() => Show(module.Id)">@title</button><Switch Path="EnablePath(module)!" Label="@title" /></header>
+                            <p>@Settings.DocOf(module.Path).Split('\n')[0]</p>
+                        </article>
                     }
-                </section>
-            }
-            else if (view == TRADERS)
-            {
-                <h2>Trader preview</h2>
-                <p class="lead">The loyalty level of everything the traders sell with the settings on this page, even before saving them. Prices, stock and other changes aren't part of the preview.</p>
-                <TraderPreview Draft="draft" Version="draft.Version" />
+                </div>
             }
             else
             {
-                var shown = Sections.First(area => area.Name == view);
-                <h2>@SettingsUi.Title(view)</h2>
-                <p class="lead">@Settings.Docs.GetValueOrDefault(view, "")</p>
-                <div class="@(view == REBALANCING ? "split" : "")">
-                    <div>
-                        @if (OptionTypes.ShapeOf(shown.PropertyType) == OptionShape.Section)
+                var shown = SettingsViews.All.First(entry => entry.Id == view);
+                var type = OptionTypes.OptionAt(shown.Path).PropertyType;
+                var enable = EnablePath(shown);
+                <div class="title">
+                    <h2>@(SettingsViews.Rebalancing.Contains(shown) ? $"Trader rebalancing: {shown.Title.ToLowerInvariant()}" : shown.Title)</h2>
+                    @if (enable is not null)
+                    {
+                        <Switch Path="enable" Label="@shown.Title" />
+                        <Origin Path="enable" />
+                    }
+                </div>
+                <p class="lead">@Settings.DocOf(shown.Path)</p>
+                @if (OffAbove(shown) is { } above)
+                {
+                    <div class="notice" data-off-above>@SettingsUi.Title(above[^2]) is off, so nothing on this page does anything. <button type="button" class="link" @onclick="() => { draft.Set(above, JsonValue.Create(true)); Changed(); }">Turn it on</button></div>
+                }
+                @if (shown.HasPreview)
+                {
+                    <div class="sides">
+                        <button type="button" class="@(showPreview ? "" : "on")" @onclick="() => showPreview = false">Settings</button>
+                        <button type="button" class="@(showPreview ? "on" : "")" @onclick="() => showPreview = true" data-show-preview>Trader preview</button>
+                    </div>
+                }
+                <div class="@(shown.HasPreview ? "split" : "") @(showPreview ? "previewing" : "")">
+                    <div class="settings @(enable is not null && !draft.IsOn(enable) ? "off" : "")">
+                        @if (shown.Id == SettingsViews.SECURE_CONTAINERS)
                         {
-                            <section class="group"><SectionEditor Draft="draft" Path="[view]" Type="shown.PropertyType" Changed="Changed" /></section>
+                            <SecureContainers />
+                            <section class="group"><SectionEditor Path="[]" Type="typeof(GekoConfig)" Includes="@(option => option == nameof(GekoConfig.containerVariants))" /></section>
                         }
                         else
                         {
-                            <section class="group"><div class="row tall"><span class="label"><span class="name">Entries</span></span><div class="values"><ValueEditor Draft="draft" Path="[view]" Type="shown.PropertyType" Changed="Changed" /></div>
-                            @if (draft.IsChanged([view])) { <button class="quiet" @onclick="() => { draft.Reset([view]); Changed(); }">Reset</button> }</div></section>
+                            <section class="group" @key="shown.Id"><SectionEditor Path="shown.Path" Type="type" Includes="shown.Includes" /></section>
                         }
                     </div>
-                    @if (view == REBALANCING)
+                    @if (shown.HasPreview)
                     {
-                        <div class="side"><h3>Preview</h3><p></p><TraderPreview Draft="draft" Version="draft.Version" /></div>
+                        <div class="side">
+                            <h3>Trader preview</h3>
+                            <p class="dim">The loyalty level of everything the traders sell with these settings, even before saving them. Prices and stock aren't part of it.</p>
+                            <TraderPreview Draft="draft" Version="draft.Version" StartWith="shown.Offers" />
+                        </div>
                     }
                 </div>
             }
         </main>
     </div>
+    </CascadingValue>
 }
 
 @code {
-    private const string GENERAL = "";
-    private const string TRADERS = "traders";
+    private const string GENERAL = SettingsViews.GENERAL;
     private const string REBALANCING = nameof(GekoConfig.algorithmicalRebalancing);
     private const string NO_VIBE_CODE = nameof(GekoConfig.disableVibeCodedFeatures);
 
-    private static readonly List<System.Reflection.PropertyInfo> Sections = OptionTypes.OptionsOf(typeof(GekoConfig))
-        .Where(option => option.Name != NO_VIBE_CODE).ToList();
-
     private SettingsDraft? draft;
+    private EditorState? state;
     private string view = GENERAL;
     private string filter = "";
+    private bool showPreview;
     private string? message;
     private string? error;
+    private List<(string[] path, IdKind kind, string id)> unknown = [];
+
+    private RenderFragment NavEntry(SettingsView entry) =>
+        @<button type="button" class="@(IsOpen(entry.Id) ? "on" : "")" @onclick="() => Show(entry.Id)" data-view="@entry.Id">
+            @if (EnablePath(entry) is { } enable)
+            {
+                <i class="dot @(draft!.IsOn(enable) && OffAbove(entry) is null ? "on" : "")" title="@(draft.IsOn(enable) ? "On" : "Off")"></i>
+            }
+            else
+            {
+                <i class="dot none"></i>
+            }
+            <span>@entry.Title</span>
+            @if (draft!.OwnChangesIn(entry.Path, entry.Includes) is > 0 and var changed) { <span class="count" title="Options you changed">@changed</span> }
+        </button>;
 
     protected override void OnInitialized() => Load();
 
     private void Load()
     {
         message = null;
+        unknown = [];
         try
         {
             draft = Settings.Open();
+            state = new EditorState(draft, Settings, Changed);
             error = null;
         }
         catch (Exception e)
@@ -151,8 +191,11 @@ Saving writes that file again without the comments you might have added to it, t
         }
     }
 
-    private void Save()
+    private void Save(bool evenIfUnknown)
     {
+        unknown = evenIfUnknown ? [] : draft!.UnknownIds(Names);
+        if (unknown.Count > 0) return;
+
         try
         {
             draft!.Save();
@@ -165,7 +208,20 @@ Saving writes that file again without the comments you might have added to it, t
         }
     }
 
-    private void Changed() => message = null;
+    private void Changed()
+    {
+        message = null;
+        unknown = [];
+        StateHasChanged();
+    }
+
+    private void SetVibe(bool isOn)
+    {
+        draft!.Set([NO_VIBE_CODE], JsonValue.Create(!isOn));
+        Changed();
+    }
+
+    private bool IsOpen(string id) => filter.Length == 0 && view == id;
 
     private void Show(string next)
     {
@@ -173,41 +229,22 @@ Saving writes that file again without the comments you might have added to it, t
         filter = "";
     }
 
-    private int Changes(string section)
+    private void GoTo(string[] path) => Show(SettingsViews.Of(path)?.Id ?? GENERAL);
+
+    //The switch of what a view shows, if it has one
+    private static string[]? EnablePath(SettingsView entry)
     {
-        var changes = ConfigMerger.Difference(
-            new JsonObject { [section] = draft!.Baseline[section]?.DeepClone() },
-            new JsonObject { [section] = draft.Current[section]?.DeepClone() },
-            typeof(GekoConfig));
-        return changes.Count == 0 ? 0 : ConfigMerger.Count(changes);
+        return entry.Only is null && OptionTypes.OptionAt(entry.Path).PropertyType.GetProperty("enable") is not null ? [.. entry.Path, "enable"] : null;
     }
 
-    private bool IsOff(string section) => draft!.Get([section, "enable"])?.GetValue<bool>() == false;
-
-    private void TogglePreset(string preset, bool use)
+    //The switch of a section around it that is turned off, which turns off the view too
+    private string[]? OffAbove(SettingsView entry)
     {
-        UsePresets(use ? [.. draft!.Presets, preset] : draft!.Presets.Where(other => other != preset).ToList());
-    }
-
-    private void MoveUp(string preset)
-    {
-        var presets = draft!.Presets.ToList();
-        int index = presets.IndexOf(preset);
-        (presets[index - 1], presets[index]) = (presets[index], presets[index - 1]);
-        UsePresets(presets);
-    }
-
-    private void UsePresets(List<string> presets)
-    {
-        try
+        for (int length = 1; length < entry.Path.Length + (entry.Only is null ? 0 : 1); length++)
         {
-            draft!.UsePresets(presets);
-            error = null;
+            string[] enable = [.. entry.Path.Take(length), "enable"];
+            if (!draft!.IsOn(enable)) return enable;
         }
-        catch (Exception e)
-        {
-            error = e.Message;
-        }
-        Changed();
+        return null;
     }
 }

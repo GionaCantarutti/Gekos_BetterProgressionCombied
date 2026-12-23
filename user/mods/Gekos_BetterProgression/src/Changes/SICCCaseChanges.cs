@@ -18,7 +18,7 @@ public class SICCCaseChanges()
             return false;
         }
 
-        if (context.config.siccBuffs.canHoldWhatDocsCan)
+        if (context.config.misc.siccBuffs.canHoldWhatDocsCan)
         {
             if (docsFilter is null)
             {
@@ -30,7 +30,7 @@ public class SICCCaseChanges()
 
         newFilter.UnionWith(SICCFilter);
 
-        foreach (var item in context.config.siccBuffs.additionalWhitelistedItems)
+        foreach (var item in context.config.misc.siccBuffs.additionalWhitelistedItems)
         {
             newFilter.Add((MongoId)item);
         }

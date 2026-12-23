@@ -117,7 +117,7 @@
             "offersPerItem": [7, 30],
 
             //Minimum and maximum amount of times that the same offer can be bought. Only affects items that don't stack
-            "itemsPerOffer": [1, 10],
+            "itemsPerOffer": [1, 5],
 
             //Only sell items of these categories. Leave empty to allow everything
             "offeredCategories": [
@@ -347,6 +347,9 @@
             //If true, points can only be allocated into a skill until it reaches the level of your PMC multiplied by playerLevelSkillCapMultiplier
             //This only limits the allocation of points, skills can still level up naturally past that. Points that are already allocated are not removed
             "limitToPlayerLevel": false,
+
+            //Vibe-coded feature, disableVibeCodedFeatures turns this off
+            //Only used by limitToPlayerLevel. For example with 1.5 a level 20 PMC can bring skills up to level 30
             "playerLevelSkillCapMultiplier": 1
         }
     },
@@ -394,19 +397,6 @@
                 }
             ]
         }
-    },
-
-    //A series of buffs to the SICC container
-    "siccBuffs": {
-        "enable": true,
-        
-        //SICC will be able to hold everything that the Docs case can (on top of what the SICC already can carry)
-        "canHoldWhatDocsCan": true,
-        
-        //Additional items that can be put in a SICC case
-        "additionalWhitelistedItems": [
-            "59fafd4b86f7745ca07e1232" //Key tool
-        ]
     },
 
     //A variety of changes to bitcoin farming. The defualt configuration is aimed at making bitcoin farming less powerful to start with but more powerful at high GPU counts
@@ -466,6 +456,19 @@
 
         //Enable or disable the custom trades defined in the advanced config customTrades.json5
         "addCustomTrades": true,
+
+        //A series of buffs to the SICC container
+        "siccBuffs": {
+            "enable": true,
+
+            //SICC will be able to hold everything that the Docs case can (on top of what the SICC already can carry)
+            "canHoldWhatDocsCan": true,
+
+            //Additional items that can be put in a SICC case
+            "additionalWhitelistedItems": [
+                "59fafd4b86f7745ca07e1232" //Key tool
+            ]
+        },
 
         //Change sizes of containers
         "containerSizeChanges": {
@@ -855,6 +858,16 @@
                 {
                     "mode" : "fullauto",
                     "delta" : 0
+                }
+            ],
+
+            //Modify the loyalty score depending on the class of the weapon, on top of the fire mode
+            //Pistols are nearly always semiauto, so that shouldn't weigh as much on them as it does on a rifle. Without this the FN 5-7 ends up at the same level as 9mm pistols despite its caliber
+            //Available classes: pistol, smg, assaultRifle, assaultCarbine, marksmanRifle, sniperRifle, machinegun, shotgun, grenadeLauncher
+            "weaponClassRules": [
+                {
+                    "weaponClass": "pistol",
+                    "delta": 0.5
                 }
             ],
 

@@ -1,0 +1,149 @@
+@* The layers that make up the settings, the strongest one on top *@
+<section class="group stack" @onpointerup="Drop" @onpointerleave="() => dragged = null">
+    <header>
+        <h3>Where your settings come from</h3><Tip Doc="@Doc" Option="presets" />
+        <span class="grow"></span>
+        <button type="button" @onclick="() => isCreating = !isCreating" data-create-preset>Save current settings as preset</button>
+        <label class="button" data-import>Import preset<InputFile @key="imports" OnChange="Import" accept=".json5,.json" /></label>
+    </header>
+    @if (problem is not null)
+    {
+        <div class="notice bad" data-preset-problem>@problem</div>
+    }
+    @if (isCreating)
+    {
+        <div class="create">
+            <label>Name <input @bind="newName" maxlength="60" data-preset-name /></label>
+            <label>Description <input class="wide" @bind="newDescription" placeholder="Optional, shown to whoever you share it with" data-preset-description /></label>
+            <label title="Your settings stay the same, but they will come from the preset from now on"><input type="checkbox" @bind="useNew" /> Use it in place of the current presets and my own changes</label>
+            <button type="button" class="primary" @onclick="Create" data-preset-confirm>Create</button>
+            <button type="button" class="quiet" @onclick="() => isCreating = false">Cancel</button>
+        </div>
+    }
+    <p class="dim hint">Anything set higher up wins over what's below it. Drag the presets to change their order.</p>
+
+    <div class="layer yours" data-layer="yours">
+        <span class="origin user">Yours</span>
+        <div class="grow"><b>Your own changes</b><p>@(own == 0 ? "None yet. Whatever you change on this page goes here and always wins." : $"{own} {(own == 1 ? "option" : "options")} changed. They always win over the presets.")</p></div>
+        @if (own > 0)
+        {
+            <button type="button" class="quiet" @onclick="() => { State.Draft.ResetAll(); State.Changed(); }" data-reset-all>Reset all</button>
+        }
+    </div>
+    @foreach (string preset in FromTheTop)
+    {
+        <div class="layer active @(dragged == preset ? "dragged" : "") @(dragged is not null && dragged != preset && target == preset ? (IsAbove(preset) ? "above" : "below") : "")"
+             @key="preset" @onpointerenter="e => Hover(e, preset)" data-preset="@preset">
+            <span class="handle" tabindex="0" role="button" title="Drag to reorder, or use the arrow keys" aria-label="@($"Reorder {preset}")" @onpointerdown="() => dragged = target = preset" @onkeydown="e => MoveWithKey(e, preset)">⠿</span>
+            <PresetInfo Preset="@preset" Toggle="() => Toggle(preset)" />
+        </div>
+    }
+    <div class="layer" data-layer="default">
+        <span class="origin">Default</span>
+        <div class="grow"><b>default</b><p>@State.Draft.DescribePreset(ConfigLoader.DEFAULT_PRESET)</p></div>
+    </div>
+    @if (State.Draft.UnusedPresets.Any())
+    {
+        <h4>Presets you aren't using</h4>
+        @foreach (string preset in State.Draft.UnusedPresets)
+        {
+            <div class="layer" @key="@($"unused {preset}")" data-preset="@preset">
+                <PresetInfo Preset="@preset" Toggle="() => Toggle(preset)" Delete="() => Delete(preset)" />
+            </div>
+        }
+    }
+</section>
+
+@code {
+    private const long MAX_SIZE = 1024 * 1024;
+
+    [CascadingParameter] public EditorState State { get; set; } = null!;
+    [Parameter] public string Doc { get; set; } = "";
+
+    private string? dragged;
+    private string? target;
+    private bool isCreating;
+    private int imports;
+    private bool useNew = true;
+    private string newName = "";
+    private string newDescription = "";
+    private string? problem;
+
+    private int own => State.Draft.OwnChangesCount;
+    private List<string> FromTheTop => Enumerable.Reverse(State.Draft.Presets).ToList();
+    private bool IsAbove(string preset) => FromTheTop.IndexOf(preset) < FromTheTop.IndexOf(dragged!);
+
+    private void Hover(PointerEventArgs e, string preset)
+    {
+        //The button could have been released outside of the page
+        if (e.Buttons == 0) dragged = null;
+        if (dragged is not null) target = preset;
+    }
+
+    private void Drop()
+    {
+        if (dragged is not null && target is not null && target != dragged) Move(dragged, FromTheTop.IndexOf(target));
+        dragged = null;
+    }
+
+    private void MoveWithKey(KeyboardEventArgs e, string preset)
+    {
+        int step = e.Key switch { "ArrowUp" => -1, "ArrowDown" => 1, _ => 0 };
+        if (step != 0) Move(preset, Math.Clamp(FromTheTop.IndexOf(preset) + step, 0, FromTheTop.Count - 1));
+    }
+
+    private void Move(string preset, int index)
+    {
+        var order = FromTheTop;
+        order.Remove(preset);
+        order.Insert(index, preset);
+        Use(Enumerable.Reverse(order).ToList());
+    }
+
+    private void Toggle(string preset)
+    {
+        Use(State.Draft.Presets.Contains(preset) ? State.Draft.Presets.Where(other => other != preset).ToList() : [.. State.Draft.Presets, preset]);
+    }
+
+    private void Use(List<string> presets) => Try(() => State.Draft.UsePresets(presets));
+
+    private void Create() => Try(() =>
+    {
+        State.Draft.CreatePreset(newName, newDescription, useNew);
+        isCreating = false;
+        newName = newDescription = "";
+    });
+
+    private void Delete(string preset) => Try(() => State.Draft.DeletePreset(preset));
+
+    private async Task Import(InputFileChangeEventArgs e)
+    {
+        imports++; //A new field every time, otherwise picking the same file again does nothing
+        string text;
+        try
+        {
+            using var reader = new StreamReader(e.File.OpenReadStream(MAX_SIZE));
+            text = await reader.ReadToEndAsync();
+        }
+        catch (Exception exception)
+        {
+            problem = $"Couldn't read {e.File.Name}: {exception.Message}";
+            return;
+        }
+        Try(() => State.Draft.ImportPreset(System.IO.Path.GetFileNameWithoutExtension(e.File.Name), text));
+    }
+
+    private void Try(Action action)
+    {
+        problem = null;
+        try
+        {
+            action();
+        }
+        catch (Exception e)
+        {
+            problem = e.Message;
+        }
+        State.Changed();
+    }
+}

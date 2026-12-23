@@ -10,7 +10,7 @@
         </select>
     </label>
     <label>Show
-        <select @onchange="@(e => kind = Enum.TryParse<OfferKind>(e.Value?.ToString(), out var picked) ? picked : null)" data-kind>
+        <select value="@(kind?.ToString() ?? "")" @onchange="@(e => kind = Enum.TryParse<OfferKind>(e.Value?.ToString(), out var picked) ? picked : null)" data-kind>
             <option value="">everything</option>
             <option value="@OfferKind.Weapon">weapons</option>
             <option value="@OfferKind.Ammo">ammo</option>
@@ -31,10 +31,10 @@
     <div class="notice bad">@error</div>
 }
 <div class="tabs">
-    @foreach (string id in offers.Select(offer => offer.Trader).Distinct().OrderBy(id => Names.NameOf(id) ?? id))
+    @foreach (string id in offers.Select(offer => offer.Trader).Distinct().OrderBy(id => Names.TraderName(id)))
     {
-        int moved = offers.Count(offer => offer.Trader == id && Moved(offer) != 0);
-        <button class="@(id == trader ? "on" : "")" @onclick="() => trader = id" data-trader="@id">@(Names.NameOf(id) ?? id) @if (moved > 0) { <small title="Offers that move">@moved</small> }</button>
+        int moved = offers.Count(offer => offer.Trader == id && IsKind(offer) && Moved(offer) != 0);
+        <button class="@(id == trader ? "on" : "")" @onclick="() => trader = id" data-trader="@id">@(Names.TraderName(id)) @if (moved > 0) { <small title="Offers that move">@moved</small> }</button>
     }
 </div>
 <div class="levels">
@@ -45,7 +45,7 @@
             @foreach (var offer in level.OrderBy(offer => offer.Kind).ThenBy(offer => Names.ShortNameOf(offer.Item)))
             {
                 int moved = Moved(offer);
-                <div class="offer @(moved > 0 ? "up" : moved < 0 ? "down" : "")" @key="offer.Id" title="@Names.NameOf(offer.Item)" data-offer="@offer.Id">
+                <div class="offer @(moved > 0 ? "up" : moved < 0 ? "down" : "")" @key="offer.Id" title="@Names.ItemName(offer.Item)" data-offer="@offer.Id">
                     <div class="line">
                         <b>@Names.ShortNameOf(offer.Item)</b>
                         @if (offer.IsQuestLocked) { <span class="tag" title="Has to be unlocked with a quest or achievement">quest</span> }
@@ -53,7 +53,7 @@
                         @if (offer.BaseLevel is null) { <span class="tag" title="Not in the base game">added</span> }
                         @if (moved != 0) { <span class="move">@(offer.Level - moved) → @offer.Level</span> }
                     </div>
-                    <small>@Price(offer)</small>
+                    <small>@Names.Price(offer.Price)</small>
                 </div>
             }
         </div>
@@ -68,11 +68,15 @@
     [Parameter, EditorRequired] public SettingsDraft Draft { get; set; } = null!;
     [Parameter] public int Version { get; set; }
 
+    /// <summary>The kind of offers to show at first</summary>
+    [Parameter] public OfferKind? StartWith { get; set; }
+
     private List<PreviewOffer> offers = [];
     private Dictionary<string, int> saved = [];
     private string trader = "";
     private bool compareWithSaved;
     private OfferKind? kind;
+    private OfferKind? startedWith;
     private bool onlyMoved;
     private string search = "";
     private string? error;
@@ -81,10 +85,19 @@
     private CancellationTokenSource? waiting;
 
     private IEnumerable<PreviewOffer> Shown => offers.Where(offer => offer.Trader == trader
-        && (kind is null || offer.Kind == kind)
+        && IsKind(offer)
         && (!onlyMoved || Moved(offer) != 0)
-        && (search.Trim().Length == 0 || Names.NameOf(offer.Item)?.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) == true
+        && (search.Trim().Length == 0 || Names.ItemName(offer.Item).Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)
             || Names.ShortNameOf(offer.Item).Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)));
+
+    private bool IsKind(PreviewOffer offer) => kind is null || offer.Kind == kind;
+
+    //Starts with a trader that has something to show
+    private void PickTrader()
+    {
+        if (offers.Any(offer => offer.Trader == trader && IsKind(offer))) return;
+        trader = (offers.FirstOrDefault(offer => IsKind(offer) && Moved(offer) != 0) ?? offers.FirstOrDefault(IsKind))?.Trader ?? trader;
+    }
 
     private int Moved(PreviewOffer offer)
     {
@@ -92,13 +105,13 @@
         return before is null ? 0 : offer.Level - before.Value;
     }
 
-    private string Price(PreviewOffer offer)
-    {
-        return string.Join(" + ", offer.Price.Select(part => $"{part.Count?.ToString("#,0.##", CultureInfo.InvariantCulture)} {Names.ShortNameOf(part.Template)}"));
-    }
-
     protected override async Task OnParametersSetAsync()
     {
+        if (StartWith != startedWith)
+        {
+            kind = startedWith = StartWith;
+            PickTrader();
+        }
         if (Version == shownVersion) return;
         bool isFirst = shownVersion < 0;
         shownVersion = Version;
@@ -118,9 +131,9 @@
             var result = await Task.Run(() => (current: Previews.Preview(config), saved: Previews.Preview(savedConfig)), token);
             if (token.IsCancellationRequested) return;
 
-            offers = result.current.OrderBy(offer => Names.NameOf(offer.Trader)).ToList();
+            offers = result.current.OrderBy(offer => Names.TraderName(offer.Trader)).ToList();
             saved = result.saved.ToDictionary(offer => offer.Id, offer => offer.Level);
-            if (trader.Length == 0) trader = (offers.FirstOrDefault(offer => Moved(offer) != 0) ?? offers.FirstOrDefault())?.Trader ?? "";
+            PickTrader();
             error = null;
         }
         catch (OperationCanceledException)
