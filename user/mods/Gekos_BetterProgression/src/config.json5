@@ -55,7 +55,7 @@
             "5c093ca986f7740a1867ab12": [[3,4]]                 //Kappa
         }
 
-        //More options can be found in the advanced config folder in the secureChanges.json5 file
+        //The quests that reward secure containers can be changed in advancedSecureContainerChanges, inside of the advancedConfig.json5 file
     },
 
     //This mod is intended to (and balanced around) playing without the flea market. Change this setting at your own peril!
@@ -453,10 +453,10 @@
         "craftTimeMultiplier": 0.5,
 
         //Enable the additional quest rewards (separate from secure containers quest rewards)
-        //More settings can be found in the advanced/additionalQuestRewards.json5 config file
+        //The rewards can be changed in additionalQuestRewards, inside of the advancedConfig.json5 file
         "enableExtraQuestRewards": true,
 
-        //Enable or disable the custom trades defined in the advanced config customTrades.json5
+        //Enable or disable the custom trades defined in customTrades, inside of the advancedConfig.json5 file
         "addCustomTrades": true,
 
         //A series of buffs to the SICC container
