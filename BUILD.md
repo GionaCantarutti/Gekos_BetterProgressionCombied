@@ -16,9 +16,28 @@ Requires the .NET 10 SDK. The game and SPT assemblies come from the SP-Tushonka 
 
     dotnet build Development/gekos_api/gekos_api.csproj -c Release
 
-When the game client updates, update the package versions in `gekos_api.csproj` to match. The build warns about patches that the game would never run.
-
 Output: `Development/gekos_api/bin/Release/gekos_api.dll`
+
+### How it's organised
+
+- `Game/` is the only code that knows how the game works internally: every patch, and helpers for anything that depends on private fields, IDs or the layout of the UI. Hooks don't decide anything, they tell whoever is listening what happened or ask for a value.
+- `Features/` is what the mod does. It reacts to the hooks and never patches anything.
+- `Logic/` is maths and rules without any game types, so it can be compiled and tested on its own.
+- `Helpers/` is for the config that comes from the server, assets and the F12 menu.
+
+### Updating to a new version of the game
+
+1. Update the package versions in `gekos_api.csproj` to match the game.
+2. Build. Errors are things that got renamed or removed, and warnings that start with `SPT` are patches that the game would never run. Both should only show up in `Game/`.
+3. Fix the hook so that it reports the same thing as before. The features that use it don't have to change.
+4. Start the game and look for `Geko's Better Progression` in `BepInEx/LogOutput.log`. Hooks that need each other are enabled together, and if one of them fails the feature stays off and the log says which one it was. Everything else keeps working.
+
+A build without warnings only proves that the hooks run, not that the game still does the same around them. These are the ones that rely on it the most:
+
+- `Game/Skills/LevelHooks.cs`: which methods need the level with or without skill points.
+- `InertiaHook` in `Game/MovementHooks.cs`: that `BaseInertiaLimits` is only used to calculate inertia.
+- `SpeedCalculation` in `Game/MovementHooks.cs`: that speed comes from the level of Strength and is calculated in those three methods.
+- `AthleticsSkill.cs`: that the game still doesn't use the skill and bonus IDs that Athletics takes over. They are also in `AthleticsChanges.cs` on the server.
 
 ## Release archive
 

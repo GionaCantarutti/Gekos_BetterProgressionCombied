@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <None Include="Assets/skillsbutton.bundle" />
+    <EmbeddedResource Include="Assets/Embedded/*.png" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

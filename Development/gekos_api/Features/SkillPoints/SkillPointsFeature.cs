@@ -21,7 +21,7 @@ namespace gekos_api.Features.SkillPoints
         private static void AddAllocatedPoints(Skill skill, ref int level)
         {
             float allocated = SkillPointsState.Allocated(skill.Id);
-            if (allocated <= 0 || !SkillPointsState.IsOwned(skill)) return;
+            if (allocated <= 0 || !PmcSkills.Owns(skill)) return;
 
             level = SkillMath.EffectiveLevel(level, allocated);
         }

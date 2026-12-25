@@ -35,6 +35,7 @@ public record GekoConfig
     {
         fleaMarketChanges.barterOnly.enable = false;
         skillChanges.skillPointsSystem.limitToPlayerLevel = false;
+        skillChanges.athletics.enable = false;
         refChanges.dogtagPriceMultiplier = 1;
         misc.disableScavRaids = false;
     }
@@ -121,6 +122,7 @@ public record GekoConfig
         public required CustomMultipliers customMultipliers { get; set; }
         [Featured("Levelling up skills")]
         public required SkillPointsSystem skillPointsSystem { get; set; }
+        public required Athletics athletics { get; set; }
 
         public record CustomMultipliers
         {
@@ -139,6 +141,23 @@ public record GekoConfig
             public bool enableDeallocation { get; set; }
             public bool limitToPlayerLevel { get; set; }
             public double playerLevelSkillCapMultiplier { get; set; } = 1;
+        }
+
+        public record Athletics
+        {
+            public bool enable { get; set; }
+            public double inertiaReductionPerLevel { get; set; }
+            public required XpSources xp { get; set; }
+
+            public record XpSources
+            {
+                public double perMeterFromSpawn { get; set; }
+                public double perMeterInCombat { get; set; }
+                public double perVault { get; set; }
+                public double combatSecondsAfterScavShots { get; set; }
+                public double combatSecondsAfterPmcShots { get; set; }
+                public bool logAfterRaid { get; set; }
+            }
         }
     }
 

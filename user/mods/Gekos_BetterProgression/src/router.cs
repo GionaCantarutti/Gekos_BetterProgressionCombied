@@ -19,6 +19,9 @@ namespace GekosBetterProgression
                 "/server-config-router/skillsconfig", async (_, _, _, _, _) => await callbacks.HandleGetSkillsConfig()
             ),
             new RouteAction<EmptyRequestData>(
+                "/server-config-router/athletics", async (_, _, _, _, _) => await callbacks.HandleGetAthleticsConfig()
+            ),
+            new RouteAction<EmptyRequestData>(
                 "/server-config-router/misc", async (_, _, _, _, _) => await callbacks.HandleGetMiscConfig()
             ),
             new RouteAction<EmptyRequestData>(
@@ -55,6 +58,13 @@ namespace GekosBetterProgression
             );
 
             return new ValueTask<string>(jsonUtil.Serialize(response));
+        }
+
+        public ValueTask<string> HandleGetAthleticsConfig()
+        {
+            var athletics = context.config.skillChanges.athletics with { enable = Changes.AthleticsChanges.IsEnabled(context.config) };
+
+            return new ValueTask<string>(jsonUtil.Serialize(athletics));
         }
 
         public ValueTask<string> HandleGetSettingsPage()

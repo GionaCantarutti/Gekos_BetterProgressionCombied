@@ -10,68 +10,30 @@ using System.Linq;
 
 namespace gekos_api.Features.SkillPoints
 {
-    //Skill points of the PMC that is currently logged in, and which skills they apply to
+    //Skill points of the PMC that is currently logged in
     static class SkillPointsState
     {
-        private class Active
-        {
-            public Profile Profile;
-            public IntPtr SkillsPointer;
-            public int PrestigeLevel;
-            public int RegistrationDate;
-            //Never modified in place, it gets swapped out so that other threads can read it safely
-            public Dictionary<ESkillId, float> Allocated;
-        }
-
-        private static volatile Active active;
         public static PointsConfig Config;
         private static SaveStore store;
+        private static bool athletics;
 
-        //Game objects are wrapped on demand, so two references to the same one can only be told apart by their pointer.
-        //A pointer can get reused once its object is gone, which is why the objects compared against are kept alive here
+        //Never modified in place, it gets swapped out so that other threads can read it safely
+        private static volatile Dictionary<ESkillId, float> allocatedPoints = new Dictionary<ESkillId, float>();
 
-        //Way more than the PMC ever has at once, there's one for the menu and one for the raid
-        private const int MAX_COPIES = 16;
-        //Other sets of skills belonging to the PMC, such as the copy used in raid. Oldest first
-        private static readonly List<SkillManager> copies = new List<SkillManager>();
-        //Never modified in place, just like the allocated points
-        private static volatile HashSet<IntPtr> copyPointers = new HashSet<IntPtr>();
-        //Profiles built before it's known which one is the player's
-        private static readonly List<Profile> undecided = new List<Profile>();
-
-        public static void Initialize(PointsConfig config)
+        public static void Initialize(PointsConfig config, bool athleticsEnabled)
         {
             Config = config;
+            athletics = athleticsEnabled;
             store = new SaveStore(Path.Combine(Plugin.PluginFolder, "skill_levels_savedata.json"), m => Plugin.LogSource.LogWarning(m));
+            PmcSkills.Loading += Load;
         }
 
-        //Loads the points of the logged in PMC whenever the profile changes
-        public static void Refresh()
+        private static void Load(PmcSkills.Pmc pmc)
         {
-            Profile profile = Characters.Pmc();
-            if (profile == null) return;
-
-            Active current = active;
-            if (current != null
-                && current.Profile.Pointer == profile.Pointer
-                && current.PrestigeLevel == profile.Prestige()
-                && current.RegistrationDate == profile.RegistrationDate())
-            {
-                return;
-            }
-
-            Activate(profile);
-        }
-
-        private static void Activate(Profile profile)
-        {
-            int prestige = profile.Prestige();
-            int registration = profile.RegistrationDate();
-
-            ProfileSave save = store.Load(profile.Id);
+            ProfileSave save = store.Load(pmc.Profile.Id);
             bool dirty = false;
 
-            if (save != null && !save.BelongsTo(prestige, registration))
+            if (save != null && !save.BelongsTo(pmc.PrestigeLevel, pmc.RegistrationDate))
             {
                 Plugin.LogSource.LogInfo("Prestige or profile wipe detected, allocated skill points have been reset");
                 save = null;
@@ -79,7 +41,13 @@ namespace gekos_api.Features.SkillPoints
 
             if (save == null)
             {
-                save = new ProfileSave { prestigeLevel = prestige, registrationDate = registration };
+                save = new ProfileSave { prestigeLevel = pmc.PrestigeLevel, registrationDate = pmc.RegistrationDate, athletics = athletics };
+                dirty = true;
+            }
+
+            if (save.SwitchAthletics(athletics, nameof(ESkillId.Strength), Athletics.AthleticsSkill.ID.ToString()))
+            {
+                Plugin.LogSource.LogInfo("Athletics was turned on or off, the points spent on it or on Strength have been refunded");
                 dirty = true;
             }
 
@@ -92,37 +60,22 @@ namespace gekos_api.Features.SkillPoints
                 allocated[id] = value;
             }
 
-            string previousId = active?.Profile.Id;
-            active = new Active { Profile = profile, SkillsPointer = profile.Skills.Pointer, PrestigeLevel = prestige, RegistrationDate = registration, Allocated = allocated };
-            if (dirty) Persist(active);
-
-            lock (copies)
-            {
-                if (previousId != null && previousId != profile.Id)
-                {
-                    copies.Clear();
-                    copyPointers = new HashSet<IntPtr>();
-                }
-                foreach (Profile other in undecided)
-                {
-                    if (other.Id == profile.Id) AddCopy(other.Skills);
-                }
-                undecided.Clear();
-            }
+            allocatedPoints = allocated;
+            if (dirty) Persist(pmc);
 
             Plugin.LogSource.LogInfo("Skill points loaded for the current profile");
-            UpdateAllBuffs();
         }
 
-        private static void Persist(Active state)
+        private static void Persist(PmcSkills.Pmc pmc)
         {
             try
             {
-                store.Save(state.Profile.Id, new ProfileSave
+                store.Save(pmc.Profile.Id, new ProfileSave
                 {
-                    prestigeLevel = state.PrestigeLevel,
-                    registrationDate = state.RegistrationDate,
-                    skills = state.Allocated.ToDictionary(p => p.Key.ToString(), p => p.Value)
+                    prestigeLevel = pmc.PrestigeLevel,
+                    registrationDate = pmc.RegistrationDate,
+                    athletics = athletics,
+                    skills = allocatedPoints.ToDictionary(p => p.Key.ToString(), p => p.Value)
                 });
             }
             catch (Exception e)
@@ -131,74 +84,30 @@ namespace gekos_api.Features.SkillPoints
             }
         }
 
-        //Called for every profile the game builds, bots and Scavs included
-        public static void Register(Profile profile)
-        {
-            if (profile?.Skills == null || string.IsNullOrEmpty(profile.Id)) return;
-
-            lock (copies)
-            {
-                Active current = active;
-                if (current == null)
-                {
-                    undecided.Add(profile);
-                    return;
-                }
-                if (current.Profile.Id != profile.Id) return;
-
-                AddCopy(profile.Skills);
-            }
-            //The bonuses calculated while the profile was being built don't include the allocated points yet
-            profile.Skills.RecalculateBonuses();
-        }
-
-        private static void AddCopy(SkillManager skills)
-        {
-            if (skills == null || copyPointers.Contains(skills.Pointer)) return;
-
-            copies.Add(skills);
-            if (copies.Count > MAX_COPIES) copies.RemoveAt(0);
-            copyPointers = new HashSet<IntPtr>(copies.Select(c => c.Pointer));
-        }
-
-        //True if the skills belong to the PMC that is logged in
-        public static bool IsOwned(Skill skill)
-        {
-            Active current = active;
-            if (current == null || !skill.IsReal()) return false;
-
-            IntPtr owner = skill.OwnerPointer();
-            return owner != IntPtr.Zero && (owner == current.SkillsPointer || copyPointers.Contains(owner));
-        }
-
-        public static float Allocated(ESkillId skill)
-        {
-            Active current = active;
-            return current != null && current.Allocated.TryGetValue(skill, out float value) ? value : 0;
-        }
+        public static float Allocated(ESkillId skill) => allocatedPoints.TryGetValue(skill, out float value) ? value : 0;
 
         public static int AvailablePoints()
         {
-            Active current = active;
-            if (current == null) return 0;
+            Profile profile = PmcSkills.Current?.Profile;
+            if (profile == null) return 0;
 
             float spent = 0;
-            foreach (KeyValuePair<ESkillId, float> entry in current.Allocated)
+            foreach (KeyValuePair<ESkillId, float> entry in allocatedPoints)
             {
-                int native = current.Profile.Skills.TryGetSkill(entry.Key, out Skill skill) ? skill.NativeLevel() : 0;
+                int native = profile.Skills.TryGetSkill(entry.Key, out Skill skill) ? skill.NativeLevel() : 0;
                 spent += SkillMath.Spent(native, entry.Value, Config.automaticallyRefundOverflows);
             }
 
-            return SkillMath.Available(current.Profile.Level() * Config.skillPointsPerLevel, spent);
+            return SkillMath.Available(profile.Level() * Config.skillPointsPerLevel, spent);
         }
 
-        public static bool CanChangePoints(Skill skill) => !Characters.InRaid && IsOwned(skill);
+        public static bool CanChangePoints(Skill skill) => !Characters.InRaid && PmcSkills.Owns(skill);
 
         public static bool CanAllocate(Skill skill)
         {
             if (!CanChangePoints(skill)) return false;
 
-            int cap = SkillMath.AllocationCap(active.Profile.Level(), Config.limitToPlayerLevel, Config.playerLevelSkillCapMultiplier);
+            int cap = SkillMath.AllocationCap(PmcSkills.Current.Profile.Level(), Config.limitToPlayerLevel, Config.playerLevelSkillCapMultiplier);
             return SkillMath.CanAllocate(skill.NativeLevel(), Allocated(skill.Id), AvailablePoints(), cap);
         }
 
@@ -223,27 +132,9 @@ namespace gekos_api.Features.SkillPoints
 
         private static void Set(ESkillId skill, float value)
         {
-            Active current = active;
-            current.Allocated = new Dictionary<ESkillId, float>(current.Allocated) { [skill] = value };
-            Persist(current);
-            UpdateAllBuffs();
-        }
-
-        //Recalculates the bonuses of every set of skills the PMC currently has
-        private static void UpdateAllBuffs()
-        {
-            Active current = active;
-            if (current == null) return;
-
-            current.Profile.Skills.RecalculateBonuses();
-
-            List<SkillManager> others;
-            lock (copies)
-            {
-                others = copies.Where(c => c.Pointer != current.SkillsPointer).ToList();
-            }
-
-            foreach (SkillManager manager in others) manager.RecalculateBonuses();
+            allocatedPoints = new Dictionary<ESkillId, float>(allocatedPoints) { [skill] = value };
+            Persist(PmcSkills.Current);
+            PmcSkills.RecalculateBonuses();
         }
     }
 }

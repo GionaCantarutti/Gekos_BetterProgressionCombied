@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace gekos_api.Features.SkillPoints
+namespace gekos_api.Features
 {
     //Notices when a profile gets loaded or replaced
     public class ProfileWatcher : MonoBehaviour
@@ -21,12 +21,12 @@ namespace gekos_api.Features.SkillPoints
 
             try
             {
-                SkillPointsState.Refresh();
+                PmcSkills.Refresh();
                 reportedFailure = false;
             }
             catch (Exception e)
             {
-                if (!reportedFailure) Plugin.LogSource.LogError($"Failed to load skill points: {e}");
+                if (!reportedFailure) Plugin.LogSource.LogError($"Failed to load the skills of the current profile: {e}");
                 reportedFailure = true;
             }
         }

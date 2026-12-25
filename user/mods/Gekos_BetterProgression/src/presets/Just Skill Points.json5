@@ -36,6 +36,9 @@
                 "SurgerySpeed": null,
                 "SearchSpeed": null
             }
+        },
+        "athletics": {
+            "enable": false
         }
     },
     "refChanges": {

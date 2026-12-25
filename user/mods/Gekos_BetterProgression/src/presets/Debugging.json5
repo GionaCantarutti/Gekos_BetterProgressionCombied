@@ -17,6 +17,12 @@
             "playerLevelSkillCapMultiplier": 1,
             //To be able to take back the points used for testing
             "enableDeallocation": true
+        },
+        "athletics": {
+            "enable": true,
+            "xp": {
+                "logAfterRaid": true
+            }
         }
     },
     "refChanges": {

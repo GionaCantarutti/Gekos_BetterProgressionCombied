@@ -11,12 +11,23 @@ namespace gekos_api.Logic
     {
         public int prestigeLevel;
         public int registrationDate;
+        //Whether Athletics was split from Strength when this was saved
+        public bool athletics;
         public Dictionary<string, float> skills = new Dictionary<string, float>();
 
         //Allocations don't survive a prestige or a profile wipe
         public bool BelongsTo(int currentPrestige, int currentRegistrationDate)
         {
             return prestigeLevel == currentPrestige && registrationDate == currentRegistrationDate;
+        }
+
+        //Points were spent on what Strength did at the time, so they are given back once if that changes.
+        //The ones on Athletics have to be given back when it goes away, there would be no icon to do it from
+        public bool SwitchAthletics(bool enabled, string strengthId, string athleticsId)
+        {
+            if (athletics == enabled) return false;
+            athletics = enabled;
+            return skills.Remove(enabled ? strengthId : athleticsId);
         }
     }
 

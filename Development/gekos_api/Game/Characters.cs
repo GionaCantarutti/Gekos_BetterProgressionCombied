@@ -1,3 +1,4 @@
+using Comfort.Common;
 using EFT;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
@@ -44,6 +45,16 @@ namespace gekos_api.Game
 #pragma warning disable CS0618 //The game marks it as obsolete but offers no replacement
             get => InGameStatus.InRaid;
 #pragma warning restore CS0618
+        }
+
+        //The character being played, PMC or Scav, from the start of the raid until it ends or the character dies. Null otherwise
+        public static Player InCurrentRaid()
+        {
+            if (!InRaid || !Singleton<GameWorld>.Instantiated || !Singleton<AbstractGame>.Instantiated) return null;
+            if (Singleton<AbstractGame>.Instance.Status != GameStatus.Started) return null;
+
+            Player player = Singleton<GameWorld>.Instance.MainPlayer;
+            return player != null && player.HealthController.IsAlive ? player : null;
         }
 
         //The level is stored per game mode, and SPT uses the PvE one. SelectedPrestigeLevel must not be used here:

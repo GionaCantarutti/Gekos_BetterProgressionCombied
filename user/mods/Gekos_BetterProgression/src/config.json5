@@ -14,7 +14,7 @@
 {
     //DISABLE VIBE-CODED FEATURES
     //If true, these vibe-coded (made with AI) features are disabled no matter how they're set up below: the barter only flea market, flea market unlock levels, disabling Scav raids,
-    //the skill point allocation limit and the dogtag price multiplier. All of them are marked with "Vibe-coded feature" in this file
+    //the skill point allocation limit, the Athletics skill and the dogtag price multiplier. All of them are marked with "Vibe-coded feature" in this file
     //This does NOT affect bugfixes and the work that went into porting the mod to new versions of SPT. AI was used for those too and they are always active
     //The ways to configure the mod (userConfig.json5 and presets) also have to keep working regardless of this option
     "disableVibeCodedFeatures": false,
@@ -353,6 +353,39 @@
             //Vibe-coded feature, disableVibeCodedFeatures turns this off
             //Only used by limitToPlayerLevel. For example with 1.5 a level 20 PMC can bring skills up to level 30
             "playerLevelSkillCapMultiplier": 1
+        },
+
+        //Vibe-coded feature, disableVibeCodedFeatures turns this off
+        //Splits Strength into two skills. Strength keeps carry weight, melee, throwing and aiming stamina, while the new Athletics skill takes over walking and sprinting speed and jump height
+        //Athletics also reduces inertia. At elite level there's no inertia at all until you're overweight, then it gradually comes back up to the normal reduction as you get close to the maximum weight
+        //Existing characters start with as many levels in Athletics as they have in Strength, and any skill points they put into Strength are refunded once
+        //Bots and Scavs aren't affected. In skillXPMultipliers this skill is called Taskperformance
+        "athletics": {
+            "enable": true,
+
+            //How much inertia each level removes, 0.01 is 1% per level. Only inertia is affected, never speed, stamina or anything else that depends on weight
+            "inertiaReductionPerLevel": 0.01,
+
+            //What gives XP to Athletics. All values are before skill fatigue and before the multiplier of 0.65 that the game applies to most skills
+            "xp": {
+                //XP for each meter you get further away from where you spawned than you've been so far in the raid. Going back and forth gives nothing
+                "perMeterFromSpawn": 0.006,
+
+                //Same as above but while in combat, and starting from where you were when the shooting started
+                "perMeterInCombat": 0.025,
+
+                //XP for vaulting over or climbing something. Every spot only counts once per raid
+                "perVault": 0.15,
+
+                //How long you're in combat for after a Scav, a boss or anything else that isn't a PMC shoots at you. Bullets have to hit or pass close to you, and each one restarts the time
+                "combatSecondsAfterScavShots": 8,
+
+                //Same as above but for PMCs, who are worth taking the time to flank
+                "combatSecondsAfterPmcShots": 90,
+
+                //Write how much XP came from what to BepInEx/LogOutput.log after each raid. Useful for tweaking the values above
+                "logAfterRaid": false
+            }
         }
     },
 

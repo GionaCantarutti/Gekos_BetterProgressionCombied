@@ -2,6 +2,7 @@ using BepInEx;
 using BepInEx.Logging;
 using BepInEx.Unity.IL2CPP;
 using gekos_api.Features;
+using gekos_api.Features.Athletics;
 using gekos_api.Features.SkillPoints;
 using gekos_api.Game;
 using gekos_api.Game.Skills;
@@ -15,7 +16,7 @@ using UnityEngine;
 
 namespace gekos_api
 {
-    [BepInPlugin("com.geko.gekosbetterprogression", "Geko's Better Progression", "3.0.0")]
+    [BepInPlugin("com.geko.gekosbetterprogression", "Geko's Better Progression", "3.1.0")]
     [BepInDependency("com.sptushonka.core")]
     public class Plugin : BasePlugin
     {
@@ -67,13 +68,26 @@ namespace gekos_api
                 PointsConfig pointsConfig = ConfigHandler.GetPointsConfig();
                 if (!pointsConfig.enable) return; //Do not enable patches if module is disabled
 
-                SkillPointsState.Initialize(pointsConfig);
-                ProfileCreatedHook.Created += SkillPointsState.Register;
-
                 //The ones that keep XP correct have to come first
-                Hooks.Enable([.. LevelMode.Hooks(), new ProfileCreatedHook(), new LevelReadHook()]);
+                Hooks.Enable(LevelMode.Hooks());
+                PmcSkills.Enable();
+                SkillPointsState.Initialize(pointsConfig, ConfigHandler.GetAthleticsConfig().enable);
                 SkillPointsFeature.Enable();
-                AddComponent<ProfileWatcher>();
+            });
+
+            Try("Athletics", () =>
+            {
+                AthleticsConfig athletics = ConfigHandler.GetAthleticsConfig();
+                if (!athletics.enable) return;
+
+                AthleticsSkill.Enable(athletics);
+                AthleticsXp.Enable(athletics.xp);
+                AddComponent<AthleticsXp>();
+            });
+
+            Try("profile watcher", () =>
+            {
+                if (PmcSkills.Enabled) AddComponent<ProfileWatcher>();
             });
 
             ModulePatch.Summarise("Geko's Better Progression");

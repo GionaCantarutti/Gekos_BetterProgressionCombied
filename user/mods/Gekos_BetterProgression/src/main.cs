@@ -58,7 +58,7 @@ public record ModMetadata : IModMetadata, IModBlazorMetadata
     /// <summary>
     ///  The version of the mod, follows SEMVER rules (https://semver.org/)
     /// </summary>
-    public SemanticVersioning.Version Version { get; init; } = new("3.0.0");
+    public SemanticVersioning.Version Version { get; init; } = new("3.1.0");
 
     /// <summary>
     /// What version of SPT is your mod made for, follows SEMVER rules (https://semver.org/)
@@ -222,6 +222,10 @@ public class PostDBLoader(
         SafelyRunIf(cfg.skillChanges.enable, () => SkillChanges.Apply(context), log,
             "Applying changes to skills...",
             "Failed to apply changes to skills!");
+
+        SafelyRunIf(AthleticsChanges.IsEnabled(cfg), () => AthleticsChanges.Apply(context), log,
+            "Splitting Athletics from Strength...",
+            "Failed to split Athletics from Strength!");
 
         SafelyRunIf(true, () => CraftingChanges.Apply(context), log,
             "Applying changes to craft times and output counts...",
