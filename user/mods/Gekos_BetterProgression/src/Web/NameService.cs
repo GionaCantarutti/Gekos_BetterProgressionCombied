@@ -91,23 +91,11 @@ public partial class NameService(Context context, LocaleService localeService)
         }
 
         foreach (string skill in Enum.GetNames<SkillTypes>()) Add(skill, Text(skill), skill, IdKind.Skill);
-        foreach (var (buff, name) in SkillBuffs()) Add(buff, name, buff, IdKind.SkillBuff);
+        foreach (var buff in SkillBuffs.All) Add(buff.Id, null, buff.Description, IdKind.SkillBuff);
         foreach (string mode in FIRE_MODES) Add(mode, null, "", IdKind.FireMode);
         foreach (string stat in AlgoRebalance.Magazines.HigherIsBetter.Keys) Add(stat, null, "", IdKind.MagazineStat);
 
         return result;
-    }
-
-    //The server doesn't know them, but the comments of the config have the complete list together with what they do
-    private static IEnumerable<(string id, string name)> SkillBuffs()
-    {
-        string config = ConfigLoader.DefaultsText;
-        int start = config.IndexOf($"\"{nameof(GekoConfig.SkillChanges.CustomMultipliers.skillBuffMultipliers)}\"");
-        string section = config[start..config.IndexOf('}', start)];
-        var buffs = BuffInComment().Matches(section).Select(match => (id: match.Groups[1].Value, name: match.Groups[2].Value.Trim())).ToList();
-        //Some of them do the same as far as the game is concerned
-        var repeated = buffs.GroupBy(buff => buff.name).Where(group => group.Count() > 1).Select(group => group.Key).ToHashSet();
-        return buffs.Select(buff => buff.name.Length > 0 && repeated.Contains(buff.name) ? (buff.id, $"{buff.name} ({buff.id})") : buff);
     }
 
     private string? Text(string key)
@@ -212,7 +200,4 @@ public partial class NameService(Context context, LocaleService localeService)
 
     [GeneratedRegex("(?=[A-Z][a-z])")]
     private static partial Regex Capitals();
-
-    [GeneratedRegex(@"^\s*//([A-Z][A-Za-z0-9]+)(?::([^\r\n]*))?\s*$", RegexOptions.Multiline)]
-    private static partial Regex BuffInComment();
 }

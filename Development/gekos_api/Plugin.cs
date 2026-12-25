@@ -16,7 +16,7 @@ using UnityEngine;
 
 namespace gekos_api
 {
-    [BepInPlugin("com.geko.gekosbetterprogression", "Geko's Better Progression", "3.1.0")]
+    [BepInPlugin("com.geko.gekosbetterprogression", "Geko's Better Progression", "3.1.1")]
     [BepInDependency("com.sptushonka.core")]
     public class Plugin : BasePlugin
     {
@@ -51,6 +51,8 @@ namespace gekos_api
             });
 
             Try("skill XP multipliers", SkillXpMultipliers.Enable);
+
+            Try("bot level up notification fix", () => Hooks.Enable(new BotLevelUpNotificationHook()));
 
             Try("skill buff multipliers", () =>
             {

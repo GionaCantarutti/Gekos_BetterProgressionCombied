@@ -5,11 +5,20 @@
            @oninput="Type" @onfocus="Open" @onblur="Close" @onkeydown="OnKey" data-ids="@Kind" data-path="@Label" aria-label="@Label" />
     @if (isOpen && (matches.Count > 0 || text.Trim().Length > 0))
     {
-        <ul @onmousedown:preventDefault="true">
+        <ul class="@(Kind == IdKind.SkillBuff ? "wide" : "")" @onmousedown:preventDefault="true">
             @for (int i = 0; i < Math.Min(matches.Count, shown); i++)
             {
                 var match = matches[i];
-                <li><button type="button" tabindex="-1" class="@(i == picked ? "on" : "")" @onclick="() => Pick(match.Id)"><span>@match.Name</span><span class="dim">@match.Detail</span></button></li>
+                <li><button type="button" tabindex="-1" class="@(i == picked ? "on" : "")" @onclick="() => Pick(match.Id)">
+                    @if (Kind == IdKind.SkillBuff && SkillBuffs.Find(match.Id) is { } buff)
+                    {
+                        <BuffInfo Buff="buff" />
+                    }
+                    else
+                    {
+                        <span>@match.Name</span><span class="dim">@match.Detail</span>
+                    }
+                </button></li>
             }
             @if (matches.Count > shown)
             {
@@ -55,13 +64,20 @@
         shownValue = text = Value;
     }
 
+    //Bonuses can also be found by what they do and by their skill, and are listed skill by skill
+    private List<NamedId> Find(string text)
+    {
+        if (Kind != IdKind.SkillBuff) return Names.Search(Kind, text);
+        return SkillBuffs.All.Where(buff => buff.Matches(text.Trim(), State.HasAthletics)).Select(buff => new NamedId(buff.Id, buff.Id, buff.Description)).ToList();
+    }
+
     private void Open()
     {
         isOpen = true;
         picked = -1;
         //Everything can be picked at first, not only what looks like the current value
         shown = LIMIT;
-        matches = Names.Search(Kind, "");
+        matches = Find("");
     }
 
     private void Type(ChangeEventArgs e)
@@ -70,7 +86,7 @@
         isOpen = true;
         picked = -1;
         shown = LIMIT;
-        matches = Names.Search(Kind, text);
+        matches = Find(text);
     }
 
     private void OnKey(KeyboardEventArgs e)

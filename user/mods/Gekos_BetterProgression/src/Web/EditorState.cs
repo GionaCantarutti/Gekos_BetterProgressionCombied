@@ -12,4 +12,9 @@ public class EditorState(SettingsDraft draft, SettingsService settings, Action c
 
     /// <summary>Vibe-coded options don't show up at all while they are turned off</summary>
     public bool IsHidden(IEnumerable<string> path) => Draft.IsOn(nameof(GekoConfig.disableVibeCodedFeatures)) && settings.IsVibeCoded(path);
+
+    /// <summary>If Athletics will be in the game with the settings on the page, saved or not. Everything that turns it off counts</summary>
+    public bool HasAthletics => !Draft.IsOn(nameof(GekoConfig.disableVibeCodedFeatures))
+        && Draft.IsOn(nameof(GekoConfig.skillChanges), nameof(GekoConfig.SkillChanges.enable))
+        && Draft.IsOn(nameof(GekoConfig.skillChanges), nameof(GekoConfig.SkillChanges.athletics), nameof(GekoConfig.SkillChanges.athletics.enable));
 }

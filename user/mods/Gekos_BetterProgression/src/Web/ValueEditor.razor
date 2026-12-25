@@ -172,7 +172,9 @@
     private void AddKey(string key)
     {
         if ((Value as JsonObject)?.ContainsKey(key) == true) return;
-        State.Draft.Set([.. Path, key], OptionTypes.NewValue(OptionTypes.ElementOf(Type)));
+        //These are multipliers, starting from 0 would turn the skill or bonus off
+        bool isMultiplier = Kind is IdKind.Skill or IdKind.SkillBuff;
+        State.Draft.Set([.. Path, key], isMultiplier ? JsonValue.Create(1) : OptionTypes.NewValue(OptionTypes.ElementOf(Type)));
         State.Changed();
     }
 

@@ -1,6 +1,10 @@
 @inject NameService Names
 @* The name of something, highlighted if it doesn't exist *@
-@if (Names.NameOf(Kind, Id) is { } name)
+@if (Kind == IdKind.SkillBuff && SkillBuffs.Find(Id) is { } buff)
+{
+    <BuffInfo Buff="buff" />
+}
+else if (Names.NameOf(Kind, Id) is { } name)
 {
     <span title="@Id">@name</span>
 }

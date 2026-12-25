@@ -210,121 +210,192 @@
                 "SearchSpeed": 1.5
 
 
-                //Complete list of all buffs that can be modified:
+                //Complete list of all bonuses, grouped by the skill they come from
+                //The ones marked as on/off are effects that you either have or don't, almost always from elite level. Multiplying them does nothing
 
-                //EnduranceBuffEnduranceInc: Increases stamina
-                //EnduranceBuffJumpCostRed: Reduces jump stamina drain
-                //EnduranceBuffBreathTimeInc: Increases breath holding time
-                //EnduranceBuffRestorationTimeRed: Reduces breath recovery time
-                //EnduranceBreathElite: Breathing is independent of energy
-                //EnduranceHands: Increases arm endurance
-                //StrengthBuffLiftWeightInc: Increases carrying weight
-                //StrengthBuffSprintSpeedInc: Increases walking and sprinting speed
-                //StrengthBuffJumpHeightInc: Increases jump height
-                //StrengthBuffThrowDistanceInc: Increases throw distance
-                //StrengthBuffMeleePowerInc: Increases melee strike power
-                //StrengthBuffElite: Weapons equipped on sling and on back don't count towards total character weight
-                //StrengthBuffMeleeCrits: Increases chance to deal critical melee damage
-                //StrengthBuffAim: Reduces stamina drain while aiming
-                //VitalityBuffBleedChanceRed: Reduces bleeding chance
-                //VitalityBuffSurviobilityInc: Reduces chance of death from losing a limb
-                //VitalityBuffRegeneration: Increases health regeneration in combat
-                //VitalityBuffBleedStop: All bleedings stop on their own
-                //HealthBreakChanceRed: Reduces limb fracture chance
-                //HealthOfflineRegenerationInc: Increases off-raid health regeneration
-                //HealthEnergy: Reduces energy consumption
-                //HealthHydration: Reduces dehydration rate
-                //HealthEliteAbsorbDamage: Damage absorption
-                //HealthElitePosion: Poison immunity
-                //StressPainChance: Reduces pain shock chance
-                //StressTremor: Reduces tremor oscillation
-                //StressBerserk: Berserk mode access
-                //MetabolismRatioPlus: Increases food and drink positive effects
-                //MetabolismEnergyExpenses: Reduces energy consumption and dehydration rate
-                //MetabolismPhysicsForget: Reduces the rate of forgetting Physical skills
-                //MetabolismPhysicsForget2: Reduces inertia (Athletics)
-                //MetabolismEliteBuffNoDyhydration: You don't receive damage from exhaustion and dehydration
-                //MetabolismEliteNoForget: You don't forget any Physical skills
-                //PerceptionHearing: Increases hearing distance
-                //PerceptionFov: No inertia while not overweight (Athletics, can't be multiplied)
-                //PerceptionLootDot: Increases loot detection radius
-                //PerceptionmEliteNoIdea: Loot proximity notification
-                //IntellectLearningSpeed: Increases item examination speed
-                //IntellectWeaponMaintance: Increases weapon repair effectiveness
-                //IntellectEliteNaturalLearner: You do not need a manual for item examination
-                //IntellectEliteAmmoCounter: Ammo counter
-                //IntellectEliteContainerScope: Guess container contents without searching
-                //IntellectRepairPointsCostReduction: Reduces repair kit durability consumption
-                //AttentionLootSpeed: Increases looting speed
-                //AttentionRareLoot: Increases item examination speed
-                //AttentionEliteLuckySearch: Increases chance to instantly find an item in a container
-                //AttentionEliteExtraLootExp: Doubles your looting EXP
-                //MagDrillsLoadSpeed: Increases ammo loading speed
-                //MagDrillsUnloadSpeed: Increases ammo unloading speed
-                //MagDrillsInventoryCheckSpeed: Increases magazine check speed through the context menu
-                //MagDrillsInventoryCheckAccuracy: Increases magazine check accuracy through the context menu
-                //MagDrillsInstantCheck: Magazine is checked instantly when moved to your inventory
-                //MagDrillsLoadProgression: Magazine loading is performed faster with every loaded round
-                //CharismaBuff1: Reduces traders' cash prices
-                //CharismaBuff2: Increases traders' reputation rate
-                //CharismaEliteBuff1: You are the first to know the latest trading news
-                //CharismaEliteBuff2: Increases profit from every transaction
-                //CharismaDailyQuestsRerollDiscount: Reduces operational task replacement cost
-                //CharismaHealingDiscount: Reduces after-raid healing services prices
-                //CharismaInsuranceDiscount: Reduces insurance services prices
-                //CharismaExfiltrationDiscount: Reduces paid exfil prices
-                //CharismaScavCaseDiscount: Adds a discount to Scav Case prices
-                //CharismaFenceRepPenaltyReduction: Reduces Fence reputation penalty
-                //CharismaAdditionalDailyQuests: Adds one more daily operational task
-                //WeaponReloadBuff: Increases reload speed
-                //WeaponRecoilBuff: Reduces weapon recoil
-                //WeaponSwapBuff: Increases weapon switching speed
-                //DrawSpeed: Increases aiming speed
-                //DrawElite: Steady aim for the first 3 seconds with any stamina condition
-                //DrawTremor: Reduces the tremor effect for the first 2 seconds while aiming
-                //DrawSound: Reduces aiming sound
-                //AimMasterElite: Increases aiming speed
-                //AimMasterWiggle: Increases AimMasterWiggle
-                //AimMasterSpeed: Increases aiming speed
-                //RecoilControlImprove: Improves recoil control
-                //RecoilControlElite: Improves recoil control
-                //CovertMovementSoundVolume: Reduces noise level of footsteps on common surfaces
-                //ProneMovementSpeed: Increases prone movement speed
-                //ProneMovementVolume: Decreases prone movement volume
-                //ProneMovementElite: Increases prone movement speed
-                //TroubleFixing: Increases troubleshooting speed
-                //TroubleFixingAmmoElite: Reduces weapon cartridge malfunction chance after fixing a malfunction from the same source
-                //TroubleFixingExamineMalfElite: Malfunction type identification doesn't require weapon examination
-                //WeaponErgonomicsBuff: Improves weapon ergonomics
-                //WeaponDoubleMastering: Doubles mastering gain
-                //WeaponDoubleActionRecoilReduceBuff
-                //WeaponStiffHands: Increases weapon ergonomics
-                //ThrowingStrengthBuff: Increases throw strength
-                //ThrowingEnergyExpenses: Reduces required throw energy
-                //ThrowingWeaponsBuffElite: Throwables don't require energy and fatigue does not affect their accuracy
-                //CovertMovementSpeed: Increases covert movement speed
-                //CovertMovementElite: Covert movement becomes equally quiet on all surfaces
-                //CovertMovementLoud: Reduces noise level of footsteps on uncommon surfaces
-                //CovertMovementEquipment: Reduces noise level of weapons and equipment
-                //SearchSpeed: Increases search speed
-                //SearchDouble: Search two containers at a time
-                //SurgeryReducePenalty: Reduces surgery HP penalty
-                //SurgerySpeed: Increases surgery speed
-                //HideoutResourceConsumption: Reduces fuel, air and water filter consumption rate
-                //HideoutZoneBonusBoost: Increases all percentage bonuses from Hideout zones
-                //HideoutExtraSlots: +2 fuel canister slots
-                //CraftingElite: Ability to craft up to two different items in a zone at once
-                //CraftingSingleTimeReduce: Reduces item crafting time
-                //CraftingContinueTimeReduce: Reduces all cyclic production time (except Bitcoin Farm)
-                //MetabolismPoisonTime: Reduces poison effect time
-                //MetabolismMiscDebuffTime: Reduces negative effect time of stimulants, food, water
-                //ImmunityMiscEffects: Reduces all negative effects from stimulants, food, water
-                //ImmunityPoisonBuff: Reduces poison effect force
-                //ImmunityPainKiller: Increases painkiller action time
-                //ImmunityPoisonChance: Increases chance to gain immunity to poisons
-                //ImmunityMiscEffectsChance: Chance to gain immunity to negative effects from stimulants, food, water
-                //WeaponDurabilityLossOnShotReduce: Reduces gun wear while shooting
-                //WearAmountRepairGunsReducePerLevel: Reduces wear amount when using repair kits
+                //[Endurance]
+                //EnduranceBuffEnduranceInc: More stamina
+                //EnduranceHands: More arm stamina at elite level
+                //EnduranceBuffJumpCostRed: Jumping uses less stamina
+                //EnduranceBuffBreathTimeInc: Hold your breath for longer
+                //EnduranceBuffRestorationTimeRed: Recover stamina and breath faster
+                //EnduranceBreathElite: Low energy doesn't shorten how long you can hold your breath, at elite level
+
+                //[Strength]
+                //StrengthBuffLiftWeightInc: Carry more weight
+                //StrengthBuffThrowDistanceInc: Throw grenades further
+                //StrengthBuffMeleePowerInc: Melee hits deal more damage
+                //StrengthBuffMeleeCrits: Chance of a critical melee hit at elite level
+                //StrengthBuffAim: Aiming uses less arm stamina
+                //StrengthBuffElite: Weapons on your sling and back don't count towards your weight (on/off)
+
+                //[Athletics, or Strength if Athletics is off]
+                //StrengthBuffSprintSpeedInc: Walk and sprint faster
+                //StrengthBuffJumpHeightInc: Jump higher
+
+                //[Athletics, or unused if Athletics is off]
+                //MetabolismPhysicsForget2: Less inertia
+                //PerceptionFov: No inertia while you're not overweight (on/off)
+
+                //[Vitality]
+                //VitalityBuffBleedChanceRed: Lower chance to start bleeding
+                //VitalityBuffSurviobilityInc: Lower chance to die from losing a limb
+                //VitalityBuffRegeneration: Regenerate health in combat (on/off)
+                //VitalityBuffBleedStop: All bleeds stop on their own (on/off)
+
+                //[Health]
+                //HealthBreakChanceRed: Lower chance to fracture a limb
+                //HealthEnergy: Energy drains slower
+                //HealthHydration: Hydration drains slower
+                //HealthEliteAbsorbDamage: Absorb part of the damage you take (on/off)
+
+                //[Stress Resistance]
+                //StressPainChance: Pain doesn't last as long
+                //StressTremor: Tremors shake your aim less
+                //StressBerserk: Go berserk when your health gets low (on/off)
+
+                //[Metabolism]
+                //MetabolismRatioPlus: Food and drinks have stronger positive effects
+                //MetabolismMiscDebuffTime: Negative effects of stimulants, food and drinks don't last as long
+                //MetabolismEliteBuffNoDyhydration: No damage from exhaustion and dehydration (on/off)
+
+                //[Immunity]
+                //ImmunityMiscEffects: Weaker negative effects from stimulants, food and drinks
+                //ImmunityPoisonBuff: Weaker poison
+                //ImmunityPainKiller: Painkillers last longer
+                //ImmunityPoisonChance: Chance to not get poisoned at all, at elite level
+                //ImmunityMiscEffectsChance: Chance to not get negative effects from stimulants, food and drinks, at elite level
+
+                //[Perception]
+                //PerceptionLootDot: Interact with loot without having to look at it as precisely
+                //PerceptionmEliteNoIdea: Notice loot right next to you without looking at it (on/off)
+
+                //[Intellect]
+                //IntellectLearningSpeed: Examine items faster
+                //IntellectWeaponMaintance: Weapon repairs are more effective
+                //IntellectRepairPointsCostReduction: Repairs use up less of the repair kit
+                //IntellectEliteNaturalLearner: Examine items without needing a manual (on/off)
+                //IntellectEliteAmmoCounter: Shows how much ammo is left (on/off)
+                //IntellectEliteContainerScope: Guess what's in a container without searching it (on/off)
+
+                //[Attention]
+                //AttentionLootSpeed: Loot containers and bodies faster
+                //AttentionRareLoot: Examine items faster
+                //AttentionEliteLuckySearch: Chance to instantly find an item in a container, at elite level
+                //AttentionEliteExtraLootExp: Twice the EXP from looting (on/off)
+
+                //[Charisma]
+                //CharismaDailyQuestsRerollDiscount: Replacing operational tasks costs less
+                //CharismaHealingDiscount: Healing after a raid costs less
+                //CharismaInsuranceDiscount: Insurance costs less
+                //CharismaExfiltrationDiscount: Paid extracts cost less
+                //CharismaScavCaseDiscount: The Scav Case costs less, at elite level
+                //CharismaFenceRepPenaltyReduction: Lose less reputation with Fence, at elite level
+                //CharismaAdditionalDailyQuests: Extra daily operational tasks at elite level
+
+                //[Weapon skills]
+                //WeaponReloadBuff: Reload faster
+                //WeaponSwapBuff: Switch weapons faster
+                //WeaponRecoilBuff: Less recoil
+                //WeaponErgonomicsBuff: Better ergonomics
+                //WeaponDoubleActionRecoilReduceBuff: Less recoil when firing in double action. The game doesn't show it
+                //MountingErgonomicsGainPerLevel: Better ergonomics while the weapon is mounted. The game doesn't show it
+                //BipodErgonomicsGainPerLevel: Better ergonomics while using a bipod. The game doesn't show it
+                //WeaponDoubleMastering: Weapon mastering levels up faster, at elite level
+
+                //[Aim Drills]
+                //DrawSpeed: Aim down sights faster
+                //DrawSound: Aiming down sights makes less noise
+                //DrawTremor: Tremors are weaker for the first 2 seconds of aiming (on/off)
+                //DrawElite: Steady aim for the first 3 seconds, no matter your stamina. Weapon skills also have it (on/off)
+
+                //[Throwables]
+                //ThrowingStrengthBuff: Throw grenades with more strength
+                //ThrowingEnergyExpenses: Throwing uses less stamina
+                //ThrowingWeaponsBuffElite: Throwing uses no stamina, and being tired doesn't affect your accuracy (on/off)
+
+                //[Troubleshooting]
+                //TroubleFixing: Fix malfunctions faster
+                //TroubleFixingExamineMalfElite: Recognize malfunctions without examining the weapon (on/off)
+                //TroubleFixingDurElite: After fixing a malfunction caused by durability, another one is less likely (on/off)
+                //TroubleFixingMagElite: After fixing a malfunction caused by the magazine, another one is less likely (on/off)
+                //TroubleFixingAmmoElite: After fixing a malfunction caused by the ammo, another one is less likely (on/off)
+
+                //[Covert Movement]
+                //CovertMovementSoundVolume: Quieter footsteps on common surfaces
+                //CovertMovementLoud: Quieter footsteps on uncommon surfaces
+                //CovertMovementEquipment: Weapons and gear make less noise
+                //CovertMovementSpeed: Move faster while sneaking
+                //CovertMovementElite: Sneaking is equally quiet on all surfaces (on/off)
+
+                //[Search]
+                //SearchSpeed: Search containers and bodies faster
+                //SearchDouble: Search two containers at the same time (on/off)
+
+                //[Mag Drills]
+                //MagDrillsLoadSpeed: Load ammo into magazines faster
+                //MagDrillsUnloadSpeed: Unload ammo from magazines faster
+                //MagDrillsInventoryCheckSpeed: Check magazines faster from the context menu
+                //MagDrillsInventoryCheckAccuracy: Checking magazines from the context menu gives a more accurate ammo count
+                //MagDrillsInstantCheck: Magazines are checked as soon as you move them to your inventory (on/off)
+                //MagDrillsLoadProgression: Loading a magazine gets faster with every round (on/off)
+
+                //[Surgery]
+                //SurgerySpeed: Perform surgery faster
+                //SurgeryReducePenalty: Lose less maximum health from surgery
+
+                //[Light Vests]
+                //LightVestMoveSpeedPenaltyReduction: Light armor slows you down less
+                //LightVestMeleeWeaponDamageReduction: Take less melee damage through light armor
+                //LightVestRepairDegradationReduction: Light armor loses less maximum durability when repaired
+                //LightVestBleedingProtection: Light armor stops bleeds where it covers you (on/off)
+                //LightVestDeteriorationChanceOnRepairReduce: Lower chance for light armor to wear out when repaired (on/off)
+
+                //[Heavy Vests]
+                //HeavyVestMoveSpeedPenaltyReduction: Heavy armor slows you down less
+                //HeavyVestBluntThroughputDamageReduction: Take less blunt damage through heavy armor
+                //HeavyVestRepairDegradationReduction: Heavy armor loses less maximum durability when repaired
+                //HeavyVestNoBodyDamageDeflectChance: Heavy armor in good condition has a chance to deflect bullets (on/off)
+                //HeavyVestDeteriorationChanceOnRepairReduce: Lower chance for heavy armor to wear out when repaired (on/off)
+
+                //[Weapon Maintenance]
+                //WeaponDurabilityLossOnShotReduce: Weapons lose less durability when fired
+                //WearAmountRepairGunsReducePerLevel: Weapons lose less maximum durability when repaired with a kit
+                //WearChanceRepairGunsReduceEliteLevel: Lower chance for weapons to wear out when repaired with a kit (on/off)
+
+                //[Crafting]
+                //CraftingSingleTimeReduce: Craft items faster
+                //CraftingContinueTimeReduce: Repeating productions are faster, except for the Bitcoin Farm
+                //CraftingElite: Craft up to two different items at once in the same area (on/off)
+
+                //[Hideout Management]
+                //HideoutResourceConsumption: Fuel, air filters and water filters last longer
+                //HideoutZoneBonusBoost: Stronger percentage bonuses from hideout areas
+                //HideoutExtraSlots: 2 more slots for fuel, water filters, air filters and bitcoins (on/off)
+
+                //The game has these but no skill uses them, so multiplying them only does something if another mod brings them back
+                //[unused]
+                //MetabolismEnergyExpenses: Energy and hydration drain slower
+                //MetabolismPhysicsForget: Physical skills are forgotten slower
+                //MetabolismEliteNoForget: Physical skills are never forgotten
+                //MetabolismPoisonTime: Poison doesn't last as long
+                //HealthOfflineRegenerationInc: Regenerate health faster outside of raids
+                //HealthElitePosion: Immunity to poison
+                //PerceptionHearing: Hear from further away
+                //CharismaBuff1: Lower cash prices from traders
+                //CharismaBuff2: Gain reputation with traders faster
+                //CharismaEliteBuff1: Be the first to get trading news (on/off)
+                //CharismaEliteBuff2: More profit from every transaction
+                //AimMasterSpeed: Aim down sights faster
+                //AimMasterWiggle: Less barrel sway right after aiming
+                //AimMasterElite: Aim down sights faster (on/off)
+                //RecoilControlImprove: Better recoil control
+                //RecoilControlElite: Better recoil control
+                //ProneMovementSpeed: Move faster while prone
+                //ProneMovementVolume: Make less noise while prone
+                //ProneMovementElite: Move faster while prone (on/off)
+                //ThrowingSpeedBuff: Throw faster
+                //WeaponStiffHands: Better ergonomics
             }
         },
 

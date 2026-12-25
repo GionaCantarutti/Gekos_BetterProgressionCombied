@@ -49,4 +49,18 @@ namespace gekos_api.Game.Skills
             Gained?.Invoke(__instance.Id, ref __result);
         }
     }
+
+    //While a bot is being created the game checks all of its magazines, which gives it Mag Drills XP, and only afterwards marks it as a bot.
+    //If that XP is enough to level up, which takes very high XP multipliers, the player gets notified as if it was their own skill.
+    //All that the original method does is show that notification
+    class BotLevelUpNotificationHook : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(LocalPlayer), nameof(LocalPlayer.OnSkillLevelChanged));
+        }
+
+        [PatchPrefix]
+        private static bool Prefix(LocalPlayer __instance) => __instance.IsYourPlayer;
+    }
 }

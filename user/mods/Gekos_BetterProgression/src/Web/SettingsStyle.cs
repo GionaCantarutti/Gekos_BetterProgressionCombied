@@ -108,6 +108,11 @@ public static class SettingsStyle
         .gk .entry.preset { border-left-color:var(--preset); }
         .gk .entry.user { border-left-color:var(--mine); }
         .gk .entry .key { min-width:0; flex:1 1 150px; overflow-wrap:anywhere; }
+        .gk .buff { display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; min-width:0; }
+        .gk .buff .id { overflow-wrap:anywhere; }
+        .gk .buff .dim { flex-basis:100%; font-size:12.5px; }
+        .gk .from-skill { padding:0 7px; border:1px solid var(--line); border-radius:8px; color:var(--dim); font-size:11.5px; line-height:16px; white-space:nowrap; }
+        .gk .from-skill.none { border-style:dashed; font-style:italic; }
         .gk .entry .values { flex:2 1 240px; }
 
         .gk .picker { position:relative; display:inline-block; }
@@ -115,6 +120,8 @@ public static class SettingsStyle
         .gk .picker ul { position:absolute; z-index:35; top:34px; left:0; width:400px; max-width:80vw; max-height:320px; overflow:auto; margin:0; padding:4px; list-style:none; background:#2b3039; border:1px solid #454c58; border-radius:6px; box-shadow:0 6px 20px #0008; }
         .gk .picker li button { width:100%; text-align:left; background:none; border:none; display:flex; justify-content:space-between; gap:10px; }
         .gk .picker li button:hover, .gk .picker li button.on { background:#39404b; }
+        .gk .picker ul.wide { width:520px; }
+        .gk .picker .from-skill { border-color:#5b6372; }
         .gk .picker li .dim { font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
         .gk .picker .more { position:sticky; bottom:-4px; margin:4px -4px -4px; padding:4px; background:#2b3039; border-top:1px solid #454c58; }
         .gk .picker .none { padding:5px 12px; color:#ff8f7d; }
