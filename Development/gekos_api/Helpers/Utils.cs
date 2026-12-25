@@ -1,6 +1,4 @@
-using EFT;
 using SPTushonka.Reflection.Il2Cpp;
-using SPTushonka.Reflection.Utils;
 using System;
 using System.IO;
 using UnityEngine;
@@ -19,12 +17,6 @@ namespace gekos_api.Helpers
             if (asset == null) throw new Exception($"Bundle {bundlePath} has no asset called {assetName}");
 
             return asset;
-        }
-
-        //Null while there's no session yet, such as when the game is starting up
-        public static Profile GetPlayerProfile()
-        {
-            return ClientAppUtils.GetClientApp()?.GetClientBackEndSession()?.Profile;
         }
     }
 }

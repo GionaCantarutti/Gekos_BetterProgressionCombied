@@ -1,13 +1,14 @@
 using EFT;
+using gekos_api.Game;
+using gekos_api.Game.Skills;
 using gekos_api.Helpers;
 using gekos_api.Logic;
-using gekos_api.Patches;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace gekos_api
+namespace gekos_api.Features.SkillPoints
 {
     //Skill points of the PMC that is currently logged in, and which skills they apply to
     static class SkillPointsState
@@ -47,14 +48,14 @@ namespace gekos_api
         //Loads the points of the logged in PMC whenever the profile changes
         public static void Refresh()
         {
-            Profile profile = ModUtils.GetPlayerProfile();
+            Profile profile = Characters.Pmc();
             if (profile == null) return;
 
             Active current = active;
             if (current != null
                 && current.Profile.Pointer == profile.Pointer
-                && current.PrestigeLevel == Prestige(profile)
-                && current.RegistrationDate == profile.Info.RegistrationDate)
+                && current.PrestigeLevel == profile.Prestige()
+                && current.RegistrationDate == profile.RegistrationDate())
             {
                 return;
             }
@@ -62,17 +63,10 @@ namespace gekos_api
             Activate(profile);
         }
 
-        //The level is stored per game mode, and SPT uses the PvE one. SelectedPrestigeLevel must not be used here:
-        //the player can switch which mode's prestige is on display, and that would reset the points
-        private static int Prestige(Profile profile)
-        {
-            return Math.Max(profile.Info.GetPrestigeLevel(EGameMode.Pve), profile.Info.GetPrestigeLevel(EGameMode.Regular));
-        }
-
         private static void Activate(Profile profile)
         {
-            int prestige = Prestige(profile);
-            int registration = profile.Info.RegistrationDate;
+            int prestige = profile.Prestige();
+            int registration = profile.RegistrationDate();
 
             ProfileSave save = store.Load(profile.Id);
             bool dirty = false;
@@ -155,7 +149,7 @@ namespace gekos_api
                 AddCopy(profile.Skills);
             }
             //The bonuses calculated while the profile was being built don't include the allocated points yet
-            UpdateBuffs(profile.Skills);
+            profile.Skills.RecalculateBonuses();
         }
 
         private static void AddCopy(SkillManager skills)
@@ -171,31 +165,16 @@ namespace gekos_api
         public static bool IsOwned(Skill skill)
         {
             Active current = active;
-            if (current == null || skill == null || skill is FakeSkill) return false;
+            if (current == null || !skill.IsReal()) return false;
 
-            SkillManager manager = skill.SkillManager;
-            if (manager == null) return false;
-            return manager.Pointer == current.SkillsPointer || copyPointers.Contains(manager.Pointer);
+            IntPtr owner = skill.OwnerPointer();
+            return owner != IntPtr.Zero && (owner == current.SkillsPointer || copyPointers.Contains(owner));
         }
 
         public static float Allocated(ESkillId skill)
         {
             Active current = active;
             return current != null && current.Allocated.TryGetValue(skill, out float value) ? value : 0;
-        }
-
-        public static int NativeLevel(BaseSkill skill)
-        {
-            bool previous = LevelMode.Native;
-            LevelMode.Native = true;
-            try
-            {
-                return skill.GetLevelForValue(skill.ClampCurrent(skill.Current));
-            }
-            finally
-            {
-                LevelMode.Native = previous;
-            }
         }
 
         public static int AvailablePoints()
@@ -206,31 +185,26 @@ namespace gekos_api
             float spent = 0;
             foreach (KeyValuePair<ESkillId, float> entry in current.Allocated)
             {
-                int native = current.Profile.Skills.TryGetSkill(entry.Key, out Skill skill) ? NativeLevel(skill) : 0;
+                int native = current.Profile.Skills.TryGetSkill(entry.Key, out Skill skill) ? skill.NativeLevel() : 0;
                 spent += SkillMath.Spent(native, entry.Value, Config.automaticallyRefundOverflows);
             }
 
-            return SkillMath.Available(current.Profile.Info.Level * Config.skillPointsPerLevel, spent);
+            return SkillMath.Available(current.Profile.Level() * Config.skillPointsPerLevel, spent);
         }
 
-        public static bool CanChangePoints(Skill skill)
-        {
-#pragma warning disable CS0618 //The game marks it as obsolete but offers no replacement
-            return !InGameStatus.InRaid && IsOwned(skill);
-#pragma warning restore CS0618
-        }
+        public static bool CanChangePoints(Skill skill) => !Characters.InRaid && IsOwned(skill);
 
         public static bool CanAllocate(Skill skill)
         {
             if (!CanChangePoints(skill)) return false;
 
-            int cap = SkillMath.AllocationCap(active.Profile.Info.Level, Config.limitToPlayerLevel, Config.playerLevelSkillCapMultiplier);
-            return SkillMath.CanAllocate(NativeLevel(skill), Allocated(skill.Id), AvailablePoints(), cap);
+            int cap = SkillMath.AllocationCap(active.Profile.Level(), Config.limitToPlayerLevel, Config.playerLevelSkillCapMultiplier);
+            return SkillMath.CanAllocate(skill.NativeLevel(), Allocated(skill.Id), AvailablePoints(), cap);
         }
 
         public static bool CanDeallocate(Skill skill)
         {
-            return CanChangePoints(skill) && Config.enableDeallocation && SkillMath.CanDeallocate(NativeLevel(skill), Allocated(skill.Id));
+            return CanChangePoints(skill) && Config.enableDeallocation && SkillMath.CanDeallocate(skill.NativeLevel(), Allocated(skill.Id));
         }
 
         public static bool TryAllocate(Skill skill)
@@ -243,7 +217,7 @@ namespace gekos_api
         public static bool TryDeallocate(Skill skill)
         {
             if (!CanDeallocate(skill)) return false;
-            Set(skill.Id, SkillMath.Deallocate(NativeLevel(skill), Allocated(skill.Id)));
+            Set(skill.Id, SkillMath.Deallocate(skill.NativeLevel(), Allocated(skill.Id)));
             return true;
         }
 
@@ -261,7 +235,7 @@ namespace gekos_api
             Active current = active;
             if (current == null) return;
 
-            UpdateBuffs(current.Profile.Skills);
+            current.Profile.Skills.RecalculateBonuses();
 
             List<SkillManager> others;
             lock (copies)
@@ -269,24 +243,7 @@ namespace gekos_api
                 others = copies.Where(c => c.Pointer != current.SkillsPointer).ToList();
             }
 
-            foreach (SkillManager manager in others) UpdateBuffs(manager);
-        }
-
-        private static void UpdateBuffs(SkillManager manager)
-        {
-            if (manager?.Skills == null) return;
-
-            foreach (Skill skill in manager.Skills)
-            {
-                try
-                {
-                    skill.UpdateRules();
-                }
-                catch (Exception e)
-                {
-                    Plugin.LogSource.LogError($"Failed to update the bonuses of {skill.Id}: {e}");
-                }
-            }
+            foreach (SkillManager manager in others) manager.RecalculateBonuses();
         }
     }
 }

@@ -4,10 +4,10 @@ using SPTushonka.Reflection.Patching;
 using System.Linq;
 using System.Reflection;
 
-namespace gekos_api.Patches
+namespace gekos_api.Game
 {
     //Blocks Scav raids with the same flag the game uses for accounts that are banned from playing as a Scav
-    internal class DisableScav : ModulePatch
+    class BlockScavSelectionHook : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
@@ -17,14 +17,14 @@ namespace gekos_api.Patches
 
         //Set beforehand so that the PMC is the one that gets selected
         [PatchPrefix]
-        static void Prefix(MatchMakerSideSelectionScreen __instance)
+        private static void Prefix(MatchMakerSideSelectionScreen __instance)
         {
             __instance._scavDisabled = true;
         }
 
         //The last thing the original does is to set the flag depending on the actual bans of the account
         [PatchPostfix]
-        static void Postfix(MatchMakerSideSelectionScreen __instance)
+        private static void Postfix(MatchMakerSideSelectionScreen __instance)
         {
             __instance._scavDisabled = true;
         }
