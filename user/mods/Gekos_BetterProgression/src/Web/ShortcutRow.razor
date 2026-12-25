@@ -1,0 +1,24 @@
+@* Edits an entry of a list of multipliers from somewhere else on the page *@
+<div class="row" data-shortcut="@Shortcut.Id">
+    <span class="label"><span class="name">@Shortcut.Title</span><span class="tip alias" tabindex="0">alias<span>This is the same setting as "@Shortcut.Target[^1]" in "@List". Changing it in one place also changes it in the other.</span></span><Tip Doc="@Shortcut.Doc" Option="@Shortcut.Id" /></span>
+    <div class="value"><input type="number" step="any" min="0" value="@(State.Draft.Get(Shortcut.Target)?.ToJsonString() ?? "1")" @onchange="Set" @key="State.Draft.Version" aria-label="@Shortcut.Title" /></div>
+    <span class="from"><Origin Path="Shortcut.Target" /></span>
+</div>
+
+@code {
+    [CascadingParameter] public EditorState State { get; set; } = null!;
+    [Parameter, EditorRequired] public Shortcut Shortcut { get; set; } = null!;
+
+    private string List => $"{SettingsUi.Title(Shortcut.Target[^3])} > {SettingsUi.Title(Shortcut.Target[^2])}";
+
+    private void Set(ChangeEventArgs e)
+    {
+        if (double.TryParse(e.Value?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out double number) && double.IsFinite(number))
+        {
+            //Not being in the list is the same as 1
+            if (number == 1 && !State.Draft.IsInBaseline(Shortcut.Target)) State.Draft.Remove(Shortcut.Target);
+            else State.Draft.Set(Shortcut.Target, JsonValue.Create(number));
+        }
+        State.Changed();
+    }
+}

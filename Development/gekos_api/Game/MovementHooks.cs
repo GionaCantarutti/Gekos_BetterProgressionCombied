@@ -1,3 +1,4 @@
+using Comfort.Common;
 using EFT;
 using EFT.InventoryLogic;
 using gekos_api.Logic;
@@ -52,6 +53,65 @@ namespace gekos_api.Game
         protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(MovementContext), nameof(MovementContext.UpdateVaultingSpeedLimit));
         [PatchPrefix] private static void Prefix(out bool __state) => __state = SpeedCalculation.Start();
         [PatchFinalizer] private static void Finalizer(bool __state) => SpeedCalculation.Running = __state;
+    }
+
+    //Lets a feature change how much speed a character gains from its level. The game keeps the result until the level changes
+    class SpeedGainHook : ModulePatch
+    {
+        //Gets the skills of the character
+        public static Func<SkillManager, float> Multiplier;
+
+        //The game's walking speeds go from 0 to 1
+        private const float MAX_WALK = 1f;
+
+        protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(MovementContext), nameof(MovementContext.UpdateStrengthCurveCache));
+
+        [PatchPostfix]
+        private static void Postfix(MovementContext __instance)
+        {
+            if (Multiplier == null) return;
+            try
+            {
+                Player player = __instance._player;
+                float multiplier = Multiplier(player.Skills);
+                if (multiplier == 1f)
+                {
+                    if (player.IsYourPlayer) SpeedLimiterHook.Headroom = 1f;
+                    return;
+                }
+
+                //X is the speed at level 0
+                GlobalConfiguration config = Singleton<GlobalConfiguration>.Instance;
+                float walk = __instance.MaxSpeed, sprint = __instance.SprintingSpeed;
+                __instance.MaxSpeed = Math.Min(MAX_WALK, SkillMath.MultiplyGain(config.WalkSpeed.x, walk, multiplier));
+                __instance.SprintingSpeed = SkillMath.MultiplyGain(config.SprintSpeed.x, sprint, multiplier);
+
+                //The game adds 1 to the sprinting speed when it uses it
+                SpeedLimiterHook.Headroom = Math.Max(1f, Math.Max(__instance.MaxSpeed / walk, (__instance.SprintingSpeed + 1f) / (sprint + 1f)));
+            }
+            catch (Exception e)
+            {
+                Hooks.Failed("change the speed of a character", e);
+            }
+        }
+    }
+
+    //In raids the game doesn't let the player move faster than what it expects from their level. It works out that limit on its own,
+    //so it has to go up together with the speed. Only the character being played has a limiter
+    class SpeedLimiterHook : ModulePatch
+    {
+        public static float Headroom = 1f;
+
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(SpeedLimiter), nameof(SpeedLimiter.Update), new[] { typeof(EPlayerState), typeof(int), typeof(float) });
+        }
+
+        [PatchPostfix]
+        private static void Postfix(SpeedLimiter __instance)
+        {
+            if (Headroom > 1f) __instance.Speed *= Headroom;
+        }
     }
 
     //Gets the inertia, from 0 to 1, that the game would give to a character, how much it carries and between which weights it's overweight

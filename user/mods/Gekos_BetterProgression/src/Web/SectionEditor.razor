@@ -1,5 +1,9 @@
 @inject SettingsService Settings
 @* All the options of a section, sections inside of it get their own box. What turns a section on or off goes next to its title instead of being listed *@
+@foreach (var shortcut in Shortcuts.In(Path).Where(Matches))
+{
+    <ShortcutRow Shortcut="shortcut" @key="shortcut.Id" />
+}
 @foreach (var option in OptionTypes.OptionsOf(Type).Where(IsShown))
 {
     string[] path = [.. Path, option.Name];
@@ -59,10 +63,18 @@
             || SettingsUi.Title(path[^1]).Contains(Filter, StringComparison.OrdinalIgnoreCase);
     }
 
+    private bool Matches(Shortcut shortcut)
+    {
+        return Filter.Length == 0
+            || shortcut.Title.Contains(Filter, StringComparison.OrdinalIgnoreCase)
+            || shortcut.Doc.Contains(Filter, StringComparison.OrdinalIgnoreCase);
+    }
+
     private bool Matches(string[] path, Type type)
     {
         return MatchesName(path)
             || Settings.DocOf(path).Contains(Filter, StringComparison.OrdinalIgnoreCase)
+            || Shortcuts.In(path).Any(Matches)
             || (OptionTypes.ShapeOf(type) == OptionShape.Section && OptionTypes.OptionsOf(type).Any(option => !State.IsHidden([.. path, option.Name]) && Matches([.. path, option.Name], option.PropertyType)));
     }
 }

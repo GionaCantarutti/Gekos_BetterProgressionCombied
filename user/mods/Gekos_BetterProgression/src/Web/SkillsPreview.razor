@@ -1,3 +1,4 @@
+@inject NameService Names
 @* How fast skills level up during a raid *@
 @if (Settings.enable)
 {
@@ -11,7 +12,7 @@
         </table>
         @if (Settings.customMultipliers.skillXPMultipliers.Count > 0)
         {
-            <p class="dim">Different for: @string.Join(", ", Settings.customMultipliers.skillXPMultipliers.Select(skill => $"{skill.Key} (another x{Number(skill.Value)})"))</p>
+            <p class="dim">Different for: @string.Join(", ", Settings.customMultipliers.skillXPMultipliers.Select(skill => $"{Names.NameOf(IdKind.Skill, skill.Key) ?? skill.Key} (another x{Number(skill.Value)})"))</p>
         }
     </article>
 }

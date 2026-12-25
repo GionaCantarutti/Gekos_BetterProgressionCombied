@@ -253,7 +253,14 @@ public class SettingsDraft
         Version++;
     }
 
-    public void Reset(IReadOnlyList<string> path) => Set(path, Find(Baseline, path)?.DeepClone());
+    public bool IsInBaseline(IEnumerable<string> path) => Find(Baseline, path) is not null;
+
+    public void Reset(IReadOnlyList<string> path)
+    {
+        //Entries that the player added to a list have nothing to go back to
+        if (Find(Baseline, path) is { } original) Set(path, original.DeepClone());
+        else Remove(path);
+    }
 
     public void ResetAll()
     {

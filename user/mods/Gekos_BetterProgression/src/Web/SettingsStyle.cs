@@ -76,6 +76,7 @@ public static class SettingsStyle
 
         .gk .explained { position:relative; cursor:help; text-decoration:underline dotted; text-underline-offset:3px; }
         .gk .tip { position:relative; flex:none; width:16px; height:16px; border-radius:50%; border:1px solid var(--dim); color:var(--dim); font-size:11px; line-height:14px; text-align:center; cursor:help; }
+        .gk .tip.alias { width:auto; border-radius:8px; padding:0 6px; white-space:nowrap; }
         .gk .tip.vibe { width:auto; border-radius:8px; padding:0 6px; border-color:var(--vibe); color:var(--vibe); white-space:nowrap; }
         .gk .tip > span, .gk .explained > span { display:none; position:absolute; z-index:30; left:50%; top:22px; transform:translateX(-30%); width:max-content; max-width:430px; padding:9px 12px; background:#2b3039; border:1px solid #454c58; border-radius:6px; color:var(--text); font-size:13px; font-weight:400; line-height:1.45; text-align:left; white-space:pre-line; box-shadow:0 6px 20px #0008; }
         .gk .top .tip > span { transform:translateX(-85%); }

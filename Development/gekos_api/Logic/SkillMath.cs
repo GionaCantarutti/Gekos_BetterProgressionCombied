@@ -58,6 +58,12 @@ namespace gekos_api.Logic
             return Math.Max(0f, allocated - Overflow(native, allocated) - 1);
         }
 
+        //Multiplies only what was gained on top of the starting value
+        public static float MultiplyGain(float start, float value, float multiplier)
+        {
+            return start + (value - start) * Math.Max(0f, multiplier);
+        }
+
         //Repairs values that could be found in a damaged or hand edited save
         public static float Sanitize(float allocated)
         {

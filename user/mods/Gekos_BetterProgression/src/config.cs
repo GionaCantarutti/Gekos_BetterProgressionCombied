@@ -147,6 +147,7 @@ public record GekoConfig
         {
             public bool enable { get; set; }
             public double inertiaReductionPerLevel { get; set; }
+            public bool eliteRemovesInertia { get; set; }
             public required XpSources xp { get; set; }
 
             public record XpSources

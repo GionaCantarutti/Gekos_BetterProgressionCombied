@@ -212,119 +212,119 @@
 
                 //Complete list of all buffs that can be modified:
 
-                //EnduranceBuffEnduranceInc
-                //EnduranceBuffJumpCostRed
-                //EnduranceBuffBreathTimeInc
-                //EnduranceBuffRestorationTimeRed
-                //EnduranceBreathElite
-                //EnduranceHands
-                //StrengthBuffLiftWeightInc
-                //StrengthBuffSprintSpeedInc
-                //StrengthBuffJumpHeightInc
-                //StrengthBuffThrowDistanceInc
-                //StrengthBuffMeleePowerInc
-                //StrengthBuffElite
-                //StrengthBuffMeleeCrits
-                //StrengthBuffAim
-                //VitalityBuffBleedChanceRed
-                //VitalityBuffSurviobilityInc
-                //VitalityBuffRegeneration
-                //VitalityBuffBleedStop
-                //HealthBreakChanceRed
-                //HealthOfflineRegenerationInc
-                //HealthEnergy
-                //HealthHydration
-                //HealthEliteAbsorbDamage
-                //HealthElitePosion
-                //StressPainChance
-                //StressTremor
-                //StressBerserk
-                //MetabolismRatioPlus
-                //MetabolismEnergyExpenses
-                //MetabolismPhysicsForget
-                //MetabolismPhysicsForget2
-                //MetabolismEliteBuffNoDyhydration
-                //MetabolismEliteNoForget
-                //PerceptionHearing
-                //PerceptionFov
-                //PerceptionLootDot
-                //PerceptionmEliteNoIdea
-                //IntellectLearningSpeed
-                //IntellectWeaponMaintance
-                //IntellectEliteNaturalLearner
-                //IntellectEliteAmmoCounter
-                //IntellectEliteContainerScope
-                //IntellectRepairPointsCostReduction
-                //AttentionLootSpeed
-                //AttentionRareLoot
-                //AttentionEliteLuckySearch
-                //AttentionEliteExtraLootExp
-                //MagDrillsLoadSpeed
-                //MagDrillsUnloadSpeed
-                //MagDrillsInventoryCheckSpeed
-                //MagDrillsInventoryCheckAccuracy
-                //MagDrillsInstantCheck
-                //MagDrillsLoadProgression
-                //CharismaBuff1
-                //CharismaBuff2
-                //CharismaEliteBuff1
-                //CharismaEliteBuff2
-                //CharismaDailyQuestsRerollDiscount
-                //CharismaHealingDiscount
-                //CharismaInsuranceDiscount
-                //CharismaExfiltrationDiscount
-                //CharismaScavCaseDiscount
-                //CharismaFenceRepPenaltyReduction
-                //CharismaAdditionalDailyQuests
-                //WeaponReloadBuff
-                //WeaponRecoilBuff
-                //WeaponSwapBuff
-                //DrawSpeed
-                //DrawElite
-                //DrawTremor
-                //DrawSound
-                //AimMasterElite
-                //AimMasterWiggle
-                //AimMasterSpeed
-                //RecoilControlImprove
-                //RecoilControlElite
-                //CovertMovementSoundVolume
-                //ProneMovementSpeed
-                //ProneMovementVolume
-                //ProneMovementElite
-                //TroubleFixing
-                //TroubleFixingAmmoElite
-                //TroubleFixingExamineMalfElite
-                //WeaponErgonomicsBuff
-                //WeaponDoubleMastering
+                //EnduranceBuffEnduranceInc: Increases stamina
+                //EnduranceBuffJumpCostRed: Reduces jump stamina drain
+                //EnduranceBuffBreathTimeInc: Increases breath holding time
+                //EnduranceBuffRestorationTimeRed: Reduces breath recovery time
+                //EnduranceBreathElite: Breathing is independent of energy
+                //EnduranceHands: Increases arm endurance
+                //StrengthBuffLiftWeightInc: Increases carrying weight
+                //StrengthBuffSprintSpeedInc: Increases walking and sprinting speed
+                //StrengthBuffJumpHeightInc: Increases jump height
+                //StrengthBuffThrowDistanceInc: Increases throw distance
+                //StrengthBuffMeleePowerInc: Increases melee strike power
+                //StrengthBuffElite: Weapons equipped on sling and on back don't count towards total character weight
+                //StrengthBuffMeleeCrits: Increases chance to deal critical melee damage
+                //StrengthBuffAim: Reduces stamina drain while aiming
+                //VitalityBuffBleedChanceRed: Reduces bleeding chance
+                //VitalityBuffSurviobilityInc: Reduces chance of death from losing a limb
+                //VitalityBuffRegeneration: Increases health regeneration in combat
+                //VitalityBuffBleedStop: All bleedings stop on their own
+                //HealthBreakChanceRed: Reduces limb fracture chance
+                //HealthOfflineRegenerationInc: Increases off-raid health regeneration
+                //HealthEnergy: Reduces energy consumption
+                //HealthHydration: Reduces dehydration rate
+                //HealthEliteAbsorbDamage: Damage absorption
+                //HealthElitePosion: Poison immunity
+                //StressPainChance: Reduces pain shock chance
+                //StressTremor: Reduces tremor oscillation
+                //StressBerserk: Berserk mode access
+                //MetabolismRatioPlus: Increases food and drink positive effects
+                //MetabolismEnergyExpenses: Reduces energy consumption and dehydration rate
+                //MetabolismPhysicsForget: Reduces the rate of forgetting Physical skills
+                //MetabolismPhysicsForget2: Reduces inertia (Athletics)
+                //MetabolismEliteBuffNoDyhydration: You don't receive damage from exhaustion and dehydration
+                //MetabolismEliteNoForget: You don't forget any Physical skills
+                //PerceptionHearing: Increases hearing distance
+                //PerceptionFov: No inertia while not overweight (Athletics, can't be multiplied)
+                //PerceptionLootDot: Increases loot detection radius
+                //PerceptionmEliteNoIdea: Loot proximity notification
+                //IntellectLearningSpeed: Increases item examination speed
+                //IntellectWeaponMaintance: Increases weapon repair effectiveness
+                //IntellectEliteNaturalLearner: You do not need a manual for item examination
+                //IntellectEliteAmmoCounter: Ammo counter
+                //IntellectEliteContainerScope: Guess container contents without searching
+                //IntellectRepairPointsCostReduction: Reduces repair kit durability consumption
+                //AttentionLootSpeed: Increases looting speed
+                //AttentionRareLoot: Increases item examination speed
+                //AttentionEliteLuckySearch: Increases chance to instantly find an item in a container
+                //AttentionEliteExtraLootExp: Doubles your looting EXP
+                //MagDrillsLoadSpeed: Increases ammo loading speed
+                //MagDrillsUnloadSpeed: Increases ammo unloading speed
+                //MagDrillsInventoryCheckSpeed: Increases magazine check speed through the context menu
+                //MagDrillsInventoryCheckAccuracy: Increases magazine check accuracy through the context menu
+                //MagDrillsInstantCheck: Magazine is checked instantly when moved to your inventory
+                //MagDrillsLoadProgression: Magazine loading is performed faster with every loaded round
+                //CharismaBuff1: Reduces traders' cash prices
+                //CharismaBuff2: Increases traders' reputation rate
+                //CharismaEliteBuff1: You are the first to know the latest trading news
+                //CharismaEliteBuff2: Increases profit from every transaction
+                //CharismaDailyQuestsRerollDiscount: Reduces operational task replacement cost
+                //CharismaHealingDiscount: Reduces after-raid healing services prices
+                //CharismaInsuranceDiscount: Reduces insurance services prices
+                //CharismaExfiltrationDiscount: Reduces paid exfil prices
+                //CharismaScavCaseDiscount: Adds a discount to Scav Case prices
+                //CharismaFenceRepPenaltyReduction: Reduces Fence reputation penalty
+                //CharismaAdditionalDailyQuests: Adds one more daily operational task
+                //WeaponReloadBuff: Increases reload speed
+                //WeaponRecoilBuff: Reduces weapon recoil
+                //WeaponSwapBuff: Increases weapon switching speed
+                //DrawSpeed: Increases aiming speed
+                //DrawElite: Steady aim for the first 3 seconds with any stamina condition
+                //DrawTremor: Reduces the tremor effect for the first 2 seconds while aiming
+                //DrawSound: Reduces aiming sound
+                //AimMasterElite: Increases aiming speed
+                //AimMasterWiggle: Increases AimMasterWiggle
+                //AimMasterSpeed: Increases aiming speed
+                //RecoilControlImprove: Improves recoil control
+                //RecoilControlElite: Improves recoil control
+                //CovertMovementSoundVolume: Reduces noise level of footsteps on common surfaces
+                //ProneMovementSpeed: Increases prone movement speed
+                //ProneMovementVolume: Decreases prone movement volume
+                //ProneMovementElite: Increases prone movement speed
+                //TroubleFixing: Increases troubleshooting speed
+                //TroubleFixingAmmoElite: Reduces weapon cartridge malfunction chance after fixing a malfunction from the same source
+                //TroubleFixingExamineMalfElite: Malfunction type identification doesn't require weapon examination
+                //WeaponErgonomicsBuff: Improves weapon ergonomics
+                //WeaponDoubleMastering: Doubles mastering gain
                 //WeaponDoubleActionRecoilReduceBuff
-                //WeaponStiffHands
-                //ThrowingStrengthBuff
-                //ThrowingEnergyExpenses
-                //ThrowingWeaponsBuffElite
-                //CovertMovementSpeed
-                //CovertMovementElite
-                //CovertMovementLoud
-                //CovertMovementEquipment
-                //SearchSpeed
-                //SearchDouble
-                //SurgeryReducePenalty
-                //SurgerySpeed
-                //HideoutResourceConsumption
-                //HideoutZoneBonusBoost
-                //HideoutExtraSlots
-                //CraftingElite
-                //CraftingSingleTimeReduce
-                //CraftingContinueTimeReduce
-                //MetabolismPoisonTime
-                //MetabolismMiscDebuffTime
-                //ImmunityMiscEffects
-                //ImmunityPoisonBuff
-                //ImmunityPainKiller
-                //ImmunityPoisonChance
-                //ImmunityMiscEffectsChance
-                //WeaponDurabilityLossOnShotReduce
-                //WearAmountRepairGunsReducePerLevel
+                //WeaponStiffHands: Increases weapon ergonomics
+                //ThrowingStrengthBuff: Increases throw strength
+                //ThrowingEnergyExpenses: Reduces required throw energy
+                //ThrowingWeaponsBuffElite: Throwables don't require energy and fatigue does not affect their accuracy
+                //CovertMovementSpeed: Increases covert movement speed
+                //CovertMovementElite: Covert movement becomes equally quiet on all surfaces
+                //CovertMovementLoud: Reduces noise level of footsteps on uncommon surfaces
+                //CovertMovementEquipment: Reduces noise level of weapons and equipment
+                //SearchSpeed: Increases search speed
+                //SearchDouble: Search two containers at a time
+                //SurgeryReducePenalty: Reduces surgery HP penalty
+                //SurgerySpeed: Increases surgery speed
+                //HideoutResourceConsumption: Reduces fuel, air and water filter consumption rate
+                //HideoutZoneBonusBoost: Increases all percentage bonuses from Hideout zones
+                //HideoutExtraSlots: +2 fuel canister slots
+                //CraftingElite: Ability to craft up to two different items in a zone at once
+                //CraftingSingleTimeReduce: Reduces item crafting time
+                //CraftingContinueTimeReduce: Reduces all cyclic production time (except Bitcoin Farm)
+                //MetabolismPoisonTime: Reduces poison effect time
+                //MetabolismMiscDebuffTime: Reduces negative effect time of stimulants, food, water
+                //ImmunityMiscEffects: Reduces all negative effects from stimulants, food, water
+                //ImmunityPoisonBuff: Reduces poison effect force
+                //ImmunityPainKiller: Increases painkiller action time
+                //ImmunityPoisonChance: Increases chance to gain immunity to poisons
+                //ImmunityMiscEffectsChance: Chance to gain immunity to negative effects from stimulants, food, water
+                //WeaponDurabilityLossOnShotReduce: Reduces gun wear while shooting
+                //WearAmountRepairGunsReducePerLevel: Reduces wear amount when using repair kits
             }
         },
 
@@ -359,12 +359,20 @@
         //Splits Strength into two skills. Strength keeps carry weight, melee, throwing and aiming stamina, while the new Athletics skill takes over walking and sprinting speed and jump height
         //Athletics also reduces inertia. At elite level there's no inertia at all until you're overweight, then it gradually comes back up to the normal reduction as you get close to the maximum weight
         //Existing characters start with as many levels in Athletics as they have in Strength, and any skill points they put into Strength are refunded once
-        //Bots and Scavs aren't affected. In skillXPMultipliers this skill is called Taskperformance
+        //Bots and Scavs aren't affected
+        //How much speed and jump height it gives and its overall XP rate are set in customMultipliers, like for every other skill:
+        //  Speed: StrengthBuffSprintSpeedInc in skillBuffMultipliers
+        //  Jump height: StrengthBuffJumpHeightInc in skillBuffMultipliers
+        //  XP: Taskperformance in skillXPMultipliers
+        //The settings page also shows them right here
         "athletics": {
             "enable": true,
 
             //How much inertia each level removes, 0.01 is 1% per level. Only inertia is affected, never speed, stamina or anything else that depends on weight
             "inertiaReductionPerLevel": 0.01,
+
+            //If true, at elite level there's no inertia at all until you're overweight. If false elite level only has the normal reduction
+            "eliteRemovesInertia": true,
 
             //What gives XP to Athletics. All values are before skill fatigue and before the multiplier of 0.65 that the game applies to most skills
             "xp": {

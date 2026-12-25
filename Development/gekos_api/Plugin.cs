@@ -58,6 +58,8 @@ namespace gekos_api
                 Hooks.Enable(new BonusesHook());
             });
 
+            Try("speed multiplier", SkillBonusMultipliers.EnableSpeed);
+
             Try("magazine speed", () =>
             {
                 if (ConfigHandler.GetSkillsConfig().enable) MagazineSpeed.Enable();

@@ -36,6 +36,7 @@ A build without warnings only proves that the hooks run, not that the game still
 
 - `Game/Skills/LevelHooks.cs`: which methods need the level with or without skill points.
 - `InertiaHook` in `Game/MovementHooks.cs`: that `BaseInertiaLimits` is only used to calculate inertia.
+- `SpeedGainHook` and `SpeedLimiterHook` in `Game/MovementHooks.cs`: that the speed is calculated once per level change, and that the limiter works out the highest allowed speed on its own.
 - `SpeedCalculation` in `Game/MovementHooks.cs`: that speed comes from the level of Strength and is calculated in those three methods.
 - `AthleticsSkill.cs`: that the game still doesn't use the skill and bonus IDs that Athletics takes over. They are also in `AthleticsChanges.cs` on the server.
 

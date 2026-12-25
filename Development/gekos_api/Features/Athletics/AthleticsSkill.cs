@@ -4,7 +4,7 @@ using gekos_api.Game.Skills;
 using gekos_api.Helpers;
 using gekos_api.Logic;
 using System;
-using System.Linq;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace gekos_api.Features.Athletics
@@ -55,10 +55,9 @@ namespace gekos_api.Features.Athletics
 
             strength.TakeBonus(jump);
             strength.TakeBonus(speed);
-            skills.AddAfter(strength, ID, new[]
-            {
-                speed, jump, AddedSkills.NewBonus(INERTIA, config.inertiaReductionPerLevel), AddedSkills.NewEliteBonus(INERTIA_ELITE)
-            });
+            var bonuses = new List<SkillManager.Buff> { speed, jump, AddedSkills.NewBonus(INERTIA, config.inertiaReductionPerLevel) };
+            if (config.eliteRemovesInertia) bonuses.Add(AddedSkills.NewEliteBonus(INERTIA_ELITE));
+            skills.AddAfter(strength, ID, bonuses);
         }
 
         private static void ChangeLevel(Skill skill, ref int level)
