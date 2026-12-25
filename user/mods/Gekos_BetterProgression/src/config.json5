@@ -364,7 +364,7 @@
         //  Speed: StrengthBuffSprintSpeedInc in skillBuffMultipliers
         //  Jump height: StrengthBuffJumpHeightInc in skillBuffMultipliers
         //  XP: Taskperformance in skillXPMultipliers
-        //The ones for speed and jump height only multiply what you gain from levels, never what you have at level 0. For example level 50 makes you jump 20% higher in the base game, and with a multiplier of 2 that becomes 40%
+        //The ones for speed and jump height only multiply what you gain from levels, never what you have at level 0. For example level 50 gives a jump bonus of 20% in the base game, and with a multiplier of 2 that becomes 40%
         //The settings page also shows them right here
         "athletics": {
             "enable": true,
