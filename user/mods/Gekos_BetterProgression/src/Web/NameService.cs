@@ -16,7 +16,7 @@ public record NamedId(string Id, string Name, string Detail);
 /// Knows everything that can be written in the options that refer to something in the game, and what it's called
 /// </summary>
 [Injectable(InjectionType.Singleton)]
-public partial class NameService(Context context, LocaleService localeService)
+public partial class NameService(Context context, LocaleService localeService, Seasons.SeasonalCharacterMod seasonalCharacter, SPTarkov.Server.Core.Models.Spt.Tables.SeasonTable seasons, IReadOnlyList<SPTarkov.Server.Core.Models.Spt.Mod.SptMod> mods)
 {
     private const string SECURE_CONTAINER = "5448bf274bdc2dfc2f8b456a";
     private static readonly string[] FIRE_MODES = ["manual", "semiauto", "burst", "fullauto"];
@@ -95,6 +95,13 @@ public partial class NameService(Context context, LocaleService localeService)
         foreach (string mode in FIRE_MODES) Add(mode, null, "", IdKind.FireMode);
         foreach (string stat in AlgoRebalance.Magazines.HigherIsBetter.Keys) Add(stat, null, "", IdKind.MagazineStat);
 
+        foreach (var mod in mods) Add(mod.ModMetadata.ModGuid, mod.ModMetadata.Name, mod.ModMetadata.ModGuid, IdKind.Mod);
+
+        if (seasonalCharacter.IsConnected)
+        {
+            foreach (var modifier in seasons.Perks.Personal) Add(modifier.Id, seasonalCharacter.NameOf(modifier.Id), $"{seasonalCharacter.SeasonOf(modifier.Id)}, {modifier.Points:+0;-0} points", IdKind.Modifier);
+        }
+
         return result;
     }
 
@@ -114,6 +121,9 @@ public partial class NameService(Context context, LocaleService localeService)
     public string ItemName(string id) => NameOf(IdKind.Item, id) ?? id;
     public string TraderName(string id) => NameOf(IdKind.Trader, id) ?? id;
     public string ShortNameOf(MongoId item) => Text($"{item} ShortName") ?? ItemName(item);
+
+    /// <summary>What a season modifier does, the way the game says it</summary>
+    public string? ModifierDescription(string id) => Text($"{id} description") is { } text ? System.Text.RegularExpressions.Regex.Replace(text, "<[^>]*>", "").Trim() : null;
 
     public string Price(IEnumerable<BarterScheme>? price)
     {

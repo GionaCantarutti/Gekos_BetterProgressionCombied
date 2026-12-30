@@ -44,6 +44,13 @@ namespace gekos_api.Logic
             return available >= 1 && native + (int)Math.Floor(allocated) < cap;
         }
 
+        //How many of the allocated points can stay if they can't bring the skill past the cap
+        public static float AllowedPoints(int native, float allocated, int cap)
+        {
+            if (cap >= MaxLevel || native + (int)Math.Floor(allocated) <= cap) return allocated;
+            return Math.Min(allocated, Math.Max(0, cap - native));
+        }
+
         public static bool CanDeallocate(int native, float allocated)
         {
             //A natively maxed skill can't be lowered

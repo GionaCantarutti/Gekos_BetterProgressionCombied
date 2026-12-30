@@ -1,0 +1,18 @@
+@* Opens the editor for a text in dev mode. Players never see it. It can be inside of buttons, so clicking it must not click those too *@
+@if (Editing is { IsOn: true } && (Option is not null || Id is not null))
+{
+    <span class="pen" role="button" tabindex="0" title="Edit this text" @onclick="Open" @onclick:stopPropagation="true" @onclick:preventDefault="true" @onkeydown="OnKey" @onkeydown:stopPropagation="true" data-pen="@(Id ?? string.Join('.', Option!))">✎</span>
+}
+
+@code {
+    [CascadingParameter] public TextEditing? Editing { get; set; }
+    [Parameter] public string[]? Option { get; set; }
+    [Parameter] public string? Id { get; set; }
+
+    private void Open() => Editing!.Edit(new TextTarget(Id is null ? Option : null, Id));
+
+    private void OnKey(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or " ") Open();
+    }
+}

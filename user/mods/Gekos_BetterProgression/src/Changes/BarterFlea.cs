@@ -25,17 +25,14 @@ public static class BarterFlea
     //Flea market prices are only final once the server generates the first offers, so it can't be read earlier than that
     private static Lazy<List<(MongoId id, double price)>> requestable = null!;
 
-    //Has to run before FleaChanges, which marks almost everything as not tradable on the flea market
-    public static bool Apply(Context context, RagfairConfig ragfairConfig, RagfairPriceService ragfairPriceService, RandomUtil randomUtil)
+    /// <summary>Works out what barters can ask for. Also needed without the barter only flea market, for characters that only trade for items</summary>
+    public static void Prepare(Context context, RagfairConfig ragfairConfig, RagfairPriceService ragfairPriceService, RandomUtil randomUtil)
     {
         config = context.config.fleaMarketChanges.barterOnly;
         priceService = ragfairPriceService;
         random = randomUtil;
 
-        var items = context.tables.Templates.Items;
         var requestableIds = RequestableItems(context, ragfairConfig);
-        if (requestableIds.Count == 0) throw new Exception("There are no items that barters could ask for");
-
         requestable = new(() => requestableIds
             .Select(id => (id, price: config.requestedItemPrices.TryGetValue(id, out var custom)
                 ? custom
@@ -43,6 +40,18 @@ public static class BarterFlea
             .Where(item => item.price > 0)
             .OrderBy(item => item.price)
             .ToList());
+        CanBarter = requestableIds.Count > 0;
+    }
+
+    public static bool CanBarter { get; private set; }
+
+    //Has to run before FleaChanges, which marks almost everything as not tradable on the flea market
+    public static bool Apply(Context context, RagfairConfig ragfairConfig, RagfairPriceService ragfairPriceService, RandomUtil randomUtil)
+    {
+        Prepare(context, ragfairConfig, ragfairPriceService, randomUtil);
+        if (!CanBarter) throw new Exception("There are no items that barters could ask for");
+
+        var items = context.tables.Templates.Items;
 
         new BarterOffersPatch().Enable();
         if (config.hideUnmatchedOffers) new HideUnmatchedOffersPatch().Enable();
@@ -100,6 +109,11 @@ public static class BarterFlea
     //The server falls back to money when no item has a fitting price, this never does. Returns an empty list if the offer shouldn't be listed
     public static List<BarterScheme> CreateBarter(IEnumerable<Item> offerItems)
     {
+        return CreateBarter(offerItems, () => priceService.GetDynamicOfferPriceForOffer(offerItems, Money.ROUBLES, false));
+    }
+
+    public static List<BarterScheme> CreateBarter(IEnumerable<Item> offerItems, Func<double> priceInRoubles)
+    {
         var soldItem = offerItems.First().Template;
         var pool = requestable.Value.Where(item => item.id != soldItem).ToList();
 
@@ -109,7 +123,7 @@ public static class BarterFlea
 
         for (int i = 0; i < attempts; i++)
         {
-            double price = priceService.GetDynamicOfferPriceForOffer(offerItems, Money.ROUBLES, false) * config.priceMultiplier;
+            double price = priceInRoubles() * config.priceMultiplier;
             int count = random.GetInt(MinCount, MaxCount);
             var options = Fitting(pool, price, count);
 

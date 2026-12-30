@@ -1,0 +1,77 @@
+@inject SettingsService Settings
+@* Changes one text in dev mode. Saved right away in the source code, it has nothing to do with the settings being edited *@
+<div class="text-editor" role="dialog" aria-label="Edit text" @onkeydown="OnKey" data-text-editor>
+    @if (Target.Option is { } option)
+    {
+        <h3>@string.Join(" › ", option)</h3>
+        <label>Name <input @bind="title" @bind:event="oninput" maxlength="120" data-text-title /></label>
+        @if (hasDoc)
+        {
+            <label>Tooltip <textarea rows="9" @bind="doc" @bind:event="oninput" data-text-doc></textarea></label>
+            <p class="dim">Saved as the comment in config.json5. Every line is a line of the comment.@(isVibeCoded ? " The line that marks it as vibe-coded is kept." : "")</p>
+        }
+    }
+    else
+    {
+        <h3>@Target.Id</h3>
+        <label>Text <textarea rows="5" @bind="text" @bind:event="oninput" data-text-text></textarea></label>
+        @if (blanks.Count > 0) { <p class="dim">Filled in by the page: @string.Join(", ", blanks)</p> }
+    }
+    @if (problem is not null) { <p class="missing" data-text-problem>@problem</p> }
+    <div>
+        <button type="button" class="primary" @onclick="Save" data-text-save>Save</button>
+        <button type="button" class="quiet" @onclick="() => Editing.Edit(null)" data-text-cancel>Cancel</button>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter] public TextEditing Editing { get; set; } = null!;
+    [Parameter, EditorRequired] public TextTarget Target { get; set; } = null!;
+
+    private TextTarget? loaded;
+    private string title = "";
+    private string doc = "";
+    private string text = "";
+    private bool hasDoc;
+    private bool isVibeCoded;
+    private List<string> blanks = [];
+    private string? problem;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(loaded, Target)) return;
+        loaded = Target;
+        problem = null;
+        if (Target.Option is { } option)
+        {
+            title = SettingsUi.TitleOf(option);
+            hasDoc = OptionTypes.IsOption(option);
+            doc = SettingsUi.WithoutMark(Settings.DocOf(option));
+            isVibeCoded = Settings.IsVibeCoded(option);
+        }
+        else
+        {
+            text = Texts.Raw(Target.Id!);
+            blanks = Texts.BlanksOf(text);
+        }
+    }
+
+    private void Save()
+    {
+        try
+        {
+            if (Target.Option is { } option) Settings.SaveOptionTexts(option, title, hasDoc ? doc : null);
+            else Texts.Save(Target.Id!, text);
+            Editing.Edit(null);
+        }
+        catch (Exception e)
+        {
+            problem = e.Message;
+        }
+    }
+
+    private void OnKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") Editing.Edit(null);
+    }
+}

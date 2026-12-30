@@ -13,7 +13,6 @@ namespace gekos_api.Features.SkillPoints
             LevelReadHook.LevelRead += AddAllocatedPoints;
             SkillIconShownHook.Shown += SkillPointButtonsFactory.AddTo;
             SkillIconRedrawnHook.Redrawn += SkillPointButtons.RedrawXpOf;
-            SkillsScreenShownHook.Shown += AvailablePointsLabel.Show;
 
             Hooks.Enable(new SkillIconShownHook(), new SkillIconRedrawnHook(), new SkillsScreenShownHook());
         }

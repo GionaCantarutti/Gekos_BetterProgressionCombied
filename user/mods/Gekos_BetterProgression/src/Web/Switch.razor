@@ -1,6 +1,6 @@
 @* The switch that turns a whole module on or off *@
 <label class="switch @(IsOn ? "on" : "")">
-    <span>@(IsOn ? "On" : "Off")</span>
+    <span>@(IsOn ? Texts.Of("switch.on") : Texts.Of("switch.off"))</span>
     <input type="checkbox" checked="@IsOn" @onchange="Set" data-path="@string.Join('.', Path)" aria-label="@Label" />
 </label>
 

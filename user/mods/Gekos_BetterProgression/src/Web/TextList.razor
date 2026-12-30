@@ -1,0 +1,27 @@
+@inject SettingsService Settings
+@* Every text of the page in dev mode, also the ones without a place for a pencil, such as what shows up when hovering something *@
+<h2>All texts</h2>
+<p class="lead">Changes are saved right away in config.json5 and texts.json5 in the source code, and players get them with the next build.</p>
+<p><input placeholder="Search texts" @bind="filter" @bind:event="oninput" data-text-filter /></p>
+<section class="group" data-text-list>
+    <header><h3>Options</h3></header>
+    @foreach (var path in OptionTypes.Titled().Where(path => Matches(string.Join('.', path), SettingsUi.TitleOf(path), Settings.DocOf(path))))
+    {
+        <div class="text-row" @key="@string.Join('.', path)"><b><OptionName Path="path" /></b><span>@SettingsUi.WithoutMark(Settings.DocOf(path))</span><code>@string.Join('.', path)</code></div>
+    }
+</section>
+<section class="group">
+    <header><h3>Everything else</h3></header>
+    @foreach (string id in Texts.Ids.Where(id => Matches(id, Texts.Raw(id))))
+    {
+        <div class="text-row" @key="id"><span>@Texts.Raw(id)<Pen Id="@id" /></span><code>@id</code></div>
+    }
+</section>
+
+@code {
+    [CascadingParameter] public TextEditing? Editing { get; set; }
+
+    private string filter = "";
+
+    private bool Matches(params string[] texts) => texts.Any(text => text.Contains(filter.Trim(), StringComparison.OrdinalIgnoreCase));
+}

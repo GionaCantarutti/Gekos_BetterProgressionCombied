@@ -12,31 +12,31 @@
         <article class="container @(id == Starter ? "starter" : "")" @key="id" data-container="@id">
             <header>
                 <h3><IdName Kind="IdKind.SecureContainer" Id="@id" /></h3>
-                <label title="New profiles start with this container. It doesn't change profiles that already exist"><input type="radio" name="starter" checked="@(id == Starter)" @onchange="() => SetStarter(id)" /> Starter</label>
+                <label title="@Texts.Of("containers.starterWhy")"><input type="radio" name="starter" checked="@(id == Starter)" @onchange="() => SetStarter(id)" /> <Say Id="containers.starter" /></label>
             </header>
-            <p class="dim"><b>@slots</b> slots @if (baseSlots != slots) { <span class="@(slots > baseSlots ? "better" : "worse")">(@baseSlots in the base game)</span> }</p>
+            <p class="dim"><b>@slots</b> <Say Id="containers.slots" /> @if (baseSlots != slots) { <span class="@(slots > baseSlots ? "better" : "worse")"><Say Id="containers.before" Args="@([("slots", baseSlots)])" /></span> }</p>
             @if (isResized)
             {
                 <GridSizes Path="path" />
                 <footer>
                     <Origin Path="path" />
                     <span class="grow"></span>
-                    <button type="button" class="quiet" @onclick="() => { State.Draft.Remove(path); State.Changed(); }">Use the base game size</button>
+                    <button type="button" class="quiet" @onclick="() => { State.Draft.Remove(path); State.Changed(); }"><Say Id="containers.reset" /></button>
                 </footer>
             }
             else
             {
                 <GridSizes ReadOnlySizes="Base.SizesOf(id)" />
-                <footer><span class="dim">Base game size</span><span class="grow"></span><button type="button" @onclick="() => Resize(id)" data-resize>Change size</button></footer>
+                <footer><span class="dim"><Say Id="containers.unchanged" /></span><span class="grow"></span><button type="button" @onclick="() => Resize(id)" data-resize><Say Id="containers.change" /></button></footer>
             }
             @if (variants > 0)
             {
-                <p class="dim">Also resizes @variants @(variants == 1 ? "variant" : "variants") of it</p>
+                <p class="dim"><Say Id="@(variants == 1 ? "containers.variant" : "containers.variants")" Args="@([("count", variants)])" /></p>
             }
         </article>
     }
 </div>
-<p><IdInput Kind="IdKind.SecureContainer" OnAdd="Resize" Label="Change another container" /></p>
+<p><IdInput Kind="IdKind.SecureContainer" OnAdd="Resize" Label="@Texts.Of("containers.another")" /></p>
 
 @code {
     private static readonly string[] SIZES = [nameof(GekoConfig.secureContainerProgression), nameof(GekoConfig.SecureContainerProgression.sizeChanges)];

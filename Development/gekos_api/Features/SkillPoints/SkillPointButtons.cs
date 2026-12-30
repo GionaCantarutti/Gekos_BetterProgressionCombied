@@ -46,7 +46,7 @@ namespace gekos_api.Features.SkillPoints
             icon.RedrawLevel(skill);
             RedrawXp();
             UpdateAll();
-            AvailablePointsLabel.Refresh();
+            PointsNumbers.Refresh();
         }
 
         public void RedrawXp() => icon.RedrawXp(skill);

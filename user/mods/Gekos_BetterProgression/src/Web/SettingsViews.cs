@@ -3,8 +3,13 @@ namespace GekosBetterProgression.Web;
 /// <summary>
 /// One of the entries on the left of the settings page. Shows the options of a section, big sections are split between several of them
 /// </summary>
-public record SettingsView(string Id, string Title, params string[] Path)
+public record SettingsView(string Id, params string[] Path)
 {
+    /// <summary>Views that aren't called like the option they show have a name among the texts of the page</summary>
+    public string? TextId { get; init; }
+
+    public string Title => TextId is null ? SettingsUi.TitleOf(Path) : Texts.Of(TextId);
+
     /// <summary>Only show these options of the section. Null for all of them</summary>
     public string[]? Only { get; init; }
     public string[] Except { get; init; } = [];
@@ -53,19 +58,19 @@ public static class SettingsViews
     public static readonly SettingsView[] Modules = OptionTypes.OptionsOf(typeof(GekoConfig))
         .Where(option => !ELSEWHERE.Contains(option.Name))
         .OrderBy(option => option.PropertyType.GetProperty("enable") is null) //The ones without a switch at the end
-        .Select(option => new SettingsView(option.Name, SettingsUi.Title(option.Name), option.Name)).ToArray();
+        .Select(option => new SettingsView(option.Name, option.Name)).ToArray();
 
     public static readonly SettingsView[] Rebalancing =
     [
-        new(REBALANCING, "Basics", REBALANCING) { Except = [AMMO, WEAPONS, .. EXCEPTIONS], HasPreview = true },
-        new("ammo", "Ammo", REBALANCING, AMMO) { HasPreview = true, Offers = OfferKind.Ammo },
-        new("weapons", "Weapons", REBALANCING, WEAPONS) { Except = [UPSHIFT, MAGAZINES], HasPreview = true, Offers = OfferKind.Weapon },
-        new("power", "Weapon power levels", REBALANCING, WEAPONS, UPSHIFT) { HasPreview = true, Offers = OfferKind.Weapon },
-        new("magazines", "Magazines", REBALANCING, WEAPONS, MAGAZINES) { HasPreview = true, Offers = OfferKind.Magazine },
-        new("exceptions", "Exceptions", REBALANCING) { Only = EXCEPTIONS, HasPreview = true }
+        new(REBALANCING, REBALANCING) { TextId = "views.basics", Except = [AMMO, WEAPONS, .. EXCEPTIONS], HasPreview = true },
+        new("ammo", REBALANCING, AMMO) { TextId = "views.ammo", HasPreview = true, Offers = OfferKind.Ammo },
+        new("weapons", REBALANCING, WEAPONS) { TextId = "views.weapons", Except = [UPSHIFT, MAGAZINES], HasPreview = true, Offers = OfferKind.Weapon },
+        new("power", REBALANCING, WEAPONS, UPSHIFT) { TextId = "views.power", HasPreview = true, Offers = OfferKind.Weapon },
+        new("magazines", REBALANCING, WEAPONS, MAGAZINES) { TextId = "views.magazines", HasPreview = true, Offers = OfferKind.Magazine },
+        new("exceptions", REBALANCING) { TextId = "views.exceptions", Only = EXCEPTIONS, HasPreview = true }
     ];
 
-    public static readonly SettingsView[] Other = [new(nameof(GekoConfig.dev), SettingsUi.Title(nameof(GekoConfig.dev)), nameof(GekoConfig.dev))];
+    public static readonly SettingsView[] Other = [new(nameof(GekoConfig.dev), nameof(GekoConfig.dev))];
 
     public static readonly SettingsView[] All = [.. Modules, .. Rebalancing, .. Other];
 

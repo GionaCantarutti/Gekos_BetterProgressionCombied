@@ -1,0 +1,82 @@
+@inject EventService Events
+@inject SaveServer Saves
+@* Changes the events of characters that already exist. Saved right away, because it isn't one of the settings *@
+<section class="group" data-character-events>
+    <header><h3><Say Id="events.title" /></h3><Tip TextId="events.tip" /></header>
+    @if (!Events.IsOn)
+    {
+        <p class="dim padded">@(Events.HasFika ? Texts.Of("events.fika") : Texts.Of("events.off"))</p>
+    }
+    else if (Events.Offered.Count == 0 && Events.OfferedSeasons.Count == 0)
+    {
+        <p class="dim padded"><Say Id="events.nothing" /></p>
+    }
+    else if (Characters.Count == 0)
+    {
+        <p class="dim padded"><Say Id="events.noCharacters" /></p>
+    }
+    else
+    {
+        @foreach (var (id, name, level) in Characters)
+        {
+            var chosen = Events.ChosenBy(id);
+            string season = Events.SeasonOf(id);
+            <div class="row tall" @key="id" data-character="@id">
+                <span class="label"><span><span class="name">@name</span> <span class="dim">@Texts.Of("events.level", ("level", level))</span></span></span>
+                <div class="value"><div><div class="tabs">
+                    <button type="button" class="@(chosen.Count == 0 ? "on" : "")" @onclick="() => Set(id, [], season)" data-event="none"><Say Id="events.none" /></button>
+                    @foreach (var choice in Events.Offered)
+                    {
+                        <button type="button" class="@(chosen.Contains(choice.id) ? "on" : "")" title="@choice.description" @onclick="() => Toggle(id, chosen, choice.id)" data-event="@choice.id">@choice.name</button>
+                    }
+                </div>
+                @if (Events.OfferedSeasons.Count > 0)
+                {
+                    <div class="tabs" aria-label="@Texts.Of("events.season")">
+                        <button type="button" class="@(season == "" ? "on" : "")" @onclick="() => Set(id, chosen, string.Empty)" data-season="usual"><Say Id="events.usualSeason" /></button>
+                        @foreach (var choice in Events.OfferedSeasons)
+                        {
+                            <button type="button" class="@(season == choice.id ? "on" : "")" @onclick="() => Set(id, chosen, choice.id)" data-season="@choice.id">@choice.name</button>
+                        }
+                    </div>
+                }
+                </div></div>
+                <span class="dim">@(saved == id ? Texts.Of("top.saved") : "")</span>
+            </div>
+        }
+        @if (Events.MaxEvents > 1) { <p class="dim padded"><Say Id="events.max" Args="@([("count", Events.MaxEvents)])" /></p> }
+    }
+    @if (Events.IsOn && Events.SeasonProblem is { } why) { <p class="dim padded" data-season-problem>@why</p> }
+    @if (problem is not null) { <p class="missing padded">@problem</p> }
+</section>
+
+@code {
+    private MongoId? saved;
+    private string? problem;
+
+    private List<(MongoId id, string name, int level)> Characters => Saves.GetProfiles()
+        .Where(profile => profile.Value.CharacterData?.PmcData?.Info?.Nickname is { Length: > 0 })
+        .Select(profile => (profile.Key, profile.Value.CharacterData!.PmcData!.Info!.Nickname!, profile.Value.CharacterData.PmcData.Info.Level ?? 1))
+        .OrderBy(character => character.Item2).ToList();
+
+    private Task Toggle(MongoId id, List<string> chosen, string choice)
+    {
+        if (chosen.Contains(choice)) return Set(id, chosen.Where(other => other != choice), Events.SeasonOf(id));
+        //The one that was picked first makes room
+        return Set(id, chosen.Append(choice).TakeLast(Events.MaxEvents), Events.SeasonOf(id));
+    }
+
+    private async Task Set(MongoId id, IEnumerable<string> events, string season)
+    {
+        try
+        {
+            await Events.Choose(id, events.ToList(), season);
+            saved = id;
+            problem = null;
+        }
+        catch (Exception e)
+        {
+            problem = $"Nothing was saved: {e.Message}";
+        }
+    }
+}

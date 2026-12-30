@@ -14,12 +14,13 @@
         bool hasSwitch = option.PropertyType.GetProperty(ENABLE) is not null;
         <section class="group" @key="name" data-section="@name">
             <header>
-                <h3>@SettingsUi.Title(option.Name)</h3><Tip Doc="@Settings.DocOf(path)" Option="@name" />
+                <h3><OptionName Path="path" /></h3><Tip Doc="@Settings.DocOf(path)" Option="@name" />
                 <span class="grow"></span>
                 @if (hasSwitch)
                 {
                     <Origin Path="[.. path, ENABLE]" />
-                    <Switch Path="[.. path, ENABLE]" Label="@SettingsUi.Title(option.Name)" />
+                    <HiddenModifiers Path="[.. path, ENABLE]" />
+                    <Switch Path="[.. path, ENABLE]" Label="@SettingsUi.TitleOf(path)" />
                 }
             </header>
             <div class="@(hasSwitch && !State.Draft.IsOn([.. path, ENABLE]) ? "off" : "")">
@@ -31,7 +32,7 @@
     {
         bool isTall = OptionTypes.ShapeOf(option.PropertyType) is OptionShape.List or OptionShape.Dictionary && !OptionTypes.IsPair(option.PropertyType);
         <div class="row @(isTall ? "tall" : "")" @key="name" data-option="@name">
-            <span class="label"><span class="name">@SettingsUi.Title(option.Name)</span><Tip Doc="@Settings.DocOf(path)" Option="@name" /></span>
+            <span class="label"><span class="name"><OptionName Path="path" /></span><Tip Doc="@Settings.DocOf(path)" Option="@name" /><HiddenModifiers Path="path" /></span>
             <div class="value"><ValueEditor Path="path" Type="option.PropertyType" Option="option" /></div>
             <span class="from"><Origin Path="path" /></span>
         </div>
@@ -60,7 +61,7 @@
     {
         return Filter.Length == 0
             || path[^1].Contains(Filter.Replace(" ", ""), StringComparison.OrdinalIgnoreCase)
-            || SettingsUi.Title(path[^1]).Contains(Filter, StringComparison.OrdinalIgnoreCase);
+            || SettingsUi.TitleOf(path).Contains(Filter, StringComparison.OrdinalIgnoreCase);
     }
 
     private bool Matches(Shortcut shortcut)

@@ -1,0 +1,7 @@
+@* What an option is called *@
+@SettingsUi.TitleOf(Path)<Pen Option="Path" />
+
+@code {
+    [Parameter, EditorRequired] public string[] Path { get; set; } = [];
+    [CascadingParameter] public TextEditing? Editing { get; set; }
+}

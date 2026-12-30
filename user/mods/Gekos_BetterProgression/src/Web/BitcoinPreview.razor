@@ -1,22 +1,22 @@
 @inject BaseGame Base
 @* How the bitcoin farm grows with the graphics cards in it, as a graph *@
 <div class="tools">
-    <label>Show
+    <label><Say Id="bitcoin.show" />
         <select @bind="measure" data-measure>
-            <option value="@Measure.PerDay">bitcoins per day</option>
-            <option value="@Measure.Roubles">roubles per day</option>
-            <option value="@Measure.Hours">hours for each bitcoin</option>
-            <option value="@Measure.Full">hours until the farm is full</option>
+            <option value="@Measure.PerDay">@Texts.Of("bitcoin.perDay")</option>
+            <option value="@Measure.Roubles">@Texts.Of("bitcoin.roubles")</option>
+            <option value="@Measure.Hours">@Texts.Of("bitcoin.hours")</option>
+            <option value="@Measure.Full">@Texts.Of("bitcoin.full")</option>
         </select>
     </label>
-    <label>Compare with
+    <label><Say Id="compare.with" />
         <select @bind="compared" data-compared>
-            <option value="@Compared.Base">the base game</option>
-            <option value="@Compared.Saved">your saved settings</option>
-            <option value="@Compared.Nothing">nothing</option>
+            <option value="@Compared.Base">@Texts.Of("compare.base")</option>
+            <option value="@Compared.Saved">@Texts.Of("compare.saved")</option>
+            <option value="@Compared.Nothing">@Texts.Of("compare.nothing")</option>
         </select>
     </label>
-    <label>Up to
+    <label><Say Id="bitcoin.upTo" />
         <select @bind="most" data-most>
             @foreach (int cards in new[] { 10, 25, 50 }) { <option value="@cards">@cards graphics cards</option> }
         </select>
@@ -77,9 +77,9 @@
         </div>
     }
 </div>
-<p class="dim">@(measure == Measure.Roubles ? "Based on the value of a bitcoin, traders pay less than that. " : "")The bonuses of the hideout management skill aren't counted.</p>
+<p class="dim">@(measure == Measure.Roubles ? Texts.Of("bitcoin.value") + " " : "")<Say Id="bitcoin.note" /></p>
 <details>
-    <summary>Show as a table</summary>
+    <summary><Say Id="bitcoin.table" /></summary>
     <table class="facts wide">
         <tr><th>@Title</th>@foreach (var line in lines) { <th class="number">@line.name</th> }</tr>
         @foreach (int cards in Range.Where(cards => cards == 1 || cards % (most / 5) == 0))
@@ -116,9 +116,9 @@
     {
         get
         {
-            List<(string, string, Farm)> lines = [("These settings", "#338ced", FarmOf(Config))];
-            if (compared == Compared.Base) lines.Add(("Base game", "#e76624", BaseFarm));
-            if (compared == Compared.Saved) lines.Add(("Saved settings", "#00a888", FarmOf(State.Draft.BuildSaved())));
+            List<(string, string, Farm)> lines = [(Texts.Of("bitcoin.these"), "#338ced", FarmOf(Config))];
+            if (compared == Compared.Base) lines.Add((Texts.Of("bitcoin.base"), "#e76624", BaseFarm));
+            if (compared == Compared.Saved) lines.Add((Texts.Of("bitcoin.saved"), "#00a888", FarmOf(State.Draft.BuildSaved())));
             return lines;
         }
     }

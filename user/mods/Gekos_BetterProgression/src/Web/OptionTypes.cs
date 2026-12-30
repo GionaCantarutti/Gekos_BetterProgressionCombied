@@ -49,6 +49,37 @@ public static class OptionTypes
         return option!;
     }
 
+    /// <summary>If it's an option of its own and not part of the entries of a list</summary>
+    public static bool IsOption(IEnumerable<string> path)
+    {
+        var type = typeof(GekoConfig);
+        foreach (string name in path)
+        {
+            if (ShapeOf(type) != OptionShape.Section || type.GetProperty(name) is not { } option) return false;
+            type = option.PropertyType;
+        }
+        return true;
+    }
+
+    /// <summary>Everything that has a name on the page: options, what the entries of lists are made of and the choices of an option</summary>
+    public static IEnumerable<string[]> Titled() => Titled(typeof(GekoConfig), []).DistinctBy(path => string.Join('.', path));
+
+    private static IEnumerable<string[]> Titled(Type type, string[] above)
+    {
+        foreach (var option in section(type))
+        {
+            string[] path = [.. above, option.Name];
+            yield return path;
+
+            var inner = option.PropertyType;
+            while (ShapeOf(inner) is OptionShape.List or OptionShape.Dictionary) inner = ElementOf(inner);
+            if (inner.IsEnum) foreach (string choice in Enum.GetNames(inner)) yield return [choice];
+            if (ShapeOf(inner) == OptionShape.Section) foreach (var found in Titled(inner, path)) yield return found;
+        }
+
+        static IEnumerable<PropertyInfo> section(Type type) => OptionsOf(type).Where(option => option.Name != "enable");
+    }
+
     public static IdKind KindOf(PropertyInfo? option) => option?.GetCustomAttribute<IdsAttribute>()?.Kind ?? IdKind.None;
     public static IdKind ValueKindOf(PropertyInfo? option) => option?.GetCustomAttribute<IdsAttribute>()?.Values ?? IdKind.None;
 

@@ -1,4 +1,5 @@
 using EFT;
+using gekos_api.Features.Modifiers;
 using gekos_api.Game;
 using gekos_api.Game.Skills;
 using gekos_api.Helpers;
@@ -61,9 +62,34 @@ namespace gekos_api.Features.SkillPoints
             }
 
             allocatedPoints = allocated;
+            CharacterModifiers.Update();
+            dirty |= RefundForbidden(pmc.Profile);
             if (dirty) Persist(pmc);
 
             Plugin.LogSource.LogInfo("Skill points loaded for the current profile");
+        }
+
+        //After buying or removing one
+        public static void ModifiersChanged()
+        {
+            CharacterModifiers.Update();
+            if (RefundForbidden(PmcSkills.Current.Profile)) Persist(PmcSkills.Current);
+        }
+
+        //Some modifiers don't allow skill points in certain skills, or only up to a level. Taking away points gives them back
+        private static bool RefundForbidden(Profile profile)
+        {
+            var allowed = new Dictionary<ESkillId, float>(allocatedPoints);
+            foreach (KeyValuePair<ESkillId, float> entry in allocatedPoints)
+            {
+                if (!profile.Skills.TryGetSkill(entry.Key, out Skill skill)) continue;
+                allowed[entry.Key] = SkillMath.AllowedPoints(skill.NativeLevel(), entry.Value, CharacterModifiers.SkillCap(entry.Key, profile.Level()));
+            }
+            if (allowed.All(entry => entry.Value == allocatedPoints[entry.Key])) return false;
+
+            Plugin.LogSource.LogInfo("A modifier limits some skills, the points that went past that have been refunded");
+            allocatedPoints = allowed;
+            return true;
         }
 
         private static void Persist(PmcSkills.Pmc pmc)
@@ -98,7 +124,7 @@ namespace gekos_api.Features.SkillPoints
                 spent += SkillMath.Spent(native, entry.Value, Config.automaticallyRefundOverflows);
             }
 
-            return SkillMath.Available(profile.Level() * Config.skillPointsPerLevel, spent);
+            return SkillMath.Available(CharacterModifiers.Info.points.Earned(profile.Level(), Config.skillPointsPerLevel) - CharacterModifiers.Info.spentPoints, spent);
         }
 
         public static bool CanChangePoints(Skill skill) => !Characters.InRaid && PmcSkills.Owns(skill);
@@ -107,7 +133,8 @@ namespace gekos_api.Features.SkillPoints
         {
             if (!CanChangePoints(skill)) return false;
 
-            int cap = SkillMath.AllocationCap(PmcSkills.Current.Profile.Level(), Config.limitToPlayerLevel, Config.playerLevelSkillCapMultiplier);
+            int level = PmcSkills.Current.Profile.Level();
+            int cap = Math.Min(SkillMath.AllocationCap(level, Config.limitToPlayerLevel, Config.playerLevelSkillCapMultiplier), CharacterModifiers.SkillCap(skill.Id, level));
             return SkillMath.CanAllocate(skill.NativeLevel(), Allocated(skill.Id), AvailablePoints(), cap);
         }
 

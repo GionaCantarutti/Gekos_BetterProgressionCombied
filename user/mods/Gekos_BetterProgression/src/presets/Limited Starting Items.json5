@@ -1,0 +1,16 @@
+//Only a few categories (mostly meds and money) are allowed as starting items. A softer version of Zero to Hero
+{
+    "stashProgression": {
+        "removeStartingItems": [
+            "5422acb9af1c889c16000029", //Weapons
+            "543be6564bdc2df4348b4568", //Grenades
+            "5448fe124bdc2da5018b4567", //Weapon parts and magazines
+            "5485a8684bdc2da71d8b4567", //Ammo
+            "543be5cb4bdc2deb348b4568", //Ammo boxes
+            "543be5f84bdc2dd4348b456a", //Armor, headwear and other equipment
+            "5448e53e4bdc2d60728b4567", //Backpacks
+            "5448e5284bdc2dcb718b4567", //Chest rigs
+            "5795f317245977243854e041"  //Cases
+        ]
+    }
+}

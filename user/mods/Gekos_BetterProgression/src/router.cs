@@ -1,6 +1,8 @@
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.DI;
+using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Eft.Common;
+using SPTarkov.Server.Core.Models.Utils;
 using SPTarkov.Server.Core.Utils;
 using System;
 using System.Collections.Generic;
@@ -26,12 +28,27 @@ namespace GekosBetterProgression
             ),
             new RouteAction<EmptyRequestData>(
                 "/server-config-router/settingspage", async (_, _, _, _, _) => await callbacks.HandleGetSettingsPage()
+            ),
+            new RouteAction<EmptyRequestData>(
+                "/gekos-better-progression/modifiers", async (_, _, session, _, _) => await callbacks.HandleGetModifiers(session)
+            ),
+            new RouteAction<ModifierRequest>(
+                "/gekos-better-progression/modifiers/buy", async (_, request, session, _, _) => await callbacks.HandleBuyModifier(request, session)
+            ),
+            new RouteAction<ModifierRequest>(
+                "/gekos-better-progression/modifiers/undo", async (_, request, session, _, _) => await callbacks.HandleUndoModifier(request, session)
+            ),
+            new RouteAction<EmptyRequestData>(
+                "/gekos-better-progression/events", async (_, _, session, _, _) => await callbacks.HandleGetEvents(session)
+            ),
+            new RouteAction<EventsRequest>(
+                "/gekos-better-progression/events/new-character", async (_, request, session, _, _) => await callbacks.HandlePickEvents(request, session)
             )
         ])
     { }
 
     [Injectable]
-    public class Callbacks(JsonUtil jsonUtil, HttpResponseUtil httpResponseUtil, Context context, Web.LocalAddress localAddress)
+    public class Callbacks(JsonUtil jsonUtil, HttpResponseUtil httpResponseUtil, Context context, Web.LocalAddress localAddress, Seasons.ModifierShop shop, Events.EventService events)
     {
         public ValueTask<string> HandleGetSkillPointConfig()
         {
@@ -72,6 +89,26 @@ namespace GekosBetterProgression
             return new ValueTask<string>(jsonUtil.Serialize(new SettingsPageResponse(Web.SettingsUi.PAGE, localAddress.Port)));
         }
 
+        public ValueTask<string> HandleGetModifiers(MongoId session) => new(jsonUtil.Serialize(shop.Describe(session)));
+
+        public async ValueTask<string> HandleBuyModifier(ModifierRequest request, MongoId session)
+        {
+            return (await shop.Buy(session, request.id, request.price, request.availablePoints)).ToJsonString();
+        }
+
+        public async ValueTask<string> HandleUndoModifier(ModifierRequest request, MongoId session)
+        {
+            return (await shop.Undo(session, request.id, request.availablePoints)).ToJsonString();
+        }
+
+        public ValueTask<string> HandleGetEvents(MongoId session) => new(jsonUtil.Serialize(events.Describe(session)));
+
+        public ValueTask<string> HandlePickEvents(EventsRequest request, MongoId session)
+        {
+            events.PickForNewCharacter(session, request.events, request.season);
+            return new ValueTask<string>("{}");
+        }
+
         public ValueTask<string> HandleGetMiscConfig()
         {
             var refChanges = context.config.refChanges;
@@ -87,6 +124,19 @@ namespace GekosBetterProgression
 
             return new ValueTask<string>(jsonUtil.Serialize(response));
         }
+    }
+
+    public record ModifierRequest : IRequestData
+    {
+        public string? id { get; set; }
+        public int price { get; set; }
+        public int availablePoints { get; set; }
+    }
+
+    public record EventsRequest : IRequestData
+    {
+        public List<string> events { get; set; } = [];
+        public string? season { get; set; }
     }
 
     //localPort is only reachable from the PC the server runs on

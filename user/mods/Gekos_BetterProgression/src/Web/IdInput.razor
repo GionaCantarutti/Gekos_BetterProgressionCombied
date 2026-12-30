@@ -22,15 +22,15 @@
             }
             @if (matches.Count > shown)
             {
-                <li class="more"><button type="button" tabindex="-1" @onclick="() => shown += LIMIT" data-more><span>Show more</span><span class="dim">@((matches.Count - shown).ToString("#,0", CultureInfo.InvariantCulture)) not listed yet, type to narrow them down</span></button></li>
+                <li class="more"><button type="button" tabindex="-1" @onclick="() => shown += LIMIT" data-more><span>@Texts.Of("ids.more")</span><span class="dim">@((matches.Count - shown).ToString("#,0", CultureInfo.InvariantCulture)) not listed yet, type to narrow them down</span></button></li>
             }
             @if (matches.Count == 0)
             {
-                <li class="none">Nothing called "@text.Trim()" was found</li>
+                <li class="none">@Texts.Of("ids.nothingFound", ("search", text.Trim()))</li>
             }
             @if (IsAdding && text.Trim().Length > 0 && !Names.Exists(Kind, text.Trim()))
             {
-                <li><button type="button" tabindex="-1" @onclick="() => Pick(text.Trim())" data-anyway><span>Use "@text.Trim()" anyway</span></button></li>
+                <li><button type="button" tabindex="-1" @onclick="() => Pick(text.Trim())" data-anyway><span>@Texts.Of("ids.useAnyway", ("search", text.Trim()))</span></button></li>
             }
         </ul>
     }

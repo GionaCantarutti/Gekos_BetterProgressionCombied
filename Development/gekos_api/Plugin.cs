@@ -3,6 +3,7 @@ using BepInEx.Logging;
 using BepInEx.Unity.IL2CPP;
 using gekos_api.Features;
 using gekos_api.Features.Athletics;
+using gekos_api.Features.Modifiers;
 using gekos_api.Features.SkillPoints;
 using gekos_api.Game;
 using gekos_api.Game.Skills;
@@ -16,8 +17,9 @@ using UnityEngine;
 
 namespace gekos_api
 {
-    [BepInPlugin("com.geko.gekosbetterprogression", "Geko's Better Progression", "3.2.0")]
+    [BepInPlugin("com.geko.gekosbetterprogression", "Geko's Better Progression", "3.3.0")]
     [BepInDependency("com.sptushonka.core")]
+    [BepInDependency(SeasonalCharacterClient.GUID, BepInDependency.DependencyFlags.SoftDependency)]
     public class Plugin : BasePlugin
     {
         public static ManualLogSource LogSource;
@@ -77,6 +79,27 @@ namespace gekos_api
                 PmcSkills.Enable();
                 SkillPointsState.Initialize(pointsConfig, ConfigHandler.GetAthleticsConfig().enable);
                 SkillPointsFeature.Enable();
+            });
+
+            Try("numbers on the tabs", () =>
+            {
+                if (ConfigHandler.GetPointsConfig() is { enable: true, showPointsOnTab: true }) PointsNumbers.Enable();
+            });
+
+            //The server only turns this on if Seasonal Character is installed there
+            if (IL2CPPChainloader.Instance.Plugins.ContainsKey(SeasonalCharacterClient.GUID))
+            {
+                Try("buying modifiers", () =>
+                {
+                    if (ConfigHandler.GetModifiers().enable && ConfigHandler.GetPointsConfig().enable) ModifierShop.Enable();
+                });
+
+                Try("modifiers of new characters", CreationPage.Enable);
+            }
+
+            Try("prestige themes", () =>
+            {
+                if (ConfigHandler.GetEvents().enable) ThemePage.Enable();
             });
 
             Try("Athletics", () =>

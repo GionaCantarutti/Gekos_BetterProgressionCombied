@@ -4,8 +4,13 @@ namespace GekosBetterProgression.Web;
 /// An option that is also shown in another section, where it's easier to find and has a name that makes sense there.
 /// There's only one value, so changing it in one place also changes it in the other
 /// </summary>
-public record Shortcut(string Section, string Title, string Doc, params string[] Target)
+public record Shortcut(string Section, string TextId, params string[] Target)
 {
+    public string TitleId => TextId + ".title";
+    public string DocId => TextId + ".tooltip";
+    public string Title => Texts.Of(TitleId);
+    public string Doc => Texts.Of(DocId);
+
     public string Id => string.Join('.', Target);
 }
 
@@ -20,11 +25,11 @@ public static class Shortcuts
     //All of these are multipliers, which are 1 when they aren't listed
     private static readonly Shortcut[] ALL =
     [
-        new(ATHLETICS, "Speed multiplier", "Multiplies only the extra speed you get from levels, not your whole speed. In the base game level 50 makes you walk about 12% and sprint about 28% faster than level 0. With 2 those become about 25% and 56%, with 0 levels don't make you any faster. Your speed at level 0 never changes, and walking can't go past the highest walking speed of the game",
+        new(ATHLETICS, "shortcuts.speed",
             SKILLS, MULTIPLIERS, BONUSES, "StrengthBuffSprintSpeedInc"),
-        new(ATHLETICS, "Jump height multiplier", "Multiplies only the extra height you get from levels, not the whole jump. In the base game level 50 gives a jump bonus of 20%. With 2 that becomes 40%, with 0 levels don't make you jump any higher. Your jump at level 0 never changes",
+        new(ATHLETICS, "shortcuts.jump",
             SKILLS, MULTIPLIERS, BONUSES, "StrengthBuffJumpHeightInc"),
-        new(ATHLETICS, "XP multiplier", "Applied to all the XP that Athletics gets, whatever it comes from",
+        new(ATHLETICS, "shortcuts.xp",
             SKILLS, MULTIPLIERS, XP, "Taskperformance")
     ];
 

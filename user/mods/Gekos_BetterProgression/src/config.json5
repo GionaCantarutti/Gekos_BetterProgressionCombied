@@ -14,7 +14,7 @@
 {
     //DISABLE VIBE-CODED FEATURES
     //If true, these vibe-coded (made with AI) features are disabled no matter how they're set up below: the barter only flea market, flea market unlock levels, disabling Scav raids,
-    //the skill point allocation limit, the Athletics skill, the dogtag price multiplier, removing starting items and the options for Arena crates. All of them are marked with "Vibe-coded feature" in this file
+    //the skill point allocation limit, the Athletics skill, the dogtag price multiplier, removing starting items, the options for Arena crates, season modifiers and prestige themes. All of them are marked with "Vibe-coded feature" in this file
     //This does NOT affect bugfixes and the work that went into porting the mod to new versions of SPT. AI was used for those too and they are always active
     //The ways to configure the mod (userConfig.json5 and presets) also have to keep working regardless of this option
     "disableVibeCodedFeatures": false,
@@ -436,7 +436,11 @@
 
             //Vibe-coded feature, disableVibeCodedFeatures turns this off
             //Only used by limitToPlayerLevel. For example with 1.5 a level 20 PMC can bring skills up to level 30
-            "playerLevelSkillCapMultiplier": 1
+            "playerLevelSkillCapMultiplier": 1,
+
+            //Vibe-coded feature, disableVibeCodedFeatures turns this off
+            //If true, a small green number on the skills tab of the character screen shows how many skill points you have left to spend
+            "showPointsOnTab": true
         },
 
         //Vibe-coded feature, disableVibeCodedFeatures turns this off
@@ -486,10 +490,196 @@
         }
     },
 
+    //Vibe-coded feature, disableVibeCodedFeatures turns this off
+    //Needs the Seasonal Character mod, which lets you pick modifiers when creating a character. Without it nothing in here does anything
+    //Adds new modifiers to pick from and lets you buy more of them later on with skill points, on the Modifiers tab of the character screen
+    "seasonModifiers": {
+        "enable": true,
+
+        //Modifier points that you start with when creating a character, before picking anything. With 5 you can pick benefits worth 5 points without any drawbacks
+        "freePoints": 0,
+
+        //Some modifiers are in more than one season with different values. This decides which one you get if your character has several of those seasons:
+        //mostRecent for the one from the newest season, best or worst for the one that's worth the most or the fewest modifier points, or letMeChoose to pick one yourself
+        //For drawbacks, best is the one that gives the fewest points, since that's the mildest one
+        "sameModifierInSeveralSeasons": "mostRecent",
+
+        //Buy modifiers with skill points after creating a character. You can only buy modifiers from the seasons that your character has
+        "buying": {
+            "enable": true,
+
+            //Skill points that a benefit costs for each of its modifier points. With 4, a modifier worth -4 points costs 16 skill points
+            "costMultiplier": 4,
+
+            //If true you can also take drawbacks, which give you skill points
+            "allowDrawbacks": true,
+
+            //Skill points that you get from a drawback for each of its modifier points. With 1, a modifier worth +4 points gives 4 skill points
+            "drawbackMultiplier": 1,
+
+            //If true, bought modifiers can be removed to get the skill points back. Drawbacks can be removed by giving back the skill points
+            //Modifiers with effects that can't be taken back, such as the Kappa container from Kappa Protocol, can never be removed
+            "allowUndoing": false,
+
+            //Multiply the skill points of specific modifiers, on top of the multipliers above. If unspecified it's considered to be 1
+            "individualMultipliers": {
+                "69ce64064e0a1c7ca20781d3": 0.5208,
+                "909e884865748923a8f2422e": 0.9375,
+                "6acf71e39f88b4fdb903ca3c": 2.5,
+                "cc3bd53e7afa2088f876ae81": 1.875,
+                "69c3d21749d7d7c520026425": 1,
+                "69ce64fe6e199f4bbe0ab1a1": 0.7292,
+                "c43caca638ad9c26d98b2302": 1.0938,
+                "6acf72a083a32465a9090a83": 2.5,
+                "6a578102e7737aa469066518": 0.5,
+                "8d9fbda8336068452c5c4a65": 0.6667,
+                "69c405332f253132020be099": 0.5,
+                "83d08da76aaf8d8ef25d3c5f": 0.9375,
+                "6ac02be7be64ac9f53035556": 2.5,
+                "6abe354ab9c8e746a10e3816": 1.6667,
+                "34b8b9619c6c2e66220de7c0": 2,
+                "69c3d4e949d7d7c52002642a": 4,
+                "a9b5cc6a71e67cd14589e721": 2,
+                "69c3ce913ffdba4e68086bdb": 1.6,
+                "489b6c992416f41eade4aebd": 1.5,
+                "2ba4cfb27584d555438fbdea": 2,
+                "db048581e9828efb090a22e8": 1.25,
+                "69c410831f8903ce7a06984f": 1.25,
+                "69c406731d8aec4a2b0551bd": 0.25,
+                "6ace43460ccbdf9a30010857": 1.5,
+                "69c3da8fc0e4deb02605f3c9": 1.5,
+                "da092c98da960085a3a926a2": 1.875,
+                "b463fdd08048e6145f000216": 2,
+                "69c3d43030f896ebef0ed357": 1.5,
+                "5acbef5bcca938d34e6dcef2": 4,
+                "69c412519b5263783d0fe520": 0.5,
+                "69c40ae21d8aec4a2b0551c2": 0.25,
+                "6ace3ece69ee666558048e51": 2,
+                "6ac032680362b792d409e34d": 2.6667,
+                "69c40e131f8903ce7a06984c": 0.5,
+                "6abff35e2fbf92ee0b0e5da0": 2,
+                "f3c199e8514b3708d44be01e": 0.8333,
+                "69c3d036042c81ad9209eeae": 2,
+                "ceee56583a4a4754d5b674b6": 4
+            }
+        },
+
+        //With some modifiers certain skills can't be increased, or only up to a level. If true that also counts for skill points, and points that are already past it are refunded
+        //Modifiers that only change how fast skills level up never limit skill points, not even if it's 100% slower
+        "limitPointsToSkillCaps": true,
+
+        //Which modifiers can be picked when creating a character: automatic, always or never. If unspecified it's considered to be automatic
+        //Automatic hides the ones that would do nothing because of other settings, such as No Flea Market while the flea market is disabled
+        //Characters that already have a modifier always keep it
+        "pickAtCreation": {
+
+        },
+
+        //The same for the modifiers that can be bought later on. Modifiers that only affect the start of a character can't be bought, not even with always
+        "buyLater": {
+            "6b0703efba7b3c1bd50f023f": "never",
+            "6accbd15b225cf16f80033c1": "never",
+            "69c410831f8903ce7a06984f": "never",
+            "db048581e9828efb090a22e8": "never",
+            "6acf72a083a32465a9090a83": "never",
+            "6aec881f81ace8c719023dd6": "never",
+            "cc3bd53e7afa2088f876ae81": "never",
+            "7e57f683d9fb18f698f25ced": "never",
+            "6acf704f83a32465a9090a80": "never",
+            "69c3d43030f896ebef0ed357": "never",
+            "6a578102e7737aa469066518": "never",
+            "8d9fbda8336068452c5c4a65": "never"
+        },
+
+        //The modifiers that this mod adds. They cost modifier points if modifierPoints is negative and give them if it's positive
+        "ownModifiers": {
+            //Start with extra skill points
+            "headStart": {
+                "enable": true,
+                "modifierPoints": -3,
+                "extraSkillPoints": 10
+            },
+            //Get more skill points while levelling up. Can't be combined with Slow Learner or Late Bloomer
+            "quickLearner": {
+                "enable": true,
+                "modifierPoints": -5,
+                //2 means one extra skill point every other level
+                "levelsPerExtraPoint": 2
+            },
+            //Get fewer skill points while levelling up. Can't be combined with Quick Learner or Late Bloomer
+            "slowLearner": {
+                "enable": true,
+                "modifierPoints": 3,
+                //2 means one fewer skill point every other level
+                "levelsPerLostPoint": 2
+            },
+            //Traders sell guns and ammo at a higher loyalty level. What's sold at the highest level stays there
+            "underTheCounter": {
+                "enable": true,
+                "modifierPoints": 5,
+                "loyaltyLevelsLater": 1
+            },
+            //No skill points at first, then more than usual. Can't be combined with Quick Learner or Slow Learner
+            "lateBloomer": {
+                "enable": true,
+                "modifierPoints": 2,
+                //The first level that gives skill points
+                "firstLevelWithPoints": 15,
+                //2 means one extra skill point every other level, starting from the level above
+                "levelsPerExtraPoint": 2
+            },
+            //Skill points can't raise a skill above your PMC level
+            "masterOfNone": {
+                "enable": true,
+                "modifierPoints": 2
+            },
+            //Barter trades for guns and ammo unlock at a lower loyalty level
+            "haggler": {
+                "enable": true,
+                "modifierPoints": -4,
+                "loyaltyLevelsEarlier": 1
+            },
+            //On the flea market other players only trade for items. What they ask for is decided by the options of the barter only flea market
+            //They also won't buy anything that you sell for money. Can't be combined with No Flea Market
+            "cashIsTrash": {
+                "enable": true,
+                "modifierPoints": 4
+            }
+        }
+    },
+
+    //Vibe-coded feature, disableVibeCodedFeatures turns this off
+    //Pick a seasonal event such as Halloween or Christmas for each character instead of leaving it to the date. You choose when creating a character and again after every prestige, and can change it on this page
+    //Events added by other mods can be picked too. One that can't be turned off again safely isn't offered, the server's log tells which ones and why
+    //No progress is lost when an event is turned off, its quests are only hidden until it's back
+    //The season of your raids can be picked together with the event
+    "seasonalEvents": {
+        "enable": true,
+
+        //This feature turns itself off if FIKA is installed, since everyone on the server would share the events of whoever started the game last. If true it stays on anyway
+        "evenWithFika": false,
+
+        //How many events a character can have at the same time
+        "maxPerCharacter": 1,
+
+        //Also pick the season that your raids are in, such as summer or winter. It can be combined with any event
+        //This turns itself off if another mod already takes care of the seasons, no matter what's set here. The list below has the exceptions
+        "pickSeason": true,
+
+        //IDs of mods that change the season, but that don't turn off picking it. The season you pick then counts instead of theirs, and theirs is the usual one
+        //If a mod turns it off, the server's log tells which one and its ID
+        "seasonModsToIgnore": [
+            "com.sptushonka.seasonbackport.server" //Season Backport
+        ],
+
+        //If true events never start on their own because of the date, only the ones you pick count. This also applies to characters that already exist
+        "ignoreCalendar": true
+    },
+
     //A series of changes that make Ref work much better in SPT by tying him to PMC kills
     //The mods "Bosses Have Lega Medals" and "Ref - SPT Friendly Quests" are STRONGLY reccomended, this section is ment to complement those two
-    //Bosses Have Lega Medals: https://hub.sp-tarkov.com/files/file/2109-bosses-have-lega-medals/
-    //Ref - SPT Friendly Quests: https://hub.sp-tarkov.com/files/file/2108-ref-spt-friendly-quests/
+    //Bosses Have Lega Medals: https://sp-mod.com/mod/1539/bosses-have-lega-medals
+    //RefExtraQuests: https://sp-mod.com/mod/3307/refextraquests-arena-quest-rework-16-languages
     "refChanges": {
         "enable": true,
 

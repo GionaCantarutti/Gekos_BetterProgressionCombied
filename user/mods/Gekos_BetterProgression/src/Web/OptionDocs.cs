@@ -6,7 +6,9 @@ namespace GekosBetterProgression.Web;
 /// </summary>
 public static class OptionDocs
 {
-    public static Dictionary<string, string> Read(string text)
+    public static Dictionary<string, string> Read(string text) => Read(text, [], []);
+
+    private static Dictionary<string, string> Read(string text, Dictionary<string, int> positions, Dictionary<string, (int start, int end)> inline)
     {
         var docs = new Dictionary<string, List<string>>();
         var above = new List<string>();
@@ -36,13 +38,18 @@ public static class OptionDocs
                 if (end < 0) end = text.Length;
                 string comment = text[i..end].TrimStart('/').Trim();
 
-                if (onThisLine is not null) Add(docs, onThisLine, [comment]);
+                if (onThisLine is not null)
+                {
+                    Add(docs, onThisLine, [comment]);
+                    inline.TryAdd(onThisLine, (i, end));
+                }
                 else above.Add(comment);
 
                 i = end - 1;
             }
             else if (c == '"')
             {
+                int start = i;
                 int end = i + 1;
                 while (text[end] != '"') end += text[end] == '\\' ? 2 : 1;
                 string value = text[(i + 1)..end];
@@ -55,6 +62,7 @@ public static class OptionDocs
 
                 path = sections.Peek().path.Length == 0 ? value : $"{sections.Peek().path}.{value}";
                 onThisLine = path;
+                positions.TryAdd(path, start);
                 if (above.Count > 0) Add(docs, path, above);
                 above.Clear();
             }
@@ -72,6 +80,40 @@ public static class OptionDocs
 
         return docs.ToDictionary(doc => doc.Key, doc => string.Join("\n", doc.Value));
     }
+
+    /// <summary>Changes the comment of an option and nothing else</summary>
+    public static string Write(string text, string path, string doc)
+    {
+        var positions = new Dictionary<string, int>();
+        var inline = new Dictionary<string, (int start, int end)>();
+        Read(text, positions, inline);
+        if (!positions.TryGetValue(path, out int option)) throw new InvalidOperationException($"{path} isn't in {ConfigLoader.MAIN_FILE}");
+
+        int line = LineStart(text, option);
+        string indent = text[line..option];
+        if (!string.IsNullOrWhiteSpace(indent)) throw new InvalidOperationException($"{path} isn't on a line of its own in {ConfigLoader.MAIN_FILE}");
+
+        int start = line;
+        while (start > 0 && text[LineStart(text, start - 1)..start].TrimStart().StartsWith("//")) start = LineStart(text, start - 1);
+
+        var lines = doc.ReplaceLineEndings("\n").Trim().Split('\n').Select(one => one.Trim().TrimStart('/').Trim()).ToList();
+        if (lines is [""]) lines.Clear();
+        string wanted = string.Join("\n", lines);
+
+        string changed = text;
+        if (inline.TryGetValue(path, out var beside))
+        {
+            //What's on the same line stays there if it wasn't changed
+            if (lines.Count > 0 && lines[^1] == text[beside.start..beside.end].TrimStart('/').Trim()) lines.RemoveAt(lines.Count - 1);
+            else changed = text[..beside.start].TrimEnd(' ') + text[beside.end..];
+        }
+        changed = changed[..start] + string.Concat(lines.Select(one => $"{indent}//{one}\n")) + changed[line..];
+
+        if (Read(changed).GetValueOrDefault(path, "") != wanted) throw new InvalidOperationException($"The comment of {path} couldn't be changed, nothing was saved");
+        return changed;
+    }
+
+    private static int LineStart(string text, int from) => from == 0 ? 0 : text.LastIndexOf('\n', from - 1) + 1;
 
     private static void Add(Dictionary<string, List<string>> docs, string path, List<string> lines)
     {

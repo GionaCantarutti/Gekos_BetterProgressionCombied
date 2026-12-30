@@ -7,11 +7,11 @@
     }
     else
     {
-        <span class="from-skill none" data-skill title="No skill uses this in the base game, so it does nothing unless another mod brings it back">unused in the base game</span>
+        <span class="from-skill none" data-skill title="@Texts.Of("bonuses.unusedWhy")">@Texts.Of("bonuses.unused")</span>
     }
     @if (Buff.IsOnOff)
     {
-        <span class="from-skill none" data-on-off title="You either have this or you don't, so multiplying it does nothing">on/off, can't be multiplied</span>
+        <span class="from-skill none" data-on-off title="@Texts.Of("bonuses.onOffWhy")">@Texts.Of("bonuses.onOff")</span>
     }
     <span class="dim">@Buff.Description</span>
 </span>

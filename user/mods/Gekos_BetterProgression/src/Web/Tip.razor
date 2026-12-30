@@ -1,18 +1,21 @@
 @if (IsVibeCoded)
 {
-    <span class="tip vibe" tabindex="0" data-vibe>vibe-coded<span>Made with AI. "Allow vibe-coded features" at the top of the page turns this off. It never affects bugfixes and the work that went into porting the mod to new versions of SPT, those are always active.</span></span>
+    <span class="tip vibe" tabindex="0" data-vibe>@Texts.Of("vibe.label")<span>@Texts.Of("vibe.explained")</span></span>
 }
 @if (Text.Length > 0 || Option.Length > 0)
 {
     <span class="tip" tabindex="0">?<span>@Text<code>@Option</code></span></span>
 }
+@if (TextId is not null) { <Pen Id="@TextId" /> }
 
 @code {
     [Parameter] public string Doc { get; set; } = "";
+    /// <summary>Shows one of the texts of the page instead of a comment of config.json5</summary>
+    [Parameter] public string? TextId { get; set; }
     [Parameter] public string Option { get; set; } = "";
 
     private bool IsVibeCoded => Doc.StartsWith(SettingsUi.VIBE_CODED);
 
     //The first line only says that it's vibe-coded, that already has its own label
-    private string Text => IsVibeCoded ? string.Join('\n', Doc.Split('\n').Skip(1)) : Doc;
+    private string Text => TextId is null ? SettingsUi.WithoutMark(Doc) : Texts.Of(TextId);
 }

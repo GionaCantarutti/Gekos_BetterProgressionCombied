@@ -1,7 +1,9 @@
+using gekos_api.Logic;
 using SPTushonka.Common.Http;
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace gekos_api.Helpers
@@ -27,6 +29,24 @@ namespace gekos_api.Helpers
         public static PointsConfig GetPointsConfig() => points.Value;
 
         public static AthleticsConfig GetAthleticsConfig() => athletics.Value;
+
+        //These depend on the character
+        public static ModifiersInfo GetModifiers() => Get<ModifiersInfo>("/gekos-better-progression/modifiers");
+
+        public static EventsInfo GetEvents() => Get<EventsInfo>("/gekos-better-progression/events");
+
+        //action is either buy or undo
+        public static JsonObject ChangeModifier(string action, string id, int price, int availablePoints)
+        {
+            var request = new JsonObject { ["id"] = id, ["price"] = price, ["availablePoints"] = availablePoints };
+            return JsonNode.Parse(RequestHandler.PostJson("/gekos-better-progression/modifiers/" + action, request.ToJsonString())).AsObject();
+        }
+
+        //season is empty for the usual one
+        public static void PickTheme(List<string> events, string season)
+        {
+            RequestHandler.PostJson("/gekos-better-progression/events/new-character", JsonSerializer.Serialize(new { events, season }));
+        }
 
         private static T Get<T>(string route)
         {
@@ -57,6 +77,60 @@ namespace gekos_api.Helpers
         public bool enableDeallocation { get; set; }
         public bool limitToPlayerLevel { get; set; }
         public float playerLevelSkillCapMultiplier { get; set; } = 1;
+        public bool showPointsOnTab { get; set; }
+    }
+
+    public class ModifiersInfo
+    {
+        public bool enable { get; set; }
+        public bool buying { get; set; }
+        public bool undoing { get; set; }
+        public int spentPoints { get; set; }
+        public PointRules points { get; set; } = new PointRules();
+        //Skills that points can't be put into, and the highest level they can bring the others to
+        public List<string> blockedSkills { get; set; } = new List<string>();
+        public Dictionary<string, int> cappedSkills { get; set; } = new Dictionary<string, int>();
+        public List<ModifierOffer> offers { get; set; } = new List<ModifierOffer>();
+        public Dictionary<string, int> bought { get; set; } = new Dictionary<string, int>();
+        public List<string> notLater { get; set; } = new List<string>();
+        public List<string> notPickable { get; set; } = new List<string>();
+        public int freePoints { get; set; }
+        //For each modifier that's in several seasons its versions, starting with the one that counts. Empty if players choose
+        public List<List<string>> versionOrder { get; set; } = new List<List<string>>();
+    }
+
+    public class ModifierOffer
+    {
+        public string id { get; set; } = "";
+        public int price { get; set; }
+        public bool canUndo { get; set; }
+    }
+
+    public class EventsInfo
+    {
+        public bool enable { get; set; }
+        public int maxEvents { get; set; }
+        public List<SeasonalEvent> events { get; set; } = new List<SeasonalEvent>();
+
+        //What the character had before a prestige, empty for new characters
+        public List<string> beforePrestige { get; set; } = new List<string>();
+
+        //Empty if they can't be picked
+        public List<WeatherSeason> seasons { get; set; } = new List<WeatherSeason>();
+        public string seasonBeforePrestige { get; set; } = "";
+    }
+
+    public class WeatherSeason
+    {
+        public string id { get; set; } = "";
+        public string name { get; set; } = "";
+    }
+
+    public class SeasonalEvent
+    {
+        public string id { get; set; } = "";
+        public string name { get; set; } = "";
+        public string description { get; set; } = "";
     }
 
     public class AthleticsConfig

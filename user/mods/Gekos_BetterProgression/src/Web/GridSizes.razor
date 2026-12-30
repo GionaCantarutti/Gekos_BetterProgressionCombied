@@ -17,7 +17,7 @@
                 @for (int axis = 0; axis < 2; axis++)
                 {
                     int side = axis;
-                    string name = side == 0 ? "Width" : "Height";
+                    string name = side == 0 ? Texts.Of("containers.width") : Texts.Of("containers.height");
                     <div class="step">
                         <span class="dim">@name</span>
                         <button type="button" aria-label="@name less" disabled="@(size[side] <= 1)" @onclick="() => Resize(index, side, size[side] - 1)">−</button>
@@ -31,14 +31,14 @@
                 }
                 @if (IsList && Sizes.Length > 1)
                 {
-                    <button type="button" class="quiet" @onclick="() => RemoveAt(index)">Remove</button>
+                    <button type="button" class="quiet" @onclick="() => RemoveAt(index)"><Say Id="containers.remove" /></button>
                 }
             }
         </div>
     }
     @if (Path is not null && IsList)
     {
-        <button type="button" class="add" @onclick="Add" data-add-grid>+ Compartment</button>
+        <button type="button" class="add" @onclick="Add" data-add-grid><Say Id="containers.add" /></button>
     }
 </div>
 

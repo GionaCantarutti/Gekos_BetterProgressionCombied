@@ -2,14 +2,14 @@
 @switch (Of.origin)
 {
     case ValueOrigin.User:
-        <span class="origin user" title="@(State.Draft.Shipped is null ? "You changed this. It wins over the presets" : State.Draft.Shipped.Preset is null ? "Different from what's in config.json5" : "Set by this preset")" data-origin="user">@(State.Draft.Shipped is null ? "Yours" : State.Draft.Shipped.Preset is null ? "Changed" : "In preset")</span>
-        <button type="button" class="quiet" title="@(State.Draft.Shipped is null ? "Go back to the value of the presets and the defaults" : State.Draft.Shipped.Preset is null ? "Go back to what's in config.json5" : "Take this out of the preset")" @onclick="Reset">Reset</button>
+        <span class="origin user" title="@(State.Draft.Shipped is null ? Texts.Of("origin.yoursWhy") : State.Draft.Shipped.Preset is null ? Texts.Of("origin.changedWhy") : Texts.Of("origin.inPresetWhy"))" data-origin="user">@(State.Draft.Shipped is null ? Texts.Of("origin.yours") : State.Draft.Shipped.Preset is null ? Texts.Of("origin.changed") : Texts.Of("origin.inPreset"))</span>
+        <button type="button" class="quiet" title="@(State.Draft.Shipped is null ? Texts.Of("origin.resetWhy") : State.Draft.Shipped.Preset is null ? Texts.Of("origin.resetChangedWhy") : Texts.Of("origin.resetPresetWhy"))" @onclick="Reset">@Texts.Of("origin.reset")</button>
         break;
     case ValueOrigin.Preset:
-        <span class="origin preset" title="@($"Set by the preset \"{Of.preset}\"")" data-origin="preset">@Of.preset</span>
+        <span class="origin preset" title="@(Texts.Of("origin.presetWhy", ("preset", Of.preset)))" data-origin="preset">@Of.preset</span>
         break;
     default:
-        <span class="origin" title="What the mod comes with" data-origin="default">Default</span>
+        <span class="origin" title="@Texts.Of("origin.defaultWhy")" data-origin="default">@Texts.Of("origin.default")</span>
         break;
 }
 

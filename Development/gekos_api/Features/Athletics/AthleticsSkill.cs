@@ -29,6 +29,10 @@ namespace gekos_api.Features.Athletics
             if (config.affectsPlayerScav) PlayerScavSkills.Enable();
             Hooks.Enable([.. SpeedCalculation.Hooks(), new InertiaHook(), new LevelChangedHook(), new SkillsCreatedHook()]);
 
+            SkillBlockedHook.Skill = ID;
+            SkillBlockedHook.SameAs = ESkillId.Strength;
+            Hooks.Enable(new SkillBlockedHook());
+
             SkillsCreatedHook.Created += AddTo;
             LevelReadHook.LevelRead += ChangeLevel;
             BonusesHook.Calculated += FollowStrength;

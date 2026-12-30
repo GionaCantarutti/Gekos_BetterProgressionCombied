@@ -25,6 +25,10 @@
         </select>
         break;
 
+    case OptionShape.List when Option?.GetCustomAttribute<StartingItemsAttribute>() is not null:
+        <StartingItems Path="Path" />
+        break;
+
     case OptionShape.List when Type == typeof(int[][]) || (OptionTypes.IsPair(Type) && Option?.GetCustomAttribute<GridSizeAttribute>() is not null):
         <GridSizes Path="Path" />
         break;
@@ -62,7 +66,7 @@
         var columns = OptionTypes.OptionsOf(OptionTypes.ElementOf(Type)).ToList();
         <div>
             <table>
-                <thead><tr>@foreach (var column in columns) { <th>@SettingsUi.Title(column.Name)</th> }<th></th></tr></thead>
+                <thead><tr>@foreach (var column in columns) { <th><OptionName Path="[.. Path, column.Name]" /></th> }<th></th></tr></thead>
                 <tbody>
                     @for (int i = 0; i < Count; i++)
                     {
@@ -77,7 +81,7 @@
                     }
                 </tbody>
             </table>
-            <button type="button" class="add" @onclick="() => Add(OptionTypes.NewValue(OptionTypes.ElementOf(Type)))">+ Add</button>
+            <button type="button" class="add" @onclick="() => Add(OptionTypes.NewValue(OptionTypes.ElementOf(Type)))"><Say Id="list.add" /></button>
         </div>
         break;
 
@@ -85,7 +89,7 @@
         <div class="dictionary">
             @if (Kind == IdKind.Weapon && OffersApart.Length > 0)
             {
-                <p class="dim">Only compared within each group. @OffersApart</p>
+                <p class="dim"><Say Id="weapons.groups" /> @OffersApart</p>
             }
             @foreach (var group in Keys.GroupBy(GroupOf).OrderBy(group => group.Key == "" ? "" : group.Key))
             {
@@ -173,7 +177,7 @@
     {
         if ((Value as JsonObject)?.ContainsKey(key) == true) return;
         //These are multipliers, starting from 0 would turn the skill or bonus off
-        bool isMultiplier = Kind is IdKind.Skill or IdKind.SkillBuff;
+        bool isMultiplier = Kind is IdKind.Skill or IdKind.SkillBuff or IdKind.Modifier;
         State.Draft.Set([.. Path, key], isMultiplier ? JsonValue.Create(1) : OptionTypes.NewValue(OptionTypes.ElementOf(Type)));
         State.Changed();
     }

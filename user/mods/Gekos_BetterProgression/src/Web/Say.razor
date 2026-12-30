@@ -1,0 +1,10 @@
+@* One of the texts of texts.json5 *@
+@Texts.Of(Id, Args)<Pen Id="@Id" />
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter] public (string name, object? value)[] Args { get; set; } = [];
+
+    //Drawn again whenever dev mode changes something
+    [CascadingParameter] public TextEditing? Editing { get; set; }
+}

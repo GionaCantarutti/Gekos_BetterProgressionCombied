@@ -7,6 +7,12 @@ namespace GekosBetterProgression;
 [JsonConverter(typeof(JsonStringEnumConverter<ScoreRounding>))]
 public enum ScoreRounding { down, nearest, up }
 
+[JsonConverter(typeof(JsonStringEnumConverter<ModifierRule>))]
+public enum ModifierRule { automatic, always, never }
+
+[JsonConverter(typeof(JsonStringEnumConverter<SeasonVersion>))]
+public enum SeasonVersion { mostRecent, best, worst, letMeChoose }
+
 public record GekoConfig
 {
     public bool disableVibeCodedFeatures { get; set; }
@@ -20,6 +26,8 @@ public record GekoConfig
     public required HideoutBuildsChanges hideoutBuildsChanges { get; set; }
     public required StashProgression stashProgression { get; set; }
     public required SkillChanges skillChanges { get; set; }
+    public SeasonModifiers seasonModifiers { get; set; } = new();
+    public SeasonalEvents seasonalEvents { get; set; } = new();
     public required RefChanges refChanges { get; set; }
     public required BitcoinChanges bitcoinChanges { get; set; }
     public required OverrideInitialStanding overrideInitialStanding { get; set; }
@@ -35,12 +43,15 @@ public record GekoConfig
     {
         fleaMarketChanges.barterOnly.enable = false;
         skillChanges.skillPointsSystem.limitToPlayerLevel = false;
+        skillChanges.skillPointsSystem.showPointsOnTab = false;
         skillChanges.athletics.enable = false;
         refChanges.dogtagPriceMultiplier = 1;
         misc.disableScavRaids = false;
         misc.arenaCrates.banUnlockRecipes = false;
         misc.arenaCrates.instantUnlock = false;
         stashProgression.removeStartingItems = [];
+        seasonModifiers.enable = false;
+        seasonalEvents.enable = false;
     }
 
     // ===================== SECURE CONTAINER =====================
@@ -109,7 +120,7 @@ public record GekoConfig
         public required List<int> stashSizes { get; set; }
         public double stashUpgradeCostFactor { get; set; }
         public int stashUpgradeLoyaltyDelta { get; set; }
-        [Ids(IdKind.ItemOrCategory)]
+        [Ids(IdKind.ItemOrCategory), StartingItems]
         public List<string> removeStartingItems { get; set; } = [];
     }
 
@@ -125,7 +136,7 @@ public record GekoConfig
         public double skillMinEffectiveness { get; set; }
 
         public required CustomMultipliers customMultipliers { get; set; }
-        [Featured("Levelling up skills")]
+        [Featured("sections.rest")]
         public required SkillPointsSystem skillPointsSystem { get; set; }
         public required Athletics athletics { get; set; }
 
@@ -146,6 +157,7 @@ public record GekoConfig
             public bool enableDeallocation { get; set; }
             public bool limitToPlayerLevel { get; set; }
             public double playerLevelSkillCapMultiplier { get; set; } = 1;
+            public bool showPointsOnTab { get; set; } = true;
         }
 
         public record Athletics
@@ -166,6 +178,99 @@ public record GekoConfig
                 public bool logAfterRaid { get; set; }
             }
         }
+    }
+
+    // ===================== SEASON MODIFIERS =====================
+
+    public record SeasonModifiers
+    {
+        public bool enable { get; set; }
+        public int freePoints { get; set; }
+        public SeasonVersion sameModifierInSeveralSeasons { get; set; }
+        public Buying buying { get; set; } = new();
+        public bool limitPointsToSkillCaps { get; set; } = true;
+        [Ids(IdKind.Modifier)]
+        public Dictionary<string, ModifierRule> pickAtCreation { get; set; } = [];
+        [Ids(IdKind.Modifier)]
+        public Dictionary<string, ModifierRule> buyLater { get; set; } = [];
+        public OwnModifiers ownModifiers { get; set; } = new();
+
+        public record Buying
+        {
+            public bool enable { get; set; } = true;
+            public double costMultiplier { get; set; } = 3;
+            public bool allowDrawbacks { get; set; } = true;
+            public double drawbackMultiplier { get; set; } = 2;
+            public bool allowUndoing { get; set; }
+            [Ids(IdKind.Modifier)]
+            public Dictionary<string, double> individualMultipliers { get; set; } = [];
+        }
+
+        public record OwnModifiers
+        {
+            public HeadStart headStart { get; set; } = new();
+            public QuickLearner quickLearner { get; set; } = new();
+            public SlowLearner slowLearner { get; set; } = new();
+            public UnderTheCounter underTheCounter { get; set; } = new();
+            public LateBloomer lateBloomer { get; set; } = new();
+            public MasterOfNone masterOfNone { get; set; } = new();
+            public Haggler haggler { get; set; } = new();
+            public CashIsTrash cashIsTrash { get; set; } = new();
+        }
+
+        public record OwnModifier
+        {
+            public bool enable { get; set; } = true;
+            public int modifierPoints { get; set; }
+        }
+
+        public record HeadStart : OwnModifier
+        {
+            public int extraSkillPoints { get; set; } = 15;
+        }
+
+        public record QuickLearner : OwnModifier
+        {
+            public int levelsPerExtraPoint { get; set; } = 2;
+        }
+
+        public record SlowLearner : OwnModifier
+        {
+            public int levelsPerLostPoint { get; set; } = 2;
+        }
+
+        public record UnderTheCounter : OwnModifier
+        {
+            public int loyaltyLevelsLater { get; set; } = 1;
+        }
+
+        public record LateBloomer : OwnModifier
+        {
+            public int firstLevelWithPoints { get; set; } = 15;
+            public int levelsPerExtraPoint { get; set; } = 2;
+        }
+
+        public record MasterOfNone : OwnModifier;
+
+        public record Haggler : OwnModifier
+        {
+            public int loyaltyLevelsEarlier { get; set; } = 1;
+        }
+
+        public record CashIsTrash : OwnModifier;
+    }
+
+    // ===================== SEASONAL EVENTS =====================
+
+    public record SeasonalEvents
+    {
+        public bool enable { get; set; }
+        public bool evenWithFika { get; set; }
+        public int maxPerCharacter { get; set; } = 1;
+        public bool pickSeason { get; set; } = true;
+        [Ids(IdKind.Mod)]
+        public List<string> seasonModsToIgnore { get; set; } = [];
+        public bool ignoreCalendar { get; set; } = true;
     }
 
     // ===================== REF =====================

@@ -50,6 +50,24 @@ namespace gekos_api.Game.Skills
         }
     }
 
+    //Lets features make a skill stop levelling up whenever another one does. Seasonal modifiers can do that to a character
+    class SkillBlockedHook : ModulePatch
+    {
+        public static ESkillId Skill;
+        public static ESkillId SameAs;
+
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(PerkManager), nameof(PerkManager.IsSkillProgressionBlocked), new[] { typeof(ESkillId), typeof(int) });
+        }
+
+        [PatchPrefix]
+        private static void Prefix(ref ESkillId skillId)
+        {
+            if (skillId == Skill) skillId = SameAs;
+        }
+    }
+
     //While a bot is being created the game checks all of its magazines, which gives it Mag Drills XP, and only afterwards marks it as a bot.
     //If that XP is enough to level up, which takes very high XP multipliers, the player gets notified as if it was their own skill.
     //All that the original method does is show that notification

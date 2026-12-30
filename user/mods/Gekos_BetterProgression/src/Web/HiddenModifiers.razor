@@ -1,0 +1,26 @@
+@inject SeasonalCharacterMod Mod
+@inject SeasonTable SeasonTable
+@* Next to a setting that makes some of the season modifiers pointless, for as long as it does *@
+@if (Names is { Count: > 0 } names)
+{
+    <span class="tip alias" tabindex="0" data-hides="@Option">@(names.Count == 1 ? Texts.Of("modifiers.hidesOne") : Texts.Of("modifiers.hidesMany", ("count", names.Count)))<span>@Texts.Of("modifiers.hidesWhy", ("modifiers", string.Join(", ", names)))</span></span>
+}
+
+@code {
+    [CascadingParameter] public EditorState State { get; set; } = null!;
+    [Parameter, EditorRequired] public string[] Path { get; set; } = [];
+
+    private string Option => string.Join('.', Path);
+
+    private List<string> Names
+    {
+        get
+        {
+            if (!Mod.IsConnected || Path[0] == nameof(GekoConfig.seasonModifiers) || !ModifierRules.Options.Contains(Option)) return [];
+            if (State.Config is not { seasonModifiers.enable: true } config) return [];
+            return SeasonTable.Perks.Personal
+                .Where(modifier => ModifierRules.Pointless(config, modifier, Mod, false)?.Option == Option && config.seasonModifiers.pickAtCreation.GetValueOrDefault(modifier.Id.ToString()) == ModifierRule.automatic)
+                .Select(modifier => Mod.NameOf(modifier.Id)).Distinct().ToList();
+        }
+    }
+}

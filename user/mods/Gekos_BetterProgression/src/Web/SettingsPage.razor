@@ -3,13 +3,16 @@
 @layout SettingsLayout
 @inject SettingsService Settings
 @inject NameService Names
+@inject SeasonalCharacterMod SeasonalCharacter
+@inject CompanionMods Companions
 
 <PageTitle>Geko's Better Progression</PageTitle>
 
+<CascadingValue Value="editing">
 <div class="head">
 <div class="top">
     <h1>Geko's Better Progression</h1>
-    <a href="/">Back to the server</a>
+    <a href="/"><Say Id="top.back" /></a>
     <span class="grow"></span>
     @if (draft is not null)
     {
@@ -25,7 +28,7 @@
         @if (draft.Shipped?.Preset is null)
         {
         <label class="vibe-switch @(isVibeOn ? "on" : "")" data-vibe-switch>
-            <span>Allow vibe-coded features</span>
+            <span><Say Id="top.vibe" /></span>
             <input type="checkbox" checked="@isVibeOn" @onchange="e => SetVibe((bool)e.Value!)" data-path="@NO_VIBE_CODE" aria-label="Allow vibe-coded features" />
             <Tip Doc="@Settings.DocOf([NO_VIBE_CODE])" Option="@NO_VIBE_CODE" />
         </label>
@@ -35,13 +38,13 @@
             <span class="dim" role="status" data-message>@message</span>
         }
         int unsaved = draft.UnsavedChanges;
-        <button type="button" @onclick="Load" disabled="@(!draft.IsDirty)" data-discard>Discard</button>
-        <button type="button" class="primary" @onclick="() => Save(false)" disabled="@(!draft.IsDirty)" data-save>@(unsaved > 0 ? $"Save {unsaved} {(unsaved == 1 ? "change" : "changes")}" : "Save")</button>
+        <button type="button" @onclick="Load" disabled="@(!draft.IsDirty)" data-discard><Say Id="top.discard" /></button>
+        <button type="button" class="primary" @onclick="() => Save(false)" disabled="@(!draft.IsDirty)" data-save>@(unsaved > 0 ? unsaved == 1 ? Texts.Of("top.saveOne") : Texts.Of("top.saveMany", ("count", unsaved)) : Texts.Of("top.save"))</button>
     }
 </div>
 @if (NeedsRestart)
 {
-    <div class="restart" role="status" data-restart><b>Restart needed</b><span>Your saved changes aren't in use yet. Restart the server and the game to apply them.</span></div>
+    <div class="restart" role="status" data-restart><b><Say Id="top.restart" /></b><span><Say Id="top.restartWhy" /></span></div>
 }
 </div>
 
@@ -54,60 +57,67 @@
     <CascadingValue Value="state">
     <div class="body @(NeedsRestart ? "waiting" : "")">
         <nav>
-            <input placeholder="Search options" @bind="filter" @bind:event="oninput" data-filter />
-            <button type="button" class="@(IsOpen(GENERAL) ? "on" : "")" @onclick="() => Show(GENERAL)" data-view="@GENERAL">General</button>
-            <h4>Modules</h4>
-            @foreach (var entry in SettingsViews.Modules) { @NavEntry(entry) }
-            <h4 class="major">Trader rebalancing</h4>
+            <input placeholder="@Texts.Of("nav.search")" @bind="filter" @bind:event="oninput" data-filter />
+            <button type="button" class="@(IsOpen(GENERAL) ? "on" : "")" @onclick="() => Show(GENERAL)" data-view="@GENERAL"><Say Id="nav.general" /></button>
+            @if (editing.IsOn) { <button type="button" class="@(IsOpen(TEXTS) ? "on" : "")" @onclick="() => Show(TEXTS)" data-view="@TEXTS">All texts</button> }
+            <h4><Say Id="nav.modules" /></h4>
+            @foreach (var entry in SettingsViews.Modules.Where(entry => !state!.IsHidden(entry.Path))) { @NavEntry(entry) }
+            <h4 class="major"><OptionName Path="[REBALANCING]" /></h4>
             @foreach (var entry in SettingsViews.Rebalancing) { @NavEntry(entry) }
-            <h4 class="major">Other</h4>
+            <h4 class="major"><Say Id="nav.other" /></h4>
             @foreach (var entry in SettingsViews.Other) { @NavEntry(entry) }
         </nav>
         <main>
+            @if (!isDev) { <MissingMods /> }
             @if (unknown.Count > 0)
             {
                 <div class="notice bad" role="alertdialog" data-unknown>
-                    <b>@(unknown.Count == 1 ? "This doesn't exist" : "These don't exist") in the game, so @(unknown.Count == 1 ? "it" : "they") won't do anything:</b>
+                    <b><Say Id="@(unknown.Count == 1 ? "unknown.one" : "unknown.many")" /></b>
                     <ul>
                         @foreach (var (path, kind, id) in unknown)
                         {
                             <li><span class="missing">@(id.Length == 0 ? "(empty)" : id)</span> in <button type="button" class="link" @onclick="() => GoTo(path)">@string.Join(" › ", path.Select(SettingsUi.Title))</button></li>
                         }
                     </ul>
-                    <button type="button" @onclick="() => Save(true)" data-save-anyway>Save anyway</button>
-                    <button type="button" class="quiet" @onclick="() => unknown = []">Keep editing</button>
+                    <button type="button" @onclick="() => Save(true)" data-save-anyway><Say Id="unknown.saveAnyway" /></button>
+                    <button type="button" class="quiet" @onclick="() => unknown = []"><Say Id="unknown.keepEditing" /></button>
                 </div>
             }
             @if (isDev)
             {
                 <DevBar Draft="draft" Open="Open" />
+                @if (editing.Target is { } text) { <TextEditor Target="text" /> }
             }
             @foreach (string warning in draft.Warnings)
             {
                 <div class="notice bad">@warning</div>
             }
 
-            @if (filter.Trim().Length > 0)
+            @if (view == TEXTS)
             {
-                <h2>Options matching "@filter.Trim()"</h2>
+                <TextList />
+            }
+            else if (filter.Trim().Length > 0)
+            {
+                <h2><Say Id="search.title" Args="@([("search", filter.Trim())])" /></h2>
                 <SectionEditor Path="[]" Type="typeof(GekoConfig)" Filter="@filter.Trim()" />
             }
             else if (view == GENERAL)
             {
-                <h2>General</h2>
+                <h2><Say Id="nav.general" /></h2>
                 @if (draft.Shipped is null)
                 {
-                <p class="lead">Your changes are saved in userConfig.json5, which updates of the mod never replace. Saving writes that file again without any comments you added to it, the previous version is kept in userConfig.backup.json5.</p>
+                <p class="lead"><Say Id="general.lead" /></p>
                 <PresetStack Doc="@Settings.DocOf(["presets"])" />
                 }
-                <h2>Modules</h2>
+                <h2><Say Id="nav.modules" /></h2>
                 <div class="modules">
-                    @foreach (var module in SettingsViews.Modules.Append(SettingsViews.Rebalancing[0]).Where(module => EnablePath(module) is not null))
+                    @foreach (var module in SettingsViews.Modules.Append(SettingsViews.Rebalancing[0]).Where(module => EnablePath(module) is not null && !state!.IsHidden(module.Path)))
                     {
                         string title = module.Id == REBALANCING ? SettingsUi.Title(REBALANCING) : module.Title;
                         <article class="@(draft.IsOn(EnablePath(module)!) ? "" : "off")" data-module="@module.Id">
-                            <header><button type="button" class="link" @onclick="() => Show(module.Id)">@title</button><Switch Path="EnablePath(module)!" Label="@title" /></header>
-                            <p>@Settings.DocOf(module.Path).Split('\n')[0]</p>
+                            <header><button type="button" class="link" @onclick="() => Show(module.Id)">@title</button><Pen Option="module.Path" /><Switch Path="EnablePath(module)!" Label="@title" /></header>
+                            <p>@SettingsUi.WithoutMark(Settings.DocOf(module.Path)).Split('\n')[0]</p>
                         </article>
                     }
                 </div>
@@ -118,23 +128,29 @@
                 var type = OptionTypes.OptionAt(shown.Path).PropertyType;
                 var enable = EnablePath(shown);
                 <div class="title">
-                    <h2>@(SettingsViews.Rebalancing.Contains(shown) ? $"Trader rebalancing: {shown.Title.ToLowerInvariant()}" : shown.Title)</h2>
+                    <h2>@(SettingsViews.Rebalancing.Contains(shown) ? $"{SettingsUi.Title(REBALANCING)}: {shown.Title.ToLowerInvariant()}" : shown.Title)<Pen Option="@(shown.TextId is null ? shown.Path : null)" Id="@shown.TextId" /></h2>
                     @if (enable is not null)
                     {
                         <Switch Path="enable" Label="@shown.Title" />
                         <Origin Path="enable" />
+                        <HiddenModifiers Path="enable" />
+                        @if (Settings.IsVibeCoded(shown.Path)) { <Tip Doc="@SettingsUi.VIBE_CODED" /> }
                     }
                 </div>
-                <p class="lead">@Settings.DocOf(shown.Path)</p>
+                <p class="lead">@SettingsUi.WithoutMark(Settings.DocOf(shown.Path))<Pen Option="shown.Path" /></p>
+                @if (shown.Id == MODIFIERS && !Companions.Has(CompanionMods.SeasonalCharacter))
+                {
+                    <div class="notice" data-needs-mod><Say Id="modifiers.needsMod" /> <a href="@CompanionMods.SeasonalCharacter.Link" target="_blank" rel="noopener noreferrer"><Say Id="modifiers.getMod" /></a></div>
+                }
                 @if (OffAbove(shown) is { } above)
                 {
-                    <div class="notice" data-off-above>@SettingsUi.Title(above[^2]) is off, so nothing on this page does anything. <button type="button" class="link" @onclick="() => { draft.Set(above, JsonValue.Create(true)); Changed(); }">Turn it on</button></div>
+                    <div class="notice" data-off-above><Say Id="module.off" Args="@([("module", SettingsUi.TitleOf(above[..^1]))])" /> <button type="button" class="link" @onclick="() => { draft.Set(above, JsonValue.Create(true)); Changed(); }"><Say Id="module.turnOn" /></button></div>
                 }
                 @if (shown.HasPreview)
                 {
                     <div class="sides">
-                        <button type="button" class="@(showPreview ? "" : "on")" @onclick="() => showPreview = false">Settings</button>
-                        <button type="button" class="@(showPreview ? "on" : "")" @onclick="() => showPreview = true" data-show-preview>Trader preview</button>
+                        <button type="button" class="@(showPreview ? "" : "on")" @onclick="() => showPreview = false"><Say Id="preview.settings" /></button>
+                        <button type="button" class="@(showPreview ? "on" : "")" @onclick="() => showPreview = true" data-show-preview><Say Id="preview.trader" /></button>
                     </div>
                 }
                 <div class="@(shown.HasPreview ? "split" : shown.ModulePreview is not null ? "split below" : "") @(shown.HasPreview && showPreview ? "previewing" : "")">
@@ -144,11 +160,31 @@
                             <SecureContainers />
                             <section class="group"><SectionEditor Path="[]" Type="typeof(GekoConfig)" Includes="@(option => option == nameof(GekoConfig.containerVariants))" /></section>
                         }
+                        else if (shown.Id == MODIFIERS)
+                        {
+                            bool isUsable = Companions.Has(CompanionMods.SeasonalCharacter);
+                            <fieldset disabled="@(!isUsable)" title="@(isUsable ? null : Texts.Of("modifiers.needsModShort"))">
+                                <section class="group"><SectionEditor Path="shown.Path" Type="type" Includes="@(option => option != ModifierTable.PICK && option != ModifierTable.BUY)" /></section>
+                                @if (SeasonalCharacter.IsConnected)
+                                {
+                                    <ModifierTable />
+                                }
+                                else if (isUsable)
+                                {
+                                    <p class="dim"><Say Id="modifiers.noList" /></p>
+                                }
+                            </fieldset>
+                        }
+                        else if (shown.Id == nameof(GekoConfig.seasonalEvents))
+                        {
+                            <section class="group"><SectionEditor Path="shown.Path" Type="type" /></section>
+                            <CharacterEvents />
+                        }
                         else if (OptionTypes.FeaturedIn(type) is { } featured)
                         {
                             <div class="alone"><SectionEditor Path="shown.Path" Type="type" Includes="@(option => option == featured.Name)" /></div>
                             <section class="group" data-rest>
-                                <header><h3>@OptionTypes.TitleAround(featured)</h3></header>
+                                <header><h3><Say Id="@OptionTypes.TitleAround(featured)" /></h3></header>
                                 <SectionEditor Path="shown.Path" Type="type" Includes="@(option => option != featured.Name)" />
                             </section>
                         }
@@ -160,22 +196,22 @@
                     @if (shown.HasPreview)
                     {
                         <div class="side">
-                            <h3>Trader preview</h3>
-                            <p class="dim">Where these settings put everything the traders sell and the ammo made at the workbench, even before saving them. Hover an item to see why.</p>
+                            <h3><Say Id="preview.trader" /></h3>
+                            <p class="dim"><Say Id="preview.traderLead" /></p>
                             <TraderPreview Draft="draft" Version="draft.Version" StartWith="shown.Offers" />
                         </div>
                     }
                     else if (shown.ModulePreview is { } preview)
                     {
                         <div class="side" data-module-preview>
-                            <h3>What this does</h3>
-                            @if (Built() is { } config)
+                            <h3><Say Id="preview.title" /></h3>
+                            @if (state!.Config is { } config)
                             {
                                 <DynamicComponent @key="shown.Id" Type="preview" Parameters="@(new Dictionary<string, object> { ["Config"] = config })" />
                             }
                             else
                             {
-                                <p class="dim">Some of the settings aren't valid, so there's nothing to show.</p>
+                                <p class="dim"><Say Id="preview.invalid" /></p>
                             }
                         </div>
                     }
@@ -185,17 +221,22 @@
     </div>
     </CascadingValue>
 }
+</CascadingValue>
 
 @code {
     private const string GENERAL = SettingsViews.GENERAL;
+    private const string TEXTS = "texts";
     private const string REBALANCING = nameof(GekoConfig.algorithmicalRebalancing);
     private const string NO_VIBE_CODE = nameof(GekoConfig.disableVibeCodedFeatures);
+
+    private const string MODIFIERS = nameof(GekoConfig.seasonModifiers);
 
     private SettingsDraft? draft;
     private bool isDev;
     private string? target; //What's open in dev mode, null for the player's own settings
     private bool needsRestartAnyway;
     private EditorState? state;
+    private TextEditing editing = null!;
     private string view = GENERAL;
     private string filter = "";
     private bool showPreview;
@@ -213,14 +254,22 @@
             {
                 <i class="dot none"></i>
             }
-            <span>@entry.Title</span>
+            <span>@entry.Title</span><Pen Option="@(entry.TextId is null ? entry.Path : null)" Id="@entry.TextId" />
             @if (draft!.OwnChangesIn(entry.Path, entry.Includes) is > 0 and var changed) { <span class="count" title="@(draft.Shipped is null ? "Options you changed" : draft.Shipped.Preset is null ? "Options you changed since the last save" : "Options in this preset")">@changed</span> }
         </button>;
 
     //Stays true until the server restarts, or until what it's running with is saved again
     private bool NeedsRestart => draft?.Shipped is null ? draft?.NeedsRestart(Settings.Running) == true : needsRestartAnyway;
 
-    protected override void OnInitialized() => Load();
+    protected override void OnInitialized()
+    {
+        editing = new TextEditing(() =>
+        {
+            if (!editing.IsOn && view == TEXTS) view = GENERAL;
+            StateHasChanged();
+        });
+        Load();
+    }
 
     private void Load()
     {
@@ -251,7 +300,7 @@
         {
             draft!.Save();
             if (draft.Shipped is not null) Load();
-            message = "Saved";
+            message = Texts.Of("top.saved");
             error = null;
         }
         catch (Exception e)
@@ -267,22 +316,10 @@
         StateHasChanged();
     }
 
-    //What the mod would end up with. Null if a value isn't valid
-    private GekoConfig? Built()
-    {
-        try
-        {
-            return draft!.Build();
-        }
-        catch (Exception)
-        {
-            return null;
-        }
-    }
-
     private void SetDev(bool isOn)
     {
         isDev = isOn && Settings.HasDevMode;
+        if (!isDev) editing.Turn(false);
         Open(null);
     }
 
@@ -296,6 +333,7 @@
     private void SetVibe(bool isOn)
     {
         draft!.Set([NO_VIBE_CODE], JsonValue.Create(!isOn));
+        if (view is not (GENERAL or TEXTS) && state!.IsHidden(SettingsViews.All.First(entry => entry.Id == view).Path)) view = GENERAL;
         Changed();
     }
 

@@ -20,11 +20,11 @@
     }
     @if (Offer.Scored is null)
     {
-        <p class="result">@(Offer.BaseLevel is null ? "Added by a mod, so the rebalancing doesn't move it." : $"The rebalancing doesn't affect this {(Offer.Craft is null ? "offer" : "craft")}.")</p>
+        <p class="result">@(Offer.BaseLevel is null ? Texts.Of("offer.added") : Texts.Of(Offer.Craft is null ? "offer.unaffected" : "offer.unaffectedCraft"))</p>
     }
     else if (Offer.Scored.IsFixed)
     {
-        <p class="result">Its level is set by hand in the exceptions, so there is no calculation.</p>
+        <p class="result">@Texts.Of("offer.byHand")</p>
     }
     else
     {
@@ -36,7 +36,7 @@
             <tr class="total"><td>Score</td><td class="number" data-total>@Number(Offer.Scored.Score.Value)</td></tr>
         </table>
     }
-    <p class="level-line"><span>@Reasoning</span><b data-final>@(Offer.Craft is null && Offer.Level > 4 ? "Out of reach" : $"{LevelName} {Offer.Level}")</b></p>
+    <p class="level-line"><span>@Reasoning</span><b data-final>@(Offer.Craft is null && Offer.Level > 4 ? Texts.Of("traders.outOfReach") : $"{LevelName} {Offer.Level}")</b></p>
     @if (Offer.BaseLevel is { } before && before != Offer.Level)
     {
         <p class="dim">@LevelName @before in the base game</p>

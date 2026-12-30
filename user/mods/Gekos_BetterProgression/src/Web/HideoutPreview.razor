@@ -6,15 +6,15 @@
     int before = Areas.Sum(area => area.Stages.Sum(stage => Needed(stage).Sum(item => item.Count)));
     int after = Areas.Sum(area => area.Stages.Sum(stage => Needed(stage).Sum(item => Now(item.Count))));
 }
-<p>All the upgrades together need <b>@after</b> items@(after == before ? ", same as in the base game." : $" instead of {before}.")</p>
-<label class="pick">Upgrade <select value="@picked" @onchange="@(e => picked = e.Value?.ToString())" data-area>
+<p><Say Id="@(after == before ? "hideout.totalSame" : "hideout.total")" Args="@([("items", after), ("before", before)])" /></p>
+<label class="pick"><Say Id="hideout.upgrade" /> <select value="@picked" @onchange="@(e => picked = e.Value?.ToString())" data-area>
     @foreach (var area in Areas.OrderBy(area => Names.AreaName(area.Type))) { <option value="@area.Type">@Names.AreaName(area.Type)</option> }
 </select></label>
 <div class="cards">
     @foreach (var stage in (Areas.FirstOrDefault(area => area.Type.ToString() == picked) ?? Areas.First()).Stages.Where(stage => Needed(stage).Any()))
     {
         <article data-stage="@stage.Level">
-            <h4>Level @stage.Level</h4>
+            <h4><Say Id="hideout.level" Args="@([("level", stage.Level)])" /></h4>
             <table class="facts">
                 @foreach (var item in Needed(stage))
                 {
@@ -24,7 +24,7 @@
         </article>
     }
 </div>
-<p class="dim">Money isn't affected by these settings.</p>
+<p class="dim"><Say Id="hideout.money" /></p>
 
 @code {
     [Parameter, EditorRequired] public GekoConfig Config { get; set; } = null!;

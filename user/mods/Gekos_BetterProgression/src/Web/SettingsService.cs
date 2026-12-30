@@ -15,7 +15,8 @@ public class SettingsService(NameService names)
     /// <summary>The settings the server was started with. Changes only do something after a restart</summary>
     public JsonObject Running { get; private set; } = new();
 
-    public Dictionary<string, string> Docs { get; } = OptionDocs.Read(ConfigLoader.DefaultsText);
+    //With dev mode the comments can be newer than the ones inside of the DLL
+    public Dictionary<string, string> Docs { get; private set; } = OptionDocs.Read(ShippedFiles.Read(ConfigLoader.MAIN_FILE) ?? ConfigLoader.DefaultsText);
 
     public string DocOf(IEnumerable<string> path) => Docs.GetValueOrDefault(string.Join('.', path), "");
 
@@ -34,6 +35,34 @@ public class SettingsService(NameService names)
 
     /// <summary>Opens the defaults, or a preset that comes with the mod</summary>
     public SettingsDraft OpenShipped(string? preset) => new(Source, new ShippedTarget(preset, folder, NameOf));
+
+    /// <summary>Changes the name and the tooltip of an option in the source code. Without a tooltip only the name is changed</summary>
+    public void SaveOptionTexts(string[] path, string title, string? doc)
+    {
+        title = title.Trim();
+        if (title.Length == 0) throw new ArgumentException("The name can't be empty");
+
+        string option = string.Join('.', path);
+        if (doc is not null)
+        {
+            //The first line only says that it's vibe-coded, and the page relies on it
+            if (doc.TrimStart(' ', '/', '\n', '\r').StartsWith(SettingsUi.VIBE_CODED)) throw new ArgumentException($"The tooltip can't start with \"{SettingsUi.VIBE_CODED}\"");
+            if (IsVibeCoded(path)) doc = $"{DocOf(path).Split('\n')[0]}\n{doc.Trim()}".Trim();
+
+            string installed = System.IO.Path.Combine(folder, ConfigLoader.MAIN_FILE);
+            string source = System.IO.Path.Combine(Source, ConfigLoader.MAIN_FILE);
+            string changed = OptionDocs.Write(File.ReadAllText(source), option, doc);
+            File.WriteAllText(source, changed);
+            Docs = OptionDocs.Read(changed);
+            if (System.IO.Path.GetFullPath(installed) != System.IO.Path.GetFullPath(source)) File.WriteAllText(installed, OptionDocs.Write(File.ReadAllText(installed), option, doc));
+        }
+
+        if (title == SettingsUi.TitleOf(path)) return;
+        //The same name in several sections can mean different things, so then only this one changes
+        bool isShared = OptionTypes.Titled().Count(other => other[^1] == path[^1]) > 1;
+        string key = isShared ? option : path[^1];
+        Texts.SaveTitle(key, title == (isShared ? SettingsUi.Title(path[^1]) : SettingsUi.Generated(path[^1])) ? null : title);
+    }
 
     public List<string> ShippedPresets => new ConfigLoader(Source, JsonUtil.JsonSerializerOptionsNoIndent!, new SettingsDraft.WarningCollector([])).AvailablePresets()
         .Where(preset => preset != ConfigLoader.DEFAULT_PRESET).ToList();

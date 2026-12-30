@@ -10,6 +10,28 @@ public class EditorState(SettingsDraft draft, SettingsService settings, Action c
     /// <summary>Has to be called after every change to the draft, to redraw the page</summary>
     public void Changed() => changed();
 
+    private GekoConfig? config;
+    private int configVersion = -1;
+
+    /// <summary>What the mod would end up with. Null if a value isn't valid</summary>
+    public GekoConfig? Config
+    {
+        get
+        {
+            if (configVersion == Draft.Version) return config;
+            configVersion = Draft.Version;
+            try
+            {
+                config = Draft.Build();
+            }
+            catch (Exception)
+            {
+                config = null;
+            }
+            return config;
+        }
+    }
+
     /// <summary>Vibe-coded options don't show up at all while they are turned off</summary>
     public bool IsHidden(IEnumerable<string> path) => Draft.IsOn(nameof(GekoConfig.disableVibeCodedFeatures)) && settings.IsVibeCoded(path);
 

@@ -1,0 +1,47 @@
+@inject CompanionMods Mods
+@inject IJSRuntime Js
+@* Tells about the mods that go well with this one. Hiding it lasts until another mod is missing, and is remembered by the browser *@
+@if (isShown)
+{
+    <div class="notice companions" data-missing-mods>
+        <header><b><Say Id="mods.lead" /></b><button type="button" class="quiet" @onclick="Hide" data-hide-missing><Say Id="mods.hide" /></button></header>
+        <ul>
+            @foreach (var mod in Mods.Missing)
+            {
+                <li><a href="@mod.Link" target="_blank" rel="noopener noreferrer">@mod.Name</a> <span class="dim"><Say Id="@mod.TextId" /></span></li>
+            }
+        </ul>
+    </div>
+}
+
+@code {
+    private const string KEY = "gekos-hidden-mods";
+
+    private bool isShown;
+    private string Names => string.Join(',', Mods.Missing.Select(mod => mod.Name));
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || Mods.Missing.Count == 0) return;
+        try
+        {
+            string hidden = await Js.InvokeAsync<string?>("localStorage.getItem", KEY) ?? "";
+            isShown = Mods.Missing.Any(mod => !hidden.Split(',').Contains(mod.Name));
+        }
+        catch (JSException)
+        {
+            isShown = true; //The browser doesn't allow saving anything
+        }
+        if (isShown) StateHasChanged();
+    }
+
+    private async Task Hide()
+    {
+        isShown = false;
+        try
+        {
+            await Js.InvokeVoidAsync("localStorage.setItem", KEY, Names);
+        }
+        catch (JSException) { }
+    }
+}

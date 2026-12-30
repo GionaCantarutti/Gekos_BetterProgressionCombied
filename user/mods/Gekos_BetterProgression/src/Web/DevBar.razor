@@ -15,6 +15,7 @@
         {
             <button type="button" disabled="@Draft.IsDirty" @onclick="StartEditing" data-dev-rename>Edit name and description</button>
         }
+        <label data-edit-texts><input type="checkbox" checked="@Editing.IsOn" @onchange="@(e => Editing.Turn((bool)e.Value!))" /> Edit texts</label>
         @if (Draft.IsDirty) { <span class="dim">Save or discard your changes to edit something else</span> }
     </div>
     @if (Draft.Shipped is { } shipped)
@@ -26,6 +27,7 @@
     {
         <p>Pick the defaults or a preset to change what the mod comes with. Your own settings still work as usual.</p>
     }
+    @if (Editing.IsOn) { <p>Click a ✎ to change that text, or open "All texts" on the left. Texts are saved right away in the source code, apart from the settings.</p> }
     @if (isEditing)
     {
         <div class="edit" data-edit-form>
@@ -43,6 +45,7 @@
 @code {
     public const string DEFAULTS = "*"; //Not possible as the name of a preset
 
+    [CascadingParameter] public TextEditing Editing { get; set; } = null!;
     [Parameter, EditorRequired] public SettingsDraft Draft { get; set; } = null!;
     [Parameter, EditorRequired] public Action<string?> Open { get; set; } = null!;
 

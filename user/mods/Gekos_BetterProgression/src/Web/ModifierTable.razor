@@ -1,0 +1,126 @@
+@inject SeasonalCharacterMod Mod
+@inject SeasonTable SeasonTable
+@inject NameService Names
+@* Every modifier there is, and if it can be picked and bought *@
+<section class="group" data-modifiers>
+    <header>
+        <h3><Say Id="modifiers.table" /></h3>
+        <Tip TextId="modifiers.tableTip" />
+        <span class="grow"></span>
+        <input placeholder="@Texts.Of("modifiers.search")" @bind="filter" @bind:event="oninput" data-modifier-filter />
+        <label class="dim"><input type="checkbox" @bind="onlyHidden" data-only-hidden /> <Say Id="modifiers.onlyHidden" /></label>
+    </header>
+    @if (State.Config is not { } config)
+    {
+        <p class="dim"><Say Id="preview.invalid" /></p>
+    }
+    else
+    {
+        <table class="modifiers">
+            <thead><tr><th><Say Id="modifiers.name" /></th><th><Say Id="modifiers.points" /></th><th><Say Id="modifiers.creation" /></th><th><Say Id="modifiers.later" /></th><th><Say Id="modifiers.price" /></th></tr></thead>
+            <tbody>
+                @foreach (var modifier in SeasonTable.Perks.Personal.Where(modifier => IsShown(config, modifier)).OrderBy(modifier => OwnModifiers.Find(modifier.Id) is null).ThenBy(modifier => Mod.NameOf(modifier.Id)).ThenBy(modifier => Mod.SeasonOf(modifier.Id)))
+                {
+                    string id = modifier.Id.ToString();
+                    <tr @key="id" data-modifier="@id">
+                        <td>
+                            <div class="@(Names.ModifierDescription(id) is null ? "" : "explained")" tabindex="0" data-about>
+                                <b>@Mod.NameOf(modifier.Id)</b> <i class="dim">@Mod.SeasonOf(modifier.Id)</i>
+                                @if (Names.ModifierDescription(id) is { } about) { <span>@about</span> }
+                            </div>
+                            @foreach (string note in NotesOn(config, modifier)) { <small class="note">@note</small> }
+                            @foreach (string warning in WarningsOn(config, modifier)) { <small class="note missing-points" data-free-points>@warning</small> }
+                        </td>
+                        <td class="number">@((modifier.Points ?? 0).ToString("+0;-0;0"))</td>
+                        <td>@Rule(PICK, id)</td>
+                        <td>
+                            @if (ModifierRules.NeverLater(modifier, Mod) is { } never)
+                            {
+                                <span class="dim" title="@(Texts.Of("modifiers.neverWhy", ("reason", never)))">@Texts.Of("modifiers.never")</span>
+                            }
+                            else { @Rule(BUY, id) }
+                        </td>
+                        <td class="number">
+                            @if (ModifierRules.NeverLater(modifier, Mod) is null && ModifierRules.MultiplierFor(config, modifier, 1) is not null)
+                            {
+                                int price = ModifierRules.PriceOf(config, modifier);
+                                bool gives = modifier.Points > 0;
+                                <label class="price @(gives ? "better" : "")">@Texts.Of(gives ? "modifiers.gives" : "modifiers.costs")
+                                    <input type="number" min="0" step="1" value="@Math.Abs(price)" @onchange="e => SetPrice(config, modifier, e)" @key="State.Draft.Version" class="@(State.Draft.IsChanged(MultiplierPath(id)) ? "changed" : "")" title="@Texts.Of("modifiers.priceWhy")" data-price />
+                                </label>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@code {
+    public static readonly string PICK = nameof(GekoConfig.SeasonModifiers.pickAtCreation), BUY = nameof(GekoConfig.SeasonModifiers.buyLater);
+
+    [CascadingParameter] public EditorState State { get; set; } = null!;
+
+    private string filter = "";
+    private bool onlyHidden;
+
+    private static string[] PathOf(string list, string id) => [nameof(GekoConfig.seasonModifiers), list, id];
+
+    private RenderFragment Rule(string list, string id) =>
+        @<select value="@Current(list, id)" class="@(Current(list, id) == nameof(ModifierRule.automatic) ? "" : "changed")" @onchange="@(e => Set(list, id, e.Value?.ToString() ?? ""))" data-rule="@list">
+            @foreach (string rule in Enum.GetNames<ModifierRule>()) { <option value="@rule">@SettingsUi.Title(rule)</option> }
+        </select>;
+
+    private string Current(string list, string id) => State.Draft.Get(PathOf(list, id))?.ToString() ?? nameof(ModifierRule.automatic);
+
+    private void Set(string list, string id, string rule)
+    {
+        //Nothing is the same as automatic
+        if (rule == nameof(ModifierRule.automatic)) State.Draft.Remove(PathOf(list, id));
+        else State.Draft.Set(PathOf(list, id), JsonValue.Create(rule));
+        State.Changed();
+    }
+
+    private static string[] MultiplierPath(string id) => [nameof(GekoConfig.seasonModifiers), nameof(GekoConfig.SeasonModifiers.buying), nameof(GekoConfig.SeasonModifiers.Buying.individualMultipliers), id];
+
+    //The price itself isn't a setting, so this looks for the multiplier that leads to it
+    private void SetPrice(GekoConfig config, SeasonalPerk modifier, ChangeEventArgs e)
+    {
+        string[] path = MultiplierPath(modifier.Id.ToString());
+        if (double.TryParse(e.Value?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out double typed) && Math.Abs(typed) <= 9999
+            && ModifierRules.MultiplierFor(config, modifier, (int)Math.Round(typed, MidpointRounding.AwayFromZero)) is { } multiplier)
+        {
+            //Not being in the list is the same as 1
+            if (multiplier == 1 && !State.Draft.IsInBaseline(path)) State.Draft.Remove(path);
+            else State.Draft.Set(path, JsonValue.Create(multiplier));
+        }
+        State.Changed();
+    }
+
+    private bool IsShown(GekoConfig config, SeasonalPerk modifier)
+    {
+        if (onlyHidden && ModifierRules.WhyNot(config, modifier, Mod, false) is null && (ModifierRules.WhyNot(config, modifier, Mod, true) is null || ModifierRules.NeverLater(modifier, Mod) is not null)) return false;
+        return Mod.NameOf(modifier.Id).Contains(filter.Trim(), StringComparison.OrdinalIgnoreCase) || Mod.SeasonOf(modifier.Id).Contains(filter.Trim(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private IEnumerable<string> NotesOn(GekoConfig config, SeasonalPerk modifier)
+    {
+        string id = modifier.Id.ToString();
+        bool Automatic(string list) => Current(list, id) == nameof(ModifierRule.automatic);
+
+        string? pick = Automatic(PICK) ? ModifierRules.Pointless(config, modifier, Mod, false)?.Why : null;
+        string? buy = Automatic(BUY) && ModifierRules.NeverLater(modifier, Mod) is null ? ModifierRules.Pointless(config, modifier, Mod, true)?.Why : null;
+        if (pick is not null) yield return Texts.Of("modifiers.hidden", ("reason", pick));
+        else if (buy is not null) yield return Texts.Of("modifiers.notForSale", ("reason", buy));
+    }
+
+    private IEnumerable<string> WarningsOn(GekoConfig config, SeasonalPerk modifier)
+    {
+        if (modifier.Points is not > 0) yield break;
+        string id = modifier.Id.ToString();
+        string always = nameof(ModifierRule.always);
+        if (Current(PICK, id) == always && ModifierRules.Pointless(config, modifier, Mod, false) is { } pick) yield return Texts.Of("modifiers.freePoints", ("points", modifier.Points), ("reason", pick.Why));
+        if (Current(BUY, id) == always && ModifierRules.NeverLater(modifier, Mod) is null && ModifierRules.Pointless(config, modifier, Mod, true) is { } buy) yield return Texts.Of("modifiers.freeSkillPoints", ("points", -ModifierRules.PriceOf(config, modifier)), ("reason", buy.Why));
+    }
+}

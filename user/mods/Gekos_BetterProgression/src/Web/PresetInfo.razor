@@ -1,37 +1,37 @@
-<button type="button" class="use @(IsUsed ? "" : "add")" @onclick="Toggle" title="@(IsUsed ? "Stop using this preset" : "Use this preset, on top of the others")" aria-label="@(IsUsed ? $"Stop using {Preset}" : $"Use {Preset}")" data-use>@(IsUsed ? "−" : "+")</button>
+<button type="button" class="use @(IsUsed ? "" : "add")" @onclick="Toggle" title="@(IsUsed ? Texts.Of("presets.stopUsing") : Texts.Of("presets.use"))" aria-label="@(IsUsed ? $"Stop using {Preset}" : $"Use {Preset}")" data-use>@(IsUsed ? "−" : "+")</button>
 @if (isEditing)
 {
     <div class="grow edit" data-edit-form>
-        <label>Name <input @bind="name" maxlength="60" data-edit-name /></label>
-        <label>Description <textarea rows="3" @bind="description" placeholder="Optional, shown to whoever you share it with" data-edit-description></textarea></label>
+        <label><Say Id="presets.name" /> <input @bind="name" maxlength="60" data-edit-name /></label>
+        <label><Say Id="presets.description" /> <textarea rows="3" @bind="description" placeholder="@Texts.Of("presets.descriptionHint")" data-edit-description></textarea></label>
         <div>
-            <button type="button" class="primary" @onclick="Apply" data-edit-confirm>Apply</button>
-            <button type="button" class="quiet" @onclick="() => isEditing = false" data-edit-cancel>Cancel</button>
+            <button type="button" class="primary" @onclick="Apply" data-edit-confirm><Say Id="presets.apply" /></button>
+            <button type="button" class="quiet" @onclick="() => isEditing = false" data-edit-cancel><Say Id="presets.cancel" /></button>
         </div>
     </div>
     return;
 }
 <div class="grow">
-    <b>@Preset</b> @if (State.Draft.IsUserPreset(Preset)) { <span class="dim">· made or imported by you</span> }
+    <b>@Preset</b> @if (State.Draft.IsUserPreset(Preset)) { <span class="dim"><Say Id="presets.yours" /></span> }
     <p>@State.Draft.DescribePreset(Preset)</p>
 </div>
 @if (State.Draft.IsUserPreset(Preset) && !isDeleting)
 {
-    <button type="button" class="quiet" @onclick="StartEditing" title="Change the name and description" data-edit>Edit</button>
+    <button type="button" class="quiet" @onclick="StartEditing" title="@Texts.Of("presets.editWhy")" data-edit><Say Id="presets.edit" /></button>
 }
 @if (Delete is not null && State.Draft.IsUserPreset(Preset))
 {
     @if (isDeleting)
     {
-        <button type="button" class="danger" @onclick="Delete" data-delete-confirm>Delete the file</button>
-        <button type="button" class="quiet" @onclick="() => isDeleting = false">Keep it</button>
+        <button type="button" class="danger" @onclick="Delete" data-delete-confirm><Say Id="presets.deleteConfirm" /></button>
+        <button type="button" class="quiet" @onclick="() => isDeleting = false"><Say Id="presets.keep" /></button>
     }
     else
     {
-        <button type="button" class="quiet" disabled="@(!State.Draft.CanDeletePreset(Preset))" title="@(State.Draft.CanDeletePreset(Preset) ? "" : "It's still used by your saved settings, save first")" @onclick="() => isDeleting = true" data-delete>Delete</button>
+        <button type="button" class="quiet" disabled="@(!State.Draft.CanDeletePreset(Preset))" title="@(State.Draft.CanDeletePreset(Preset) ? "" : Texts.Of("presets.stillUsed"))" @onclick="() => isDeleting = true" data-delete><Say Id="presets.delete" /></button>
     }
 }
-<a class="button" download="@(Preset).json5" href="data:application/json;charset=utf-8,@Uri.EscapeDataString(State.Draft.PresetText(Preset))" title="Download the preset as a file that others can import" data-export>Export</a>
+<a class="button" download="@(Preset).json5" href="data:application/json;charset=utf-8,@Uri.EscapeDataString(State.Draft.PresetText(Preset))" title="@Texts.Of("presets.exportWhy")" data-export><Say Id="presets.export" /></a>
 
 @code {
     [CascadingParameter] public EditorState State { get; set; } = null!;

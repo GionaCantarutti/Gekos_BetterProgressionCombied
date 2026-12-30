@@ -91,6 +91,7 @@ public static class SettingsStyle
         .gk .values { display:flex; flex-wrap:wrap; align-items:center; gap:7px; }
         .gk .pair { display:inline-flex; align-items:center; gap:7px; }
         .gk .pair input[type=number] { width:76px; }
+        .gk .checks { display:grid; grid-template-columns:repeat(auto-fill,minmax(165px,1fr)); gap:9px 14px; } .gk .checks input[type=checkbox] { appearance:auto; width:17px; height:17px; background:none; accent-color:var(--accent); } .gk .checks input[type=checkbox]::after { content:none; } .gk .checks label { display:flex; align-items:center; gap:9px; cursor:pointer; } .gk .checks label:has(:disabled) { opacity:.55; cursor:help; } .gk .row:has(.checks) > .value { grid-column:1/-1; grid-row:2; } .gk .checks + p { margin:14px 0 6px; }
         .gk .slots { display:flex; flex-wrap:wrap; gap:14px; }
         .gk .slots label { display:grid; gap:3px; }
         .gk .slots input[type=number] { width:76px; }
@@ -167,6 +168,20 @@ public static class SettingsStyle
         .gk .modules header { display:flex; justify-content:space-between; align-items:center; }
         .gk .modules .link { color:var(--text); font-weight:600; }
         .gk .modules p { margin:6px 0 0; color:var(--dim); font-size:13px; }
+
+        .gk .pen { display:inline-block; margin-left:6px; color:var(--bad); font-size:13px; font-weight:400; cursor:pointer; opacity:.75; } .gk .pen:hover, .gk .pen:focus { opacity:1; }
+        .gk .text-editor { position:fixed; z-index:70; right:20px; bottom:20px; width:min(560px, calc(100vw - 40px)); display:grid; gap:10px; padding:16px; background:#22262e; border:1px solid var(--bad); border-radius:10px; box-shadow:0 12px 40px #000b; }
+        .gk .text-editor h3, .gk .text-editor p { margin:0; } .gk .text-editor label { display:grid; gap:4px; color:var(--dim); } .gk .text-editor textarea { resize:vertical; }
+        .gk .text-row { display:grid; gap:2px; padding:8px 14px; border-top:1px solid #23272e; white-space:pre-line; } .gk .text-row code { color:var(--dim); font-size:12px; }
+        .gk .modifiers .explained { width:fit-content; text-decoration:none; } .gk .modifiers .explained > span { white-space:pre-line; } .gk .modifiers i { font-style:normal; }
+        .gk .price { display:inline-flex; align-items:center; gap:7px; } .gk .price input { width:70px; }
+
+        .gk fieldset { border:none; margin:0; padding:0; min-width:0; } .gk fieldset:disabled { opacity:.45; }
+        .gk .companions header { display:flex; align-items:flex-start; gap:12px; justify-content:space-between; } .gk .companions ul { margin:6px 0 2px; } .gk .notice a { color:var(--accent); }
+        .gk .modifiers { width:100%; } .gk .modifiers th { padding:8px 14px 6px; } .gk .modifiers td { padding:7px 14px; border-top:1px solid #23272e; vertical-align:top; }
+        .gk .modifiers .number { white-space:nowrap; font-variant-numeric:tabular-nums; } .gk .modifiers .note { display:block; color:var(--accent); font-size:12.5px; }
+        .gk .modifiers .missing-points { color:var(--bad); } .gk .modifiers select.changed { border-color:var(--mine); color:var(--mine); }
+        .gk header label.dim { display:inline-flex; align-items:center; gap:7px; } .gk .padded { margin:0; padding:10px 14px; } .gk .row .tabs { margin:0; } .gk .row .tabs + .tabs { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
 
         .gk .containers { display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:12px; }
         .gk .container { display:flex; flex-direction:column; gap:8px; padding:12px 14px; background:var(--panel); border:1px solid var(--line); border-radius:8px; }

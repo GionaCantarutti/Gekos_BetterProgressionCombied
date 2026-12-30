@@ -13,6 +13,7 @@ Output: `user/mods/Gekos_BetterProgression/src/bin/Release/GekosBetterProgressio
 ### Dev mode
 
 Debug builds (`-c Debug`) have a "Dev mode" switch in the settings page, to change the defaults (`config.json5`) and the presets that come with the mod. It changes the files in the source code, keeping their comments, and copies them to the installed mod.
+"Edit texts" in dev mode changes what's written on the page. Tooltips are the comments of `config.json5`, names of options and everything else are in `texts.json5`. Those changes are saved right away, are in use without building again, and get shipped with the next build. In the code, texts are written as `<Say Id="..." />` or `Texts.Of("...")`.
 Release builds don't have it and never look for the source code. Always ship those.
 
 ## Client plugin
@@ -43,7 +44,18 @@ A build without warnings only proves that the hooks run, not that the game still
 - `InertiaHook` in `Game/MovementHooks.cs`: that `BaseInertiaLimits` is only used to calculate inertia.
 - `SpeedGainHook` and `SpeedLimiterHook` in `Game/MovementHooks.cs`: that the speed is calculated once per level change, and that the limiter works out the highest allowed speed on its own.
 - `SpeedCalculation` in `Game/MovementHooks.cs`: that speed comes from the level of Strength and is calculated in those three methods.
+- `Game/Modifiers/`: the layout of the Modifiers tab and of the character creation screen, where the bars of the shop, the prestige theme page and the notes on the cards are added.
 - `AthleticsSkill.cs`: that the game still doesn't use the skill and bonus IDs that Athletics takes over. They are also in `AthleticsChanges.cs` on the server.
+
+## Season modifiers and Seasonal Character
+
+The modifiers and the shop only work with the Seasonal Character mod, which has no API for other mods. `Seasons/SeasonalCharacterMod.cs` on the server and `Features/Modifiers/SeasonalCharacterClient.cs` in the client are the only code that knows how it works inside, and they find everything by name when the game starts. If an update renames something, the feature turns itself off and the log says what's missing. Neither DLL needs the mod to build.
+
+## Seasonal events
+
+Events are turned on by SPT's own code. `Events/DataSnapshot.cs` remembers the data they change and puts it back, so an event added by SPT or by another mod works without changes here. Events of other mods are tested when the server starts, and the ones that can't be turned off again are left out and logged.
+
+The weather season is picked on the same screen. `Events/SeasonMods.cs` looks at what the code of the other mods uses to find the ones that change the season. If there's one that isn't in `seasonModsToIgnore`, seasons can't be picked.
 
 ## Release archive
 
@@ -54,6 +66,7 @@ The zip is extracted straight into the SPT folder, so it has no top level folder
         config.json5            (from user/mods/Gekos_BetterProgression/src)
         advancedConfig.json5    (from user/mods/Gekos_BetterProgression/src)
         presets/                (from user/mods/Gekos_BetterProgression/src)
+        images/                 (from user/mods/Gekos_BetterProgression/src)
         LICENSE
     BepInEx/plugins/gekos-progression/
         gekos_api.dll

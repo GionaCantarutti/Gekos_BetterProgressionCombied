@@ -44,6 +44,12 @@
     "refChanges": {
         "enable": false
     },
+    "seasonModifiers": {
+        "enable": false
+    },
+    "seasonalEvents": {
+        "enable": false
+    },
     "bitcoinChanges": {
         "enable": false
     },

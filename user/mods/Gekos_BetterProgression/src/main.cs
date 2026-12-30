@@ -58,7 +58,7 @@ public record ModMetadata : IModMetadata, IModBlazorMetadata
     /// <summary>
     ///  The version of the mod, follows SEMVER rules (https://semver.org/)
     /// </summary>
-    public SemanticVersioning.Version Version { get; init; } = new("3.2.0");
+    public SemanticVersioning.Version Version { get; init; } = new("3.3.0");
 
     /// <summary>
     /// What version of SPT is your mod made for, follows SEMVER rules (https://semver.org/)
@@ -106,6 +106,7 @@ public class PreSPTLoader(
         HashUtil hashUtil,
         ModHelper modHelper,
         SettingsService settings,
+        Events.EventService events,
         Context context
     ) // We inject a logger for use inside our class, it must have the class inside the diamond <> brackets
     : IOnLoad // Implement the IOnLoad interface so that this mod can do something on server load
@@ -123,6 +124,7 @@ public class PreSPTLoader(
         settings.Started(pathToMod, loader.Loaded!);
 
         context.PreInitialize(itemHelper, presetHelper, profileHelper, hashUtil, config, advancedConfig, logWrapper);
+        events.StopCalendar();
 
         return Task.CompletedTask;
     }
@@ -208,6 +210,10 @@ public class PostDBLoader(
         SafelyRunIf(cfg.fleaMarketChanges.barterOnly.enable, () => BarterFlea.Apply(context, ragfairConfig, ragfairPriceService, randomUtil), log,
             "Making the flea market barter only...",
             "Failed to make the flea market barter only!");
+
+        //Has to come before the flea market is disabled, for the same reason as the barter only one
+        SafelyRunIf(cfg.seasonModifiers.enable && !cfg.fleaMarketChanges.barterOnly.enable, () => { BarterFlea.Prepare(context, ragfairConfig, ragfairPriceService, randomUtil); return true; }, null,
+            "", "Failed to work out what barters can ask for!");
 
         SafelyRunIf(cfg.fleaMarketChanges.disableFleaMarket, () => FleaChanges.Apply(context), log,
             "Disabling flea market...",

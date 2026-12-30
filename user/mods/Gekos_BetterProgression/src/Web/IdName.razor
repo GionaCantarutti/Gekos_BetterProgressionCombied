@@ -10,15 +10,19 @@ else if (Names.NameOf(Kind, Id) is { } name)
 }
 else if (OtherMods.Find(Id) is { } other)
 {
-    <span class="absent explained" tabindex="0" data-absent data-other-mod>@other.name<span><b>@other.name</b> comes from another mod, "@other.mod", which isn't installed. This setting does nothing until you install it, so it's safe to leave here.<code>@Id</code></span></span>
+    <span class="absent explained" tabindex="0" data-absent data-other-mod>@other.name<span>@Texts.Of("ids.otherMod", ("item", other.name), ("mod", other.mod))<code>@Id</code></span></span>
+}
+else if (Kind == IdKind.Mod)
+{
+    <span class="absent" title="@Texts.Of("ids.modNotInstalled")" data-absent>@Id</span>
 }
 else if (State.Draft.IsFromBaseline(Kind, Id))
 {
-    <span class="absent" title="Not in the game. It comes with the mod's settings, most likely for another mod that isn't installed. It does nothing" data-absent>@Id</span>
+    <span class="absent" title="@Texts.Of("ids.notInGame")" data-absent>@Id</span>
 }
 else
 {
-    <span class="missing" title="This doesn't exist, so it won't do anything" data-missing>@(Id.Length == 0 ? "(empty)" : Id)</span>
+    <span class="missing" title="@Texts.Of("ids.missing")" data-missing>@(Id.Length == 0 ? "(empty)" : Id)</span>
 }
 
 @code {

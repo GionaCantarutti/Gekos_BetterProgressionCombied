@@ -12,13 +12,13 @@
         var stage = Base.Areas.FirstOrDefault(area => area.Type == HideoutAreas.Stash)?.Stages.FirstOrDefault(stage => stage.Level == level);
         bool isStart = IsOn && Math.Clamp(Settings.startingStashLevel, 1, Base.StashSizes.Length) == level;
         <article class="@(isStart ? "starter" : "")" data-stash="@level">
-            <h4>Level @level @if (isStart) { <span class="tag">start</span> }</h4>
+            <h4><Say Id="stash.level" Args="@([("level", level)])" /> @if (isStart) { <span class="tag"><Say Id="stash.start" /></span> }</h4>
             <div class="stash" style="height:@Height(Math.Max(lines, before))px" aria-hidden="true">
                 <div class="lines" style="height:@Height(lines)px"></div>
                 <div class="base" style="height:@Height(before)px"></div>
             </div>
-            <p><b>@lines</b> lines</p>
-            <p class="dim">@(lines == before ? "as in the base game" : $"{before} in the base game")</p>
+            <p><b>@lines</b> <Say Id="stash.lines" /></p>
+            <p class="dim">@(lines == before ? Texts.Of("stash.same") : Texts.Of("stash.before", ("lines", before)))</p>
             @if (stage is not null && level > 1)
             {
                 <ul>
@@ -37,10 +37,10 @@
         </article>
     }
 </div>
-<p class="dim">The dashed line is the size in the base game. Under it there's what the upgrade costs, apart from items which are up to the hideout builds settings.</p>
+<p class="dim"><Say Id="stash.note" /></p>
 @if (Base.Areas.FirstOrDefault(area => area.Type == HideoutAreas.Stash)?.Stages.Any(stage => stage.Loyalty.Count > 0) != true)
 {
-    <p class="dim">In this version of the game none of the stash upgrades need a trader's loyalty level, so there is nothing for the loyalty delta to change.</p>
+    <p class="dim"><Say Id="stash.noLoyalty" /></p>
 }
 
 @code {

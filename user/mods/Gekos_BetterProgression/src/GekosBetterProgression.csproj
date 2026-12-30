@@ -1,12 +1,13 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
     <PropertyGroup>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <TargetFramework>net10.0</TargetFramework>
         <RootNamespace>GekosBetterProgression</RootNamespace>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <OutputType>Library</OutputType>
-        <Version>3.2.0</Version>
+        <Version>3.3.0</Version>
         <!-- Some Linux distributions package the SDK without this data, and it changes nothing for a library -->
         <AllowMissingPrunePackageData>true</AllowMissingPrunePackageData>
         <!-- The two lines below will set the output path for the binaries -->
@@ -31,6 +32,9 @@
         <None Update="config.json5">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
+        <None Update="images\*.png">
+            <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+        </None>
         <None Update="presets\*.json5">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
@@ -42,6 +46,7 @@
     <!-- The defaults are also kept inside of the DLL, to tell which options were changed by the player -->
     <ItemGroup>
         <EmbeddedResource Include="config.json5" LogicalName="config.json5" />
+        <EmbeddedResource Include="texts.json5" LogicalName="texts.json5" />
         <EmbeddedResource Include="otherMods.json5" LogicalName="otherMods.json5" />
         <EmbeddedResource Include="PreviousConfigs\*.json5" LogicalName="PreviousConfigs.%(Filename)%(Extension)" />
     </ItemGroup>

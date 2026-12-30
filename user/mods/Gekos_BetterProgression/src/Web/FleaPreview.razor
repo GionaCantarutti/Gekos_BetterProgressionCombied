@@ -7,19 +7,19 @@
     var left = new List<string>();
     if (Settings.stillAllowKeys) left.Add("keys");
     if (Settings.fleaWhitelist.Count > 0) left.Add(Settings.fleaWhitelist.Count == 1 ? "the whitelisted item" : $"the {Settings.fleaWhitelist.Count} whitelisted items");
-    <p>The flea market is disabled. @(left.Count == 0 ? "Nothing can be traded on it." : $"Only {string.Join(" and ", left)} can still be traded.")</p>
+    <p><Say Id="flea.disabled" /> @(left.Count == 0 ? Texts.Of("flea.nothing") : Texts.Of("flea.only", ("what", string.Join(" and ", left))))</p>
 }
 @if (!Settings.disableFleaMarket || Settings.stillAllowKeys)
 {
     <table class="facts" data-flea-levels>
-        <tr><th class="number">Level</th><th>What unlocks</th></tr>
-        <tr><td class="number"><b>@Unlock</b></td><td>@(Settings.disableFleaMarket ? "The flea market itself" : Later.Any() ? "The flea market itself, with everything that isn't listed below" : "The flea market itself and everything on it")</td></tr>
+        <tr><th class="number"><Say Id="flea.level" /></th><th><Say Id="flea.unlocks" /></th></tr>
+        <tr><td class="number"><b>@Unlock</b></td><td>@(Settings.disableFleaMarket ? Texts.Of("flea.itself") : Later.Any() ? Texts.Of("flea.itselfAndRest") : Texts.Of("flea.itselfAndAll"))</td></tr>
         @foreach (var group in Later)
         {
             <tr><td class="number"><b>@group.Key</b></td><td class="dim">@string.Join(", ", group.Select(category => category.name).Distinct().Order())</td></tr>
         }
     </table>
-    <p class="dim">Single items can have a level of their own. The base game unlocks the flea market at level @Base.FleaLevel.</p>
+    <p class="dim"><Say Id="flea.note" Args="@([("level", Base.FleaLevel)])" /></p>
 }
 
 @code {

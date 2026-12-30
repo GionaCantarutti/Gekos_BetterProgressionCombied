@@ -3,6 +3,7 @@ using EFT.UI;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
 using System;
+using System.Linq;
 using System.Reflection;
 using TMPro;
 using UnityEngine;
@@ -59,10 +60,9 @@ namespace gekos_api.Game.Skills
         }
     }
 
-    //Passes on the panel at the top, with the summary of the character's progress
     class SkillsScreenShownHook : ModulePatch
     {
-        public static event Action<Transform> Shown;
+        public static event Action Shown;
 
         protected override MethodBase GetTargetMethod()
         {
@@ -70,11 +70,11 @@ namespace gekos_api.Game.Skills
         }
 
         [PatchPostfix]
-        private static void Postfix(SkillsAndMasteringScreen __instance)
+        private static void Postfix()
         {
             try
             {
-                Shown?.Invoke(__instance.transform.FindOrThrow("TopPanel").FindOrThrow("Progress Panel"));
+                Shown?.Invoke();
             }
             catch (Exception e)
             {
@@ -83,17 +83,42 @@ namespace gekos_api.Game.Skills
         }
     }
 
-    static class SkillScreenExtensions
+    //The character screen, which the skills screen is one of the tabs of
+    class CharacterScreenShownHook : ModulePatch
     {
-        public static Transform FindOrThrow(this Transform parent, string name)
+        public static event Action<InventoryScreen> Shown;
+
+        public static InventoryScreen Current { get; private set; }
+
+        protected override MethodBase GetTargetMethod()
         {
-            Transform child = parent.Find(name);
-            if (child == null) throw new Exception($"\"{parent.name}\" has no child called \"{name}\"");
-            return child;
+            //The other Show only passes everything on to this one
+            return typeof(InventoryScreen).GetMethods().Single(method => method.Name == nameof(InventoryScreen.Show) && method.GetParameters().Length > 1);
         }
 
-        //A text next to which the available points can go, in the panel that SkillsScreenShownHook gives
-        public static Transform SummaryText(Transform progressPanel) => progressPanel.FindOrThrow("Current Text");
+        [PatchPostfix]
+        private static void Postfix(InventoryScreen __instance)
+        {
+            try
+            {
+                Current = __instance;
+                Shown?.Invoke(__instance);
+            }
+            catch (Exception e)
+            {
+                Hooks.Failed("show the number of skill points", e);
+            }
+        }
+    }
+
+    static class SkillScreenExtensions
+    {
+        //Null while the screen is still being set up
+        public static Tab SkillsTab(this InventoryScreen screen)
+        {
+            var tabs = screen._tabDictionary;
+            return tabs != null && tabs.TryGetValue(EInventoryTab.Skills, out Tab tab) ? tab : null;
+        }
 
         //The detailed view nests the icon in a child object, the grid view doesn't
         public static Transform IconArea(this SkillIcon icon)

@@ -1,0 +1,77 @@
+@inject Context Mod
+@* Checkboxes for the kinds of items that new characters start with, and a list for everything that has no checkbox *@
+<div>
+    <div class="checks">
+        @foreach (var (textId, ids) in CATEGORIES)
+        {
+            bool isCovered = ids.All(IsCovered);
+            <label title="@(isCovered ? Texts.Of("startingItems.covered") : null)">
+                <input type="checkbox" checked="@ids.All(id => Listed.Contains(id) || IsCovered(id))" disabled="@isCovered" @onchange="e => Toggle(ids, (bool)e.Value!)" data-category="@textId" />
+                <Say Id="@("startingItems." + textId)" />
+            </label>
+        }
+    </div>
+    <p class="dim"><Say Id="startingItems.others" /></p>
+    <div class="values">
+        @foreach (string id in Others)
+        {
+            <span class="chip" @key="id"><IdName Kind="IdKind.ItemOrCategory" Id="@id" /><button type="button" @onclick="() => Set(Listed.Where(other => other != id))" aria-label="Remove">✕</button></span>
+        }
+        <IdInput Kind="IdKind.ItemOrCategory" OnAdd="id => Set(Listed.Append(id))" Label="@string.Join('.', Path)" />
+    </div>
+</div>
+
+@code {
+    //In the order they're written in, which is the same as in the Zero to Hero preset
+    private static readonly (string textId, string[] ids)[] CATEGORIES =
+    [
+        ("weapons", ["5422acb9af1c889c16000029"]),
+        ("melee", ["5447e1d04bdc2dff2f8b4567"]),
+        ("grenades", ["543be6564bdc2df4348b4568"]),
+        ("weaponParts", ["5448fe124bdc2da5018b4567"]),
+        ("ammo", ["5485a8684bdc2da71d8b4567", "543be5cb4bdc2deb348b4568"]),
+        ("money", ["543be5dd4bdc2deb348b4569"]),
+        ("gear", ["543be5f84bdc2dd4348b456a"]),
+        ("backpacks", ["5448e53e4bdc2d60728b4567"]),
+        ("rigs", ["5448e5284bdc2dcb718b4567"]),
+        ("medical", ["543be5664bdc2dd4348b4569"]),
+        ("food", ["543be6674bdc2df1348b4569"]),
+        ("barter", ["5448eb774bdc2d0a728b4567"]),
+        ("cases", ["5795f317245977243854e041"]),
+        ("keys", ["543be5e94bdc2df1348b4568"])
+    ];
+
+    private static readonly List<string> ORDER = CATEGORIES.SelectMany(category => category.ids).ToList();
+
+    [CascadingParameter] public EditorState State { get; set; } = null!;
+    [Parameter, EditorRequired] public string[] Path { get; set; } = [];
+
+    private List<string> Listed => (State.Draft.Get(Path) as JsonArray)?.Select(id => id?.ToString() ?? "").ToList() ?? [];
+
+    //A category with only a part of its IDs in the list has no tick, so those have to be visible here
+    private IEnumerable<string> Others => Listed.Where(id => !CATEGORIES.Any(category => category.ids.Contains(id) && category.ids.All(other => Listed.Contains(other) || IsCovered(other)))).Distinct();
+
+    /// <summary>True if the list has a wider category that this one is a part of</summary>
+    private bool IsCovered(string id)
+    {
+        var items = Mod.tables.Templates.Items;
+        var listed = Listed;
+        for (string? parent = ParentOf(id); parent is not null; parent = ParentOf(parent))
+        {
+            if (listed.Contains(parent)) return true;
+        }
+        return false;
+
+        string? ParentOf(string child) => items.GetValueOrDefault(child)?.Parent.ToString() is { Length: > 0 } parent && parent != child ? parent : null;
+    }
+
+    private void Toggle(string[] ids, bool isOn) => Set(isOn ? Listed.Concat(ids) : Listed.Except(ids));
+
+    private void Set(IEnumerable<string> ids)
+    {
+        //Always the same order, so that ticking something again after removing the tick isn't a change
+        var sorted = ids.Distinct().OrderBy(id => ORDER.IndexOf(id) is var place and >= 0 ? place : int.MaxValue);
+        State.Draft.Set(Path, new JsonArray(sorted.Select(id => (JsonNode?)JsonValue.Create(id)).ToArray()));
+        State.Changed();
+    }
+}

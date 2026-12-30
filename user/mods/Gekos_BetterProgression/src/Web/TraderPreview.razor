@@ -4,27 +4,27 @@
 @implements IDisposable
 @* Where the settings being edited put the offers of each trader *@
 <div class="tools">
-    <label>Compare with
+    <label><Say Id="compare.with" />
         <select @onchange="@(e => { compareWithSaved = e.Value?.ToString() == "saved"; })" data-compare>
-            <option value="base">the base game</option>
-            <option value="saved">your saved settings</option>
+            <option value="base">@Texts.Of("compare.base")</option>
+            <option value="saved">@Texts.Of("compare.saved")</option>
         </select>
     </label>
-    <label>Show
+    <label><Say Id="traders.show" />
         <select value="@(kind?.ToString() ?? "")" @onchange="@(e => kind = Enum.TryParse<OfferKind>(e.Value?.ToString(), out var picked) ? picked : null)" data-kind>
-            <option value="">everything</option>
-            <option value="@OfferKind.Weapon">weapons</option>
-            <option value="@OfferKind.Ammo">ammo</option>
-            <option value="@OfferKind.Magazine">magazines</option>
-            <option value="@OfferKind.Part">other weapon parts</option>
-            <option value="@OfferKind.Other">other items</option>
+            <option value="">@Texts.Of("traders.everything")</option>
+            <option value="@OfferKind.Weapon">@Texts.Of("traders.weapons")</option>
+            <option value="@OfferKind.Ammo">@Texts.Of("traders.ammo")</option>
+            <option value="@OfferKind.Magazine">@Texts.Of("traders.magazines")</option>
+            <option value="@OfferKind.Part">@Texts.Of("traders.parts")</option>
+            <option value="@OfferKind.Other">@Texts.Of("traders.other")</option>
         </select>
     </label>
-    <label><input type="checkbox" @bind="onlyMoved" data-only-moved /> Only what moves</label>
-    <input placeholder="Search an item" @bind="search" @bind:event="oninput" data-search />
+    <label><input type="checkbox" @bind="onlyMoved" data-only-moved /> <Say Id="traders.onlyMoved" /></label>
+    <input placeholder="@Texts.Of("traders.search")" @bind="search" @bind:event="oninput" data-search />
     @if (isWorking)
     {
-        <span class="dim">Updating…</span>
+        <span class="dim"><Say Id="traders.updating" /></span>
     }
 </div>
 @if (error is not null)
@@ -35,14 +35,14 @@
     @foreach (string id in offers.Select(offer => offer.Trader).Distinct().OrderBy(id => id == CRAFTS).ThenBy(NameOf))
     {
         int moved = offers.Count(offer => offer.Trader == id && IsKind(offer) && Moved(offer) != 0);
-        <button class="@(id == trader ? "on" : "") @(id == CRAFTS ? "crafts" : "")" @onclick="() => trader = id" data-trader="@id">@NameOf(id) @if (moved > 0) { <small title="How many move">@moved</small> }</button>
+        <button class="@(id == trader ? "on" : "") @(id == CRAFTS ? "crafts" : "")" @onclick="() => trader = id" data-trader="@id">@NameOf(id) @if (moved > 0) { <small title="@Texts.Of("traders.movedWhy")">@moved</small> }</button>
     }
 </div>
 <div class="levels">
     @foreach (var level in Shown.GroupBy(offer => offer.Level).OrderBy(level => level.Key))
     {
         <div class="level" data-level="@level.Key">
-            <h3><span>@(trader == CRAFTS ? $"Workbench level {level.Key}" : level.Key > 4 ? "Out of reach" : $"Loyalty level {level.Key}")</span><span class="dim">@level.Count()</span></h3>
+            <h3><span>@(trader == CRAFTS ? Texts.Of("traders.workbench", ("level", level.Key)) : level.Key > 4 ? Texts.Of("traders.outOfReach") : Texts.Of("traders.loyalty", ("level", level.Key)))</span><span class="dim">@level.Count()</span></h3>
             @foreach (var (offer, isFirst) in level.GroupBy(offer => offer.Kind).OrderBy(group => group.Key).SelectMany(group => group.OrderBy(offer => Names.ShortNameOf(offer.Item)).Select((offer, i) => (offer, i == 0))))
             {
                 @if (kind is null && isFirst)
@@ -54,15 +54,15 @@
                     <div class="line">
                         <KindIcon Kind="offer.Kind" />
                         <b>@Names.ShortNameOf(offer.Item)</b>
-                        @if (offer.IsQuestLocked) { <span class="tag">quest</span> }
-                        @if (offer.IsBarter) { <span class="tag">barter</span> }
-                        @if (offer.BaseLevel is null) { <span class="tag">added</span> }
+                        @if (offer.IsQuestLocked) { <span class="tag">@Texts.Of("traders.quest")</span> }
+                        @if (offer.IsBarter) { <span class="tag">@Texts.Of("traders.barter")</span> }
+                        @if (offer.BaseLevel is null) { <span class="tag">@Texts.Of("traders.added")</span> }
                         @if (moved != 0) { <span class="move">@(offer.Level - moved) → @offer.Level</span> }
                     </div>
                     <small class="summary">@Facts.Summary(offer.Item, offer.Kind)</small>
                     <div class="line last">
                         <small>@(offer.Craft is { } craft ? OfferTooltip.Makes(craft) : Names.Price(offer.Price))</small>
-                        @if (offer.Scored is { } scored) { <small class="score" data-score>@(scored.IsFixed ? "by hand" : OfferTooltip.Number(scored.Score.Value))</small> }
+                        @if (offer.Scored is { } scored) { <small class="score" data-score>@(scored.IsFixed ? Texts.Of("traders.byHand") : OfferTooltip.Number(scored.Score.Value))</small> }
                     </div>
                 </div>
             }
@@ -71,7 +71,7 @@
 </div>
 @if (offers.Count > 0 && !Shown.Any())
 {
-    <p class="dim">Nothing to show here with these filters.</p>
+    <p class="dim"><Say Id="traders.nothing" /></p>
 }
 
 @if (pointed is not null)
