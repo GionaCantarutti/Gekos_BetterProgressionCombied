@@ -89,6 +89,7 @@ public class AthleticsProfileLoader(Context context) : SaveLoadRouter
         {
             context.logger.Info("Athletics now has as much progress as Strength in one of the profiles");
         }
+        if (context.config.skillChanges.athletics.affectsPlayerScav) AthleticsChanges.StartFromStrength(profile.CharacterData?.ScavData?.Skills);
         return profile;
     }
 }

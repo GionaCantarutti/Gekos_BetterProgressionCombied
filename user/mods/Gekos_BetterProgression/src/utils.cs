@@ -326,22 +326,22 @@ public static class Utils
 
     public static void ApplyAdditionalQuestRewards(Context context, AdditionalQuestRewards additionalQuestRewards)
     {
-        DatabaseTables tables = context.tables;
-        var startedRewards = additionalQuestRewards.started;
-        var successRewards = additionalQuestRewards.success;
+        AddQuestRewards(context, additionalQuestRewards.started, "Started");
+        AddQuestRewards(context, additionalQuestRewards.success, "Success");
+    }
 
-        foreach (KeyValuePair<string, Reward> questIDToReward in startedRewards)
+    private static void AddQuestRewards(Context context, Dictionary<string, Reward> rewardsByQuest, string state)
+    {
+        foreach (var (questId, reward) in rewardsByQuest)
         {
-            // this is not a typo, this one has a capitalized S
-            tables.Templates.Quests[questIDToReward.Key].Rewards.TryGetValue("Started", out List<Reward>? rewardList);
-            rewardList?.Add(questIDToReward.Value);
-        }
+            if (!context.tables.Templates.Quests.TryGetValue(questId, out var quest) || quest.Rewards is null)
+            {
+                context.logger.Warning($"Quest {questId} doesn't exist, so its additional reward can't be given");
+                continue;
+            }
 
-        foreach (KeyValuePair<string, Reward> questIDToReward in successRewards)
-        {
-            // this is not a typo, this one has a capitalized S
-            tables.Templates.Quests[questIDToReward.Key].Rewards.TryGetValue("Success", out List<Reward>? rewardList);
-            rewardList?.Add(questIDToReward.Value);
+            if (!quest.Rewards.TryGetValue(state, out var rewards) || rewards is null) quest.Rewards[state] = rewards = [];
+            rewards.Add(reward);
         }
     }
 

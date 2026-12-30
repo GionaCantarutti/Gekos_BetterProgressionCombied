@@ -64,6 +64,7 @@ namespace gekos_api.Helpers
         public bool enable { get; set; }
         public float inertiaReductionPerLevel { get; set; }
         public bool eliteRemovesInertia { get; set; }
+        public bool affectsPlayerScav { get; set; }
         public AthleticsXpConfig xp { get; set; } = new AthleticsXpConfig();
     }
 

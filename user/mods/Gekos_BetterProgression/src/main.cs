@@ -58,7 +58,7 @@ public record ModMetadata : IModMetadata, IModBlazorMetadata
     /// <summary>
     ///  The version of the mod, follows SEMVER rules (https://semver.org/)
     /// </summary>
-    public SemanticVersioning.Version Version { get; init; } = new("3.1.1");
+    public SemanticVersioning.Version Version { get; init; } = new("3.2.0");
 
     /// <summary>
     /// What version of SPT is your mod made for, follows SEMVER rules (https://semver.org/)
@@ -197,6 +197,10 @@ public class PostDBLoader(
             "Applying stash progression changes...",
             "Failed to apply stash progression changes!");
 
+        SafelyRunIf(cfg.stashProgression.enable && cfg.stashProgression.removeStartingItems.Count > 0, () => StartingItemChanges.Apply(context), log,
+            "Removing starting items...",
+            "Failed to remove starting items!");
+
         SafelyRunIf(!cfg.disableVibeCodedFeatures, () => FleaLevelChanges.Apply(context), log,
             "Changing flea market unlock levels...",
             "Failed to change flea market unlock levels!");
@@ -230,6 +234,10 @@ public class PostDBLoader(
         SafelyRunIf(true, () => CraftingChanges.Apply(context), log,
             "Applying changes to craft times and output counts...",
             "Failed to apply changes to craft times and output counts!");
+
+        SafelyRunIf(cfg.misc.arenaCrates.instantUnlock, () => ArenaCrateChanges.ApplyInstantUnlock(context), log,
+            "Letting Arena crates be opened without unlocking them...",
+            "Failed to let Arena crates be opened without unlocking them!");
 
         SafelyRunIf(true, () => PriceChanges.Apply(context), log,
             "Applying changes to item prices...",

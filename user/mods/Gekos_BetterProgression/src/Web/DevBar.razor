@@ -1,0 +1,82 @@
+@inject SettingsService Settings
+@* Picks what dev mode edits: the player's own settings, the defaults or a preset that comes with the mod *@
+<div class="dev" data-dev>
+    <div class="line">
+        <label><b>Editing</b>
+            <select value="@Current" disabled="@Draft.IsDirty" @onchange="@(e => Pick(e.Value?.ToString() ?? ""))" data-dev-target>
+                <option value="">My own settings</option>
+                <option value="@DEFAULTS">Defaults (config.json5)</option>
+                <optgroup label="Presets that come with the mod">
+                    @foreach (string preset in Settings.ShippedPresets) { <option value="@preset">@preset</option> }
+                </optgroup>
+            </select>
+        </label>
+        @if (Draft.Shipped?.Preset is not null && !isEditing)
+        {
+            <button type="button" disabled="@Draft.IsDirty" @onclick="StartEditing" data-dev-rename>Edit name and description</button>
+        }
+        @if (Draft.IsDirty) { <span class="dim">Save or discard your changes to edit something else</span> }
+    </div>
+    @if (Draft.Shipped is { } shipped)
+    {
+        <p>Saving changes <b>@shipped.File</b> in the source code and in the installed mod. Your own settings and presets don't count here.</p>
+        @if (shipped.Preset is { } preset && !isEditing) { <p>@Draft.DescribePreset(preset)</p> }
+    }
+    else
+    {
+        <p>Pick the defaults or a preset to change what the mod comes with. Your own settings still work as usual.</p>
+    }
+    @if (isEditing)
+    {
+        <div class="edit" data-edit-form>
+            <label>Name <input @bind="name" maxlength="60" data-edit-name /></label>
+            <label>Description <textarea rows="3" @bind="description" data-edit-description></textarea></label>
+            <div>
+                <button type="button" class="primary" @onclick="Apply" data-edit-confirm>Apply</button>
+                <button type="button" class="quiet" @onclick="() => isEditing = false">Cancel</button>
+            </div>
+        </div>
+    }
+    @if (problem is not null) { <p class="missing" data-dev-problem>@problem</p> }
+</div>
+
+@code {
+    public const string DEFAULTS = "*"; //Not possible as the name of a preset
+
+    [Parameter, EditorRequired] public SettingsDraft Draft { get; set; } = null!;
+    [Parameter, EditorRequired] public Action<string?> Open { get; set; } = null!;
+
+    private bool isEditing;
+    private string name = "";
+    private string description = "";
+    private string? problem;
+
+    private string Current => Draft.Shipped is { } shipped ? shipped.Preset ?? DEFAULTS : "";
+
+    private void Pick(string target)
+    {
+        isEditing = false;
+        problem = null;
+        Open(target.Length == 0 ? null : target);
+    }
+
+    private void StartEditing()
+    {
+        name = Draft.Shipped!.Preset!;
+        description = Draft.DescribePreset(name);
+        problem = null;
+        isEditing = true;
+    }
+
+    private void Apply()
+    {
+        try
+        {
+            Pick(Draft.EditShippedPreset(name, description));
+        }
+        catch (Exception e)
+        {
+            problem = e.Message;
+        }
+    }
+}

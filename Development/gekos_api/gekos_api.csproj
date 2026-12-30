@@ -12,6 +12,11 @@
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>
 
+  <!-- Release builds are the ones that get shipped, they shouldn't contain the folders of whoever built them -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <PathMap>$(MSBuildProjectDirectory)=/src</PathMap>
+  </PropertyGroup>
+
   <!-- Everything here is already part of an SPT install, none of it may end up in the release -->
   <ItemGroup>
     <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.96" IncludeAssets="compile" PrivateAssets="all" />

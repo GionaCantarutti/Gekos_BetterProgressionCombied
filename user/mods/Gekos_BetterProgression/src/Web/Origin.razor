@@ -2,8 +2,8 @@
 @switch (Of.origin)
 {
     case ValueOrigin.User:
-        <span class="origin user" title="You changed this. It wins over the presets" data-origin="user">Yours</span>
-        <button type="button" class="quiet" title="Go back to the value of the presets and the defaults" @onclick="Reset">Reset</button>
+        <span class="origin user" title="@(State.Draft.Shipped is null ? "You changed this. It wins over the presets" : State.Draft.Shipped.Preset is null ? "Different from what's in config.json5" : "Set by this preset")" data-origin="user">@(State.Draft.Shipped is null ? "Yours" : State.Draft.Shipped.Preset is null ? "Changed" : "In preset")</span>
+        <button type="button" class="quiet" title="@(State.Draft.Shipped is null ? "Go back to the value of the presets and the defaults" : State.Draft.Shipped.Preset is null ? "Go back to what's in config.json5" : "Take this out of the preset")" @onclick="Reset">Reset</button>
         break;
     case ValueOrigin.Preset:
         <span class="origin preset" title="@($"Set by the preset \"{Of.preset}\"")" data-origin="preset">@Of.preset</span>

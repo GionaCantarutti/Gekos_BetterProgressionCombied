@@ -72,8 +72,8 @@ namespace gekos_api.Features.Athletics
         {
             Player player = Characters.InCurrentRaid();
             Skill skill = player != null ? AthleticsSkill.Of(player.Skills) : null;
-            //Scav raids don't count
-            if (skill == null || !PmcSkills.Owns(skill))
+            //Scav raids only count if Scavs have Athletics
+            if (skill == null || !AthleticsSkill.HasOwnLevel(skill))
             {
                 Finish();
                 return;

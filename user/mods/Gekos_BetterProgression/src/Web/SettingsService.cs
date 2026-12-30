@@ -8,7 +8,7 @@ namespace GekosBetterProgression.Web;
 /// What the settings page needs to know about the config, and the only way it writes to it
 /// </summary>
 [Injectable(InjectionType.Singleton)]
-public class SettingsService
+public class SettingsService(NameService names)
 {
     private string folder = "";
 
@@ -28,6 +28,29 @@ public class SettingsService
     }
 
     public SettingsDraft Open() => new(folder);
+
+    /// <summary>Dev mode only exists in Debug builds, never in the ones that get shipped</summary>
+    public bool HasDevMode => ShippedFiles.Source is not null;
+
+    /// <summary>Opens the defaults, or a preset that comes with the mod</summary>
+    public SettingsDraft OpenShipped(string? preset) => new(Source, new ShippedTarget(preset, folder, NameOf));
+
+    public List<string> ShippedPresets => new ConfigLoader(Source, JsonUtil.JsonSerializerOptionsNoIndent!, new SettingsDraft.WarningCollector([])).AvailablePresets()
+        .Where(preset => preset != ConfigLoader.DEFAULT_PRESET).ToList();
+
+    private static string Source => ShippedFiles.Source ?? throw new InvalidOperationException("This build of the mod has no dev mode");
+
+    private string? NameOf(string id)
+    {
+        string? name = names.NameOf(IdKind.ItemOrCategory, id) ?? names.NameOf(IdKind.Trader, id);
+        return name == id ? null : name;
+    }
+}
+
+/// <summary>What dev mode edits. Without a preset it's the defaults</summary>
+public record ShippedTarget(string? Preset, string InstalledFolder, Func<string, string?> NameOf)
+{
+    public string File => Preset is null ? ConfigLoader.MAIN_FILE : System.IO.Path.Combine(ConfigLoader.PRESETS_FOLDER, Preset + ".json5");
 }
 
 public enum ValueOrigin { Default, Preset, User }
@@ -40,6 +63,7 @@ public class SettingsDraft
     private static readonly string[] NOT_EDITABLE = [nameof(GekoConfig.presets), nameof(GekoConfig.configVersion)];
 
     private readonly ConfigLoader loader;
+    private readonly string folder;
     private List<(string preset, JsonObject config)> layers = [];
     private HashSet<(IdKind, string)> baselineIds = [];
     private JsonObject saved;
@@ -56,12 +80,17 @@ public class SettingsDraft
     /// <summary>Goes up with every change</summary>
     public int Version { get; private set; }
 
-    public SettingsDraft(string folder)
+    /// <summary>What's being edited in dev mode, null for the player's own settings</summary>
+    public ShippedTarget? Shipped { get; }
+
+    public SettingsDraft(string folder, ShippedTarget? shipped = null)
     {
+        this.folder = folder;
+        Shipped = shipped;
         loader = new ConfigLoader(folder, JsonUtil.JsonSerializerOptionsNoIndent!, new WarningCollector(Warnings));
 
-        var user = loader.ReadUser();
-        Presets = loader.PresetsOf(user).Where(preset => preset != ConfigLoader.DEFAULT_PRESET).Distinct().ToList();
+        var user = shipped is null ? loader.ReadUser() : shipped.Preset is null ? new JsonObject() : loader.ReadPreset(shipped.Preset);
+        Presets = shipped is not null ? [] : loader.PresetsOf(user).Where(preset => preset != ConfigLoader.DEFAULT_PRESET).Distinct().ToList();
         Current = Rebuild(user);
         saved = (JsonObject)Current.DeepClone();
         savedPresets = Presets;
@@ -170,6 +199,7 @@ public class SettingsDraft
     /// <summary>True if what's saved is not what the server is running with</summary>
     public bool NeedsRestart(JsonObject running)
     {
+        if (Shipped is not null) return false;
         var comparable = (JsonObject)running.DeepClone();
         HideNotEditable(comparable);
         return !JsonNode.DeepEquals(comparable, saved);
@@ -274,13 +304,50 @@ public class SettingsDraft
     public void Save()
     {
         Build(); //Fails if something isn't valid
+        if (Shipped is not null)
+        {
+            SaveShipped(Shipped);
+            return;
+        }
         loader.SaveUser([ConfigLoader.DEFAULT_PRESET, .. Presets], OwnChanges);
         saved = (JsonObject)Current.DeepClone();
         savedPresets = Presets;
     }
 
+    //The installed copy gets the same file, otherwise the changes would only be in use after building and installing the mod again
+    private void SaveShipped(ShippedTarget target)
+    {
+        var (before, after) = target.Preset is null
+            ? (saved, Current)
+            : (ConfigMerger.Difference(Baseline, saved, typeof(GekoConfig)), OwnChanges);
+        string text = loader.ChangeFile(target.File, before, after, target.NameOf);
+        saved = (JsonObject)Current.DeepClone();
+        Install(target.File, text);
+    }
+
+    /// <summary>Changes the name and description of the preset that's open in dev mode</summary>
+    public string EditShippedPreset(string name, string description)
+    {
+        var target = Shipped!;
+        string preset = target.Preset!;
+        Install(target.File, loader.PresetText(preset));
+
+        //The installed one goes first, it can fail because of the player's own presets
+        var installed = new ConfigLoader(target.InstalledFolder, JsonUtil.JsonSerializerOptionsNoIndent!, new WarningCollector(Warnings));
+        name = installed.EditPreset(preset, name, description, true);
+        return loader.EditPreset(preset, name, description, true);
+    }
+
+    private void Install(string file, string text)
+    {
+        if (System.IO.Path.GetFullPath(Shipped!.InstalledFolder) == System.IO.Path.GetFullPath(folder)) return;
+        string path = System.IO.Path.Combine(Shipped.InstalledFolder, file);
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, text);
+    }
+
     //Shows problems with the files on the page instead of in the server's console
-    private class WarningCollector(List<string> warnings) : ILoggerWrapper
+    public class WarningCollector(List<string> warnings) : ILoggerWrapper
     {
         public void Warning(string message)
         {

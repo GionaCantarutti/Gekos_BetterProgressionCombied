@@ -21,7 +21,7 @@ namespace gekos_api.Features
             if (!Parse(ConfigHandler.GetSkillsConfig().BuffMultis).TryGetValue(EBuffId.StrengthBuffSprintSpeedInc, out float multiplier) || multiplier == 1f) return;
 
             PmcSkills.Enable();
-            SpeedGainHook.Multiplier = skills => PmcSkills.Owns(skills.Strength) ? multiplier : 1f;
+            SpeedGainHook.Multiplier = skills => PmcSkills.Owns(skills.Strength) || PlayerScavSkills.Owns(skills.Strength) ? multiplier : 1f;
             Hooks.Enable(new SpeedGainHook(), new SpeedLimiterHook());
         }
 

@@ -14,7 +14,7 @@
 {
     //DISABLE VIBE-CODED FEATURES
     //If true, these vibe-coded (made with AI) features are disabled no matter how they're set up below: the barter only flea market, flea market unlock levels, disabling Scav raids,
-    //the skill point allocation limit, the Athletics skill and the dogtag price multiplier. All of them are marked with "Vibe-coded feature" in this file
+    //the skill point allocation limit, the Athletics skill, the dogtag price multiplier, removing starting items and the options for Arena crates. All of them are marked with "Vibe-coded feature" in this file
     //This does NOT affect bugfixes and the work that went into porting the mod to new versions of SPT. AI was used for those too and they are always active
     //The ways to configure the mod (userConfig.json5 and presets) also have to keep working regardless of this option
     "disableVibeCodedFeatures": false,
@@ -36,9 +36,11 @@
 
     //Apply changes to secure containers and the ways to obtain them
     //Most safe containers have been made slightly bigger (2 to 4 extra slots on each)
-    //Alpha is obtainable from Delivery from the Past
-    //Beta is obtainable from Setup
-    //Gamma is obtainable from accepting Network Provider - Part 1
+    //Alpha is obtainable from "Locate the entrance to the port Terminal", part of the Tour story chapter
+    //Beta is obtainable from Setup, a quest from Skier
+    //Epsilon is obtainable from The Punisher - Part 6, a quest from Prapor, like in the base game
+    //Gamma is obtainable from "Read the agent network deployment report", the end of the Batya story chapter
+    //Kappa is obtainable from Collector, a quest from Fence, like in the base game
     "secureContainerProgression": {
         "enable": true,
 
@@ -47,7 +49,9 @@
 
         //Set the grid sizes of each container. The format for each is [ [*grid 1 width*, *grid 1 height*], [*grid 2 width*, *grid 2 height*] ] and so on for any amount of grids.
         //Grids will be laid out horizontally in the game no matter what so don't go too crazy
+        //If a container gets smaller, items that no longer fit are moved to the sorting table the next time the server starts
         "sizeChanges": {
+            "5732ee6a24597719ae0c0281": [[2,2]],                //Waist Pouch
             "544a11ac4bdc2d470e8b456a": [[2,2], [1,1]],         //Alpha
             "5857a8b324597729ab0a0e7d": [[3,2]],                //Beta
             "59db794186f77448bc595262": [[4,2]],                //Epsilon
@@ -165,7 +169,16 @@
         "stashUpgradeCostFactor": 0.4,
 
         //Change loyalty requirements for stash upgrades by this much
-        "stashUpgradeLoyaltyDelta": -1
+        "stashUpgradeLoyaltyDelta": -1,
+
+        //Vibe-coded feature, disableVibeCodedFeatures turns this off
+        //New profiles start without the items listed here, whichever game edition they are. Can be IDs of items or of whole categories, such as weapons or medical items
+        //Whatever is inside of a removed item is removed with it, for example the magazines in a chest rig
+        //Pockets, secure containers and quest items are always kept. The "Zero to Hero" preset removes everything that can be removed
+        //Doesn't change profiles that already exist, or what you bring with you when you prestige
+        "removeStartingItems": [
+
+        ]
     },
 
     //Make skill xp gain faster and buff some skill bonuses
@@ -430,7 +443,7 @@
         //Splits Strength into two skills. Strength keeps carry weight, melee, throwing and aiming stamina, while the new Athletics skill takes over walking and sprinting speed and jump height
         //Athletics also reduces inertia. At elite level there's no inertia at all until you're overweight, then it gradually comes back up to the normal reduction as you get close to the maximum weight
         //Existing characters start with as many levels in Athletics as they have in Strength, and any skill points they put into Strength are refunded once
-        //Bots and Scavs aren't affected
+        //Bots aren't affected, and neither is your Scav unless affectsPlayerScav is true
         //How much speed and jump height it gives and its overall XP rate are set in customMultipliers, like for every other skill:
         //  Speed: StrengthBuffSprintSpeedInc in skillBuffMultipliers
         //  Jump height: StrengthBuffJumpHeightInc in skillBuffMultipliers
@@ -445,6 +458,10 @@
 
             //If true, at elite level there's no inertia at all until you're overweight. If false elite level only has the normal reduction
             "eliteRemovesInertia": true,
+
+            //If true your Scav has Athletics too, with a level of its own that goes up in Scav raids. It starts with as many levels as the Strength of your Scav
+            //If false Strength keeps doing everything for your Scav, like in the base game
+            "affectsPlayerScav": false,
 
             //What gives XP to Athletics. All values are before skill fatigue and before the multiplier of 0.65 that the game applies to most skills
             "xp": {
@@ -564,6 +581,18 @@
         //Multiply amounts of crafted products and crafting times in hideout
         "craftProductMultiplier": 2,
         "craftTimeMultiplier": 0.5,
+
+        //What to do with the locked crates from Arena. In SPT they mostly come from other mods, such as RefExtraQuests
+        "arenaCrates": {
+            //Vibe-coded feature, disableVibeCodedFeatures turns this off
+            //If true, the workbench recipes that unlock these crates are removed. Ones that are already running can still be finished
+            "banUnlockRecipes": true,
+
+            //Vibe-coded feature, disableVibeCodedFeatures turns this off
+            //If true, locked crates can be opened right away from their context menu, without having to unlock them first
+            //Some of them have no recipe in the game, so without this there's no way to open those. If the recipes are banned too then none of them can be opened
+            "instantUnlock": true
+        },
 
         //Enable the additional quest rewards (separate from secure containers quest rewards)
         //The rewards can be changed in additionalQuestRewards, inside of the advancedConfig.json5 file

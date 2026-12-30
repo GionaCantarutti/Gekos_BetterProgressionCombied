@@ -14,11 +14,22 @@
     @if (draft is not null)
     {
         bool isVibeOn = !draft.IsOn(NO_VIBE_CODE);
+        @if (Settings.HasDevMode)
+        {
+            <label class="dev-switch @(isDev ? "on" : "")" title="@(draft.IsDirty ? "Save or discard your changes first" : "Change the defaults and presets that come with the mod. Only in Debug builds, players never see this")" data-dev-switch>
+                <span>@(draft.Shipped is null ? "Dev mode" : $"Dev mode: {draft.Shipped.Preset ?? "defaults"}")</span>
+                <input type="checkbox" checked="@isDev" disabled="@draft.IsDirty" @onchange="e => SetDev((bool)e.Value!)" aria-label="Dev mode" />
+            </label>
+        }
+        @* Presets can't change this one, it's up to the player *@
+        @if (draft.Shipped?.Preset is null)
+        {
         <label class="vibe-switch @(isVibeOn ? "on" : "")" data-vibe-switch>
             <span>Allow vibe-coded features</span>
             <input type="checkbox" checked="@isVibeOn" @onchange="e => SetVibe((bool)e.Value!)" data-path="@NO_VIBE_CODE" aria-label="Allow vibe-coded features" />
             <Tip Doc="@Settings.DocOf([NO_VIBE_CODE])" Option="@NO_VIBE_CODE" />
         </label>
+        }
         @if (message is not null)
         {
             <span class="dim" role="status" data-message>@message</span>
@@ -67,6 +78,10 @@
                     <button type="button" class="quiet" @onclick="() => unknown = []">Keep editing</button>
                 </div>
             }
+            @if (isDev)
+            {
+                <DevBar Draft="draft" Open="Open" />
+            }
             @foreach (string warning in draft.Warnings)
             {
                 <div class="notice bad">@warning</div>
@@ -80,8 +95,11 @@
             else if (view == GENERAL)
             {
                 <h2>General</h2>
+                @if (draft.Shipped is null)
+                {
                 <p class="lead">Your changes are saved in userConfig.json5, which updates of the mod never replace. Saving writes that file again without any comments you added to it, the previous version is kept in userConfig.backup.json5.</p>
                 <PresetStack Doc="@Settings.DocOf(["presets"])" />
+                }
                 <h2>Modules</h2>
                 <div class="modules">
                     @foreach (var module in SettingsViews.Modules.Append(SettingsViews.Rebalancing[0]).Where(module => EnablePath(module) is not null))
@@ -174,6 +192,9 @@
     private const string NO_VIBE_CODE = nameof(GekoConfig.disableVibeCodedFeatures);
 
     private SettingsDraft? draft;
+    private bool isDev;
+    private string? target; //What's open in dev mode, null for the player's own settings
+    private bool needsRestartAnyway;
     private EditorState? state;
     private string view = GENERAL;
     private string filter = "";
@@ -193,11 +214,11 @@
                 <i class="dot none"></i>
             }
             <span>@entry.Title</span>
-            @if (draft!.OwnChangesIn(entry.Path, entry.Includes) is > 0 and var changed) { <span class="count" title="Options you changed">@changed</span> }
+            @if (draft!.OwnChangesIn(entry.Path, entry.Includes) is > 0 and var changed) { <span class="count" title="@(draft.Shipped is null ? "Options you changed" : draft.Shipped.Preset is null ? "Options you changed since the last save" : "Options in this preset")">@changed</span> }
         </button>;
 
     //Stays true until the server restarts, or until what it's running with is saved again
-    private bool NeedsRestart => draft?.NeedsRestart(Settings.Running) == true;
+    private bool NeedsRestart => draft?.Shipped is null ? draft?.NeedsRestart(Settings.Running) == true : needsRestartAnyway;
 
     protected override void OnInitialized() => Load();
 
@@ -207,7 +228,10 @@
         unknown = [];
         try
         {
-            draft = Settings.Open();
+            var own = Settings.Open();
+            //What gets changed in dev mode can also be below the player's own settings
+            needsRestartAnyway = own.NeedsRestart(Settings.Running);
+            draft = target is null ? own : Settings.OpenShipped(target == DevBar.DEFAULTS ? null : target);
             state = new EditorState(draft, Settings, Changed);
             error = null;
         }
@@ -226,6 +250,7 @@
         try
         {
             draft!.Save();
+            if (draft.Shipped is not null) Load();
             message = "Saved";
             error = null;
         }
@@ -253,6 +278,19 @@
         {
             return null;
         }
+    }
+
+    private void SetDev(bool isOn)
+    {
+        isDev = isOn && Settings.HasDevMode;
+        Open(null);
+    }
+
+    private void Open(string? next)
+    {
+        target = next;
+        Load();
+        StateHasChanged();
     }
 
     private void SetVibe(bool isOn)

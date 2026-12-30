@@ -22,6 +22,7 @@ namespace gekos_api.Features
             try
             {
                 PmcSkills.Refresh();
+                if (PlayerScavSkills.Enabled) PlayerScavSkills.Refresh();
                 reportedFailure = false;
             }
             catch (Exception e)

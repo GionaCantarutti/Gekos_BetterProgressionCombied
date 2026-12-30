@@ -38,6 +38,9 @@ public record GekoConfig
         skillChanges.athletics.enable = false;
         refChanges.dogtagPriceMultiplier = 1;
         misc.disableScavRaids = false;
+        misc.arenaCrates.banUnlockRecipes = false;
+        misc.arenaCrates.instantUnlock = false;
+        stashProgression.removeStartingItems = [];
     }
 
     // ===================== SECURE CONTAINER =====================
@@ -106,6 +109,8 @@ public record GekoConfig
         public required List<int> stashSizes { get; set; }
         public double stashUpgradeCostFactor { get; set; }
         public int stashUpgradeLoyaltyDelta { get; set; }
+        [Ids(IdKind.ItemOrCategory)]
+        public List<string> removeStartingItems { get; set; } = [];
     }
 
     // ===================== SKILLS =====================
@@ -148,6 +153,7 @@ public record GekoConfig
             public bool enable { get; set; }
             public double inertiaReductionPerLevel { get; set; }
             public bool eliteRemovesInertia { get; set; }
+            public bool affectsPlayerScav { get; set; }
             public required XpSources xp { get; set; }
 
             public record XpSources
@@ -235,10 +241,17 @@ public record GekoConfig
         public bool enableExtraQuestRewards { get; set; }
         public bool addCustomTrades { get; set; }
 
+        public ArenaCrates arenaCrates { get; set; } = new();
         public required SICCBuffs siccBuffs { get; set; }
         public required ContainerSizeChanges containerSizeChanges { get; set; }
         [Ids(IdKind.Item)]
         public required Dictionary<string, int> priceChanges { get; set; }
+
+        public record ArenaCrates
+        {
+            public bool banUnlockRecipes { get; set; }
+            public bool instantUnlock { get; set; }
+        }
 
         public record ContainerSizeChanges
         {

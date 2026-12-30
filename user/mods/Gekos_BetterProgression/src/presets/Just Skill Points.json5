@@ -56,6 +56,10 @@
         "removeFirFromFlea": false,
         "craftProductMultiplier": 1,
         "craftTimeMultiplier": 1,
+        "arenaCrates": {
+            "banUnlockRecipes": false,
+            "instantUnlock": false
+        },
         "enableExtraQuestRewards": false,
         "addCustomTrades": false,
         "siccBuffs": {

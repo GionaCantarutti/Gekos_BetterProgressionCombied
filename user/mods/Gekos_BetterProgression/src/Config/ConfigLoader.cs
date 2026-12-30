@@ -13,11 +13,11 @@ namespace GekosBetterProgression;
 /// </summary>
 public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerWrapper logger)
 {
-    private const string MAIN_FILE = "config.json5";
+    public const string MAIN_FILE = "config.json5";
     private const string USER_FILE = "userConfig.json5";
     private const string USER_BACKUP = "userConfig.backup.json5";
     private const string OLD_FILE = "config.old.json5";
-    private const string PRESETS_FOLDER = "presets";
+    public const string PRESETS_FOLDER = "presets";
     private const string USER_PRESETS_FOLDER = "userPresets";
     public const string DEFAULT_PRESET = "default";
     private const string PRESETS = nameof(GekoConfig.presets);
@@ -113,7 +113,8 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
         ConfigMerger.Apply([], main, typeof(GekoConfig), name => WarnUnknown(name, MAIN_FILE));
         ConfigMerger.FillMissing(main, defaults, typeof(GekoConfig));
 
-        if (!JsonNode.DeepEquals(main, defaults))
+        //The one inside of the DLL only follows the source code after building it again
+        if (!JsonNode.DeepEquals(main, defaults) && !ShippedFiles.IsSourceConfig(File.ReadAllText(Path.Combine(folder, MAIN_FILE))))
         {
             logger.Warning($"{MAIN_FILE} was edited. The changes work, but they will be lost when updating the mod. Move them to {USER_FILE} to keep them");
         }
@@ -223,6 +224,27 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
 
     public bool IsUserPreset(string preset) => PresetFile(preset)?.StartsWith(USER_PRESETS_FOLDER) == true;
 
+    /// <summary>The options that a preset sets, on their own</summary>
+    public JsonObject ReadPreset(string preset)
+    {
+        var changes = ReadFile(PresetFile(preset) ?? throw Error($"There is no preset called \"{preset}\""))!;
+        MoveRenamed(changes);
+        foreach (string option in NOT_IN_PRESETS) changes.Remove(option);
+        return changes;
+    }
+
+    /// <summary>Applies what changed between two configs to config.json5 or a preset, without touching the rest of the file</summary>
+    public string ChangeFile(string file, JsonObject before, JsonObject after, Func<string, string?> nameOf)
+    {
+        string text = File.ReadAllText(Path.Combine(folder, file));
+        var written = Parse(text, file);
+        var wanted = ShippedFiles.Merge(written, before, after);
+        string result = JsonText.Change(text, written, wanted, nameOf);
+        if (!JsonNode.DeepEquals(Parse(result, file), wanted)) throw Error($"Couldn't change {file} without breaking it, edit it by hand");
+        File.WriteAllText(Path.Combine(folder, file), result);
+        return result;
+    }
+
     public string PresetText(string preset) => PresetFile(preset) is { } file ? File.ReadAllText(Path.Combine(folder, file)) : "";
 
     //The comment at the top of the preset's file
@@ -245,18 +267,19 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
         return string.Concat(description.Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0).Select(line => $"//{line}\n"));
     }
 
-    /// <summary>Changes the name and description of a preset made or imported by the player. If the user file mentions it, it does so by the new name afterwards</summary>
-    public string EditPreset(string preset, string name, string description)
+    /// <summary>Changes the name and description of a preset, by default only if it was made or imported by the player. If the user file mentions it, it does so by the new name afterwards</summary>
+    public string EditPreset(string preset, string name, string description, bool evenIfShipped = false)
     {
-        if (!IsUserPreset(preset)) throw Error($"\"{preset}\" can't be changed, only presets made or imported by you can");
+        if (!IsUserPreset(preset) && !evenIfShipped) throw Error($"\"{preset}\" can't be changed, only presets made or imported by you can");
         name = CleanName(name, preset);
+        if (preset == DEFAULT_PRESET && name != preset) throw Error("The default preset has to keep its name");
 
         string path = Path.Combine(folder, PresetFile(preset)!);
         string text = string.Join("\n", File.ReadAllText(path).Split('\n').SkipWhile(line => line.Trim().StartsWith("//")));
         File.WriteAllText(path, ToComment(description) + text);
         if (name == preset) return name;
 
-        string renamed = Path.Combine(folder, USER_PRESETS_FOLDER, name + ".json5");
+        string renamed = Path.Combine(Path.GetDirectoryName(path)!, name + ".json5");
         File.Move(path, renamed);
         try
         {

@@ -6,12 +6,17 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <OutputType>Library</OutputType>
-        <Version>3.1.1</Version>
+        <Version>3.2.0</Version>
         <!-- Some Linux distributions package the SDK without this data, and it changes nothing for a library -->
         <AllowMissingPrunePackageData>true</AllowMissingPrunePackageData>
         <!-- The two lines below will set the output path for the binaries -->
         <OutputPath>bin\$(Configuration)\$(ProjectName)\$(AssemblyName)\</OutputPath>
         <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    </PropertyGroup>
+
+    <!-- Release builds are the ones that get shipped, they shouldn't contain the folders of whoever built them -->
+    <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+        <PathMap>$(MSBuildProjectDirectory)=/src</PathMap>
     </PropertyGroup>
 
     <ItemGroup>

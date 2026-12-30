@@ -10,6 +10,11 @@ Requires the .NET 10 SDK.
 
 Output: `user/mods/Gekos_BetterProgression/src/bin/Release/GekosBetterProgression/GekosBetterProgression.dll`
 
+### Dev mode
+
+Debug builds (`-c Debug`) have a "Dev mode" switch in the settings page, to change the defaults (`config.json5`) and the presets that come with the mod. It changes the files in the source code, keeping their comments, and copies them to the installed mod.
+Release builds don't have it and never look for the source code. Always ship those.
+
 ## Client plugin
 
 Requires the .NET 10 SDK. The game and SPT assemblies come from the SP-Tushonka NuGet feed set up in `Development/gekos_api/nuget.config`, so no SPT install is needed.

@@ -1,0 +1,19 @@
+//New profiles start with nothing but pockets, a secure container and the items the story needs. Not even a knife. Doesn't change profiles that already exist
+{
+    "stashProgression": {
+        "removeStartingItems": [
+            "5422acb9af1c889c16000029", //Weapons
+            "5447e1d04bdc2dff2f8b4567", //Melee weapons
+            "543be6564bdc2df4348b4568", //Grenades
+            "5448fe124bdc2da5018b4567", //Weapon parts and magazines
+            "5661632d4bdc2d903d8b456b", //Ammo, ammo boxes and money
+            "543be5f84bdc2dd4348b456a", //Armor, headwear and other equipment
+            "5448e53e4bdc2d60728b4567", //Backpacks
+            "5448e5284bdc2dcb718b4567", //Chest rigs
+            "543be5664bdc2dd4348b4569", //Medical items
+            "543be6674bdc2df1348b4569", //Food and drinks
+            "5448eb774bdc2d0a728b4567", //Barter items
+            "5795f317245977243854e041"  //Cases
+        ]
+    }
+}

@@ -26,6 +26,7 @@ namespace gekos_api.Features.Athletics
             config = athletics;
 
             PmcSkills.Enable();
+            if (config.affectsPlayerScav) PlayerScavSkills.Enable();
             Hooks.Enable([.. SpeedCalculation.Hooks(), new InertiaHook(), new LevelChangedHook(), new SkillsCreatedHook()]);
 
             SkillsCreatedHook.Created += AddTo;
@@ -35,6 +36,9 @@ namespace gekos_api.Features.Athletics
             InertiaHook.Rule = ReduceInertia;
             PmcSkills.Loading += _ => AddIcons();
         }
+
+        //The PMC always does, the player's Scav only if it was turned on and bots never do. For those that don't, Strength keeps doing everything
+        public static bool HasOwnLevel(Skill skill) => PmcSkills.Owns(skill) || PlayerScavSkills.Owns(skill);
 
         public static Skill Of(SkillManager skills) => skills.Find(ID);
 
@@ -64,12 +68,12 @@ namespace gekos_api.Features.Athletics
         {
             if (skill.Id == ESkillId.Strength)
             {
-                if (!SpeedCalculation.Running || !PmcSkills.Owns(skill)) return;
+                if (!SpeedCalculation.Running || !HasOwnLevel(skill)) return;
                 Skill athletics = Of(skill.SkillManager);
                 if (athletics != null) level = athletics.Level;
             }
-            //Bots and Scavs only have a level of Strength, and it keeps doing everything for them
-            else if (skill.Id == ID && skill.IsReal() && !PmcSkills.Owns(skill))
+            //Everyone else only has a level of Strength, and it keeps doing everything for them
+            else if (skill.Id == ID && skill.IsReal() && !HasOwnLevel(skill))
             {
                 level = skill.SkillManager.Strength.Level;
             }
@@ -89,7 +93,7 @@ namespace gekos_api.Features.Athletics
 
         private static void LevelChanged(Skill skill)
         {
-            if (skill.Id != ID || !PmcSkills.Owns(skill)) return;
+            if (skill.Id != ID || !HasOwnLevel(skill)) return;
             skill.AnnounceLevelUp();
 
             Player player = Characters.InCurrentRaid();
@@ -99,7 +103,7 @@ namespace gekos_api.Features.Athletics
         private static float ReduceInertia(SkillManager skills, float inertia, float weight, Vector2 overweightLimits)
         {
             Skill athletics = Of(skills);
-            if (athletics == null || !PmcSkills.Owns(athletics)) return inertia;
+            if (athletics == null || !HasOwnLevel(athletics)) return inertia;
 
             return InertiaMath.Reduce(inertia, athletics.BonusValue(INERTIA), athletics.HasEliteBonus(INERTIA_ELITE), weight, overweightLimits.x, overweightLimits.y);
         }

@@ -40,6 +40,12 @@ namespace gekos_api.Game
             return ClientAppUtils.GetClientApp()?.GetClientBackEndSession()?.Profile;
         }
 
+        //The Scav of the player, as shown in the menu. Null while there's no session yet
+        public static Profile PlayerScav()
+        {
+            return ClientAppUtils.GetClientApp()?.GetClientBackEndSession()?.ProfileOfPet;
+        }
+
         public static bool InRaid
         {
 #pragma warning disable CS0618 //The game marks it as obsolete but offers no replacement
