@@ -454,7 +454,7 @@
             //Much rarer variant of a Skill Coin
             "pointsPerGoldenCoin": 5,
 
-            //The chance in percent that a coin found in a raid is a golden one. The ones from quests, tasks and Ref are always normal
+            //The chance in percent that a coin found in a raid is a golden one. Quests, story chapters, tasks and Ref have their own settings for golden coins
             "goldenCoinChance": 10,
 
             //If false, coins can't be put in secure containers
@@ -483,7 +483,33 @@
                     "67a097379f2068e74603c6ac": 1, //Indisputable Authority
                     "69ce1cfb298a6529b30d712b": 1, //A Wedge Between Us
                     "63966fd9ea19ac7ed845db30": 1 //Payback
-                }
+                },
+
+                //The same for Golden Skill Coins. They're given on top of the normal ones
+                "goldenCoins": {}
+            },
+
+            //Skill coins as an additional reward for finishing story chapters, no matter which ending you get
+            //Chapters that were already finished don't give anything
+            "storyChapters": {
+                "enable": true,
+
+                //IDs of chapters and how many coins each one gives
+                "coins": {
+                    "68cbd33676fe74b1e80bfd91": 1, //Tour
+                    "68cbcdc4c964ab83cc0c928e": 1, //Falling Skies
+                    "68da33fe00868edcb6025ac4": 1, //The Ticket
+                    "68da36cf7cff54fc6109874a": 1, //Batya
+                    "6900927ab7d28358f80b9421": 1, //The Unheard
+                    "68e784b7fa3f1fa3770094ba": 1, //Blue Fire
+                    "6903d779fdfc4078740a4bd0": 1, //They Are Already Here
+                    "69052e18e680c2d3e3034d3a": 1, //Accidental Witness
+                    "68e3a35002661eb2d30ce387": 1, //The Labyrinth
+                    "69d38381cea4b428690ea1d9": 1 //Boreas
+                },
+
+                //The same for Golden Skill Coins. They're given on top of the normal ones
+                "goldenCoins": {}
             },
 
             //Skill coins as an additional reward for weekly tasks. Only affects new ones, not the ones you already have
@@ -494,7 +520,11 @@
                 "chance": 100,
 
                 //The lowest and highest amount of coins, all of them are equally likely
-                "coins": [1, 2]
+                "coins": [1, 2],
+
+                //The same for Golden Skill Coins. They're given on top of the normal ones
+                "goldenChance": 10,
+                "goldenCoins": [1, 1]
             },
 
             //Same as above but for daily tasks, including the one of your Scav
@@ -505,7 +535,11 @@
                 "chance": 10,
 
                 //The lowest and highest amount of coins, all of them are equally likely
-                "coins": [1, 1]
+                "coins": [1, 1],
+
+                //The same for Golden Skill Coins. They're given on top of the normal ones
+                "goldenChance": 0,
+                "goldenCoins": [1, 1]
             },
 
             //Ref sells skill coins for GP coins
@@ -513,7 +547,12 @@
                 "enable": true,
                 "price": 50,
                 "perRestock": 1, //How many you can buy each time his offers restock
-                "loyaltyLevel": 1
+                "loyaltyLevel": 1,
+
+                //The same for Golden Skill Coins. He doesn't sell any if goldenPerRestock is 0
+                "goldenPrice": 250,
+                "goldenPerRestock": 0,
+                "goldenLoyaltyLevel": 1
             },
 
             //Bosses can carry a skill coin

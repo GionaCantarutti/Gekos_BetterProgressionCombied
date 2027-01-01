@@ -169,7 +169,8 @@ public record GekoConfig
             public int pointsPerGoldenCoin { get; set; } = 5;
             public double goldenCoinChance { get; set; } = 10;
             public bool allowInSecureContainers { get; set; } = true;
-            public BossQuests bossQuests { get; set; } = new();
+            public Quests bossQuests { get; set; } = new();
+            public Quests storyChapters { get; set; } = new();
             public Tasks weeklyTasks { get; set; } = new();
             public Tasks dailyTasks { get; set; } = new();
             public RefOffer refOffer { get; set; } = new();
@@ -177,11 +178,13 @@ public record GekoConfig
             public Loot loot { get; set; } = new();
             public Achievements achievements { get; set; } = new();
 
-            public record BossQuests
+            public record Quests
             {
                 public bool enable { get; set; }
                 [Ids(IdKind.Quest)]
                 public Dictionary<string, int> coins { get; set; } = [];
+                [Ids(IdKind.Quest)]
+                public Dictionary<string, int> goldenCoins { get; set; } = [];
             }
 
             public record Tasks
@@ -189,6 +192,8 @@ public record GekoConfig
                 public bool enable { get; set; }
                 public double chance { get; set; }
                 public int[] coins { get; set; } = [1, 1];
+                public double goldenChance { get; set; }
+                public int[] goldenCoins { get; set; } = [1, 1];
             }
 
             public record RefOffer
@@ -197,6 +202,9 @@ public record GekoConfig
                 public int price { get; set; } = 50;
                 public int perRestock { get; set; } = 1;
                 public int loyaltyLevel { get; set; } = 1;
+                public int goldenPrice { get; set; } = 250;
+                public int goldenPerRestock { get; set; }
+                public int goldenLoyaltyLevel { get; set; } = 1;
             }
 
             public record Bosses

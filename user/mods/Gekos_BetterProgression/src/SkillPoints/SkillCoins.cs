@@ -31,6 +31,7 @@ public class SkillCoins(
     public static readonly MongoId GOLDEN = "6a9a3c101ca0f5c510bc3fc8";
     public static readonly MongoId[] IDS = [NORMAL, GOLDEN];
     private static readonly MongoId OFFER = "6a9a3c1017fb3efe0959d976";
+    private static readonly MongoId GOLDEN_OFFER = "6a9a3c10b27d40c85e61fa93";
 
     //What the coins get everything from that isn't set here. To the game they're just another valuable, the client adds the option to use them
     private static readonly MongoId BASE_ITEM = ItemTpl.BARTER_PHYSICAL_BITCOIN;
@@ -97,8 +98,16 @@ public class SkillCoins(
     {
         new UseCoinPatch().Enable();
 
-        if (Sources.bossQuests.enable) AddToQuests();
-        if (Sources.refOffer.enable) AddToRef();
+        foreach (var quests in new[] { Sources.bossQuests, Sources.storyChapters }.Where(quests => quests.enable))
+        {
+            AddToQuests(NORMAL, quests.coins);
+            AddToQuests(GOLDEN, quests.goldenCoins);
+        }
+        if (Sources.refOffer.enable)
+        {
+            AddToRef(OFFER, NORMAL, Sources.refOffer.price, Sources.refOffer.perRestock, Sources.refOffer.loyaltyLevel);
+            AddToRef(GOLDEN_OFFER, GOLDEN, Sources.refOffer.goldenPrice, Sources.refOffer.goldenPerRestock, Sources.refOffer.goldenLoyaltyLevel);
+        }
         if (Sources.weeklyTasks.enable || Sources.dailyTasks.enable) new TaskRewardPatch().Enable();
         if (Sources.bosses.enable) new BossLootPatch().Enable();
         if (Sources.loot.enable)
@@ -118,9 +127,9 @@ public class SkillCoins(
         ExtraPoints.AddFromCoin(context.profileHelper.GetFullProfile(session), points);
     }
 
-    private void AddToQuests()
+    private void AddToQuests(MongoId coin, Dictionary<string, int> quests)
     {
-        foreach (var (id, count) in Sources.bossQuests.coins)
+        foreach (var (id, count) in quests)
         {
             if (count <= 0) continue;
             if (!context.tables.Templates.Quests.TryGetValue(id, out var quest) || quest.Rewards?.GetValueOrDefault("Success") is not { } rewards)
@@ -128,30 +137,31 @@ public class SkillCoins(
                 context.logger.Warning($"Quest {id} doesn't exist, so it can't give any skill coins");
                 continue;
             }
-            rewards.Add(Reward(count, rewards));
+            rewards.Add(Reward(coin, count, rewards));
         }
     }
 
-    private void AddToRef()
+    private void AddToRef(MongoId offer, MongoId coin, int price, int perRestock, int loyaltyLevel)
     {
-        var offer = Sources.refOffer;
+        if (perRestock <= 0) return;
+
         var assort = context.tables.Traders[RefChanges.REF_TRADER_ID].Assort;
         assort.Items.Add(new Item
         {
-            Id = OFFER,
-            Template = NORMAL,
+            Id = offer,
+            Template = coin,
             ParentId = "hideout",
             SlotId = "hideout",
-            Upd = new Upd { StackObjectsCount = offer.perRestock, UnlimitedCount = false, BuyRestrictionMax = offer.perRestock, BuyRestrictionCurrent = 0 }
+            Upd = new Upd { StackObjectsCount = perRestock, UnlimitedCount = false, BuyRestrictionMax = perRestock, BuyRestrictionCurrent = 0 }
         });
-        assort.BarterScheme[OFFER] = [[new BarterScheme { Template = Money.GP, Count = offer.price }]];
-        assort.LoyalLevelItems[OFFER] = offer.loyaltyLevel;
+        assort.BarterScheme[offer] = [[new BarterScheme { Template = Money.GP, Count = price }]];
+        assort.LoyalLevelItems[offer] = loyaltyLevel;
     }
 
     /// <param name="others">The other rewards of the same task, it goes after them</param>
-    private static Reward Reward(int count, List<Reward> others)
+    private static Reward Reward(MongoId coin, int count, List<Reward> others)
     {
-        var items = Enumerable.Range(0, count).Select(_ => new Item { Id = new MongoId(), Template = NORMAL, Upd = new Upd { StackObjectsCount = 1 } }).ToList();
+        var items = Enumerable.Range(0, count).Select(_ => new Item { Id = new MongoId(), Template = coin, Upd = new Upd { StackObjectsCount = 1 } }).ToList();
         return new Reward
         {
             Id = new MongoId(),
@@ -171,10 +181,18 @@ public class SkillCoins(
     public void AddToTask(string name, List<Reward> rewards)
     {
         var task = name.StartsWith("Weekly", StringComparison.OrdinalIgnoreCase) ? Sources.weeklyTasks : Sources.dailyTasks;
-        if (!task.enable || !random.GetChance100(task.chance)) return;
+        if (!task.enable) return;
 
-        int count = random.GetInt(task.coins[0], task.coins[1]);
-        if (count > 0) rewards.Add(Reward(count, rewards));
+        AddToTask(NORMAL, task.chance, task.coins, rewards);
+        AddToTask(GOLDEN, task.goldenChance, task.goldenCoins, rewards);
+    }
+
+    private void AddToTask(MongoId coin, double chance, int[] amount, List<Reward> rewards)
+    {
+        if (!random.GetChance100(chance)) return;
+
+        int count = random.GetInt(amount[0], amount[1]);
+        if (count > 0) rewards.Add(Reward(coin, count, rewards));
     }
 
     public void AddToBoss(MongoId bot, string role, BotBaseInventory inventory)
