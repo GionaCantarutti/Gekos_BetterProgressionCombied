@@ -1,38 +1,38 @@
-﻿using SPTarkov.Server.Core.Models.Enums;
-using SPTarkov.Server.Core.Models.Common;
-using SPTarkov.Server.Core.Models.Eft.Common.Tables;
+﻿using SPTarkov.DI.Annotations;
+using SPTarkov.Server.Core.DI;
 using SPTarkov.Server.Core.Models.Eft.Hideout;
+using SPTarkov.Server.Core.Models.Spt.Config;
+using SPTarkov.Server.Core.Models.Spt.Tables;
 
 namespace GekosBetterProgression.Changes;
 
+/// <summary>Runs before any mod had a chance to add crafts, to know which ones belong to the game. The server skips anything with a lower priority than this</summary>
+[Injectable(TypePriority = OnLoadOrder.Watermark)]
+public class BaseCraftsLoader(Context context, HideoutTable hideout, HideoutConfig hideoutConfig) : IOnLoad
+{
+    public Task OnLoadAsync(CancellationToken cancellationToken)
+    {
+        context.baseCrafts.UnionWith((hideout.Production.Recipes ?? []).Select(craft => craft.Id));
+        //The server only adds these later on, but they're crafts of the game as well
+        context.baseCrafts.UnionWith(hideoutConfig.HideoutCraftsToAdd.Select(craft => craft.NewId));
+        return Task.CompletedTask;
+    }
+}
+
 internal class CraftingChanges()
 {
+    /// <summary>If the multipliers for amounts and times apply to a craft</summary>
+    public static bool IsMultiplied(HideoutProduction craft, GekoConfig.Misc.CraftMultipliers config, Context context)
+    {
+        if (!config.enable) return false;
+        if (config.ignoreModdedCrafts && !context.baseCrafts.Contains(craft.Id)) return false;
 
-    private static readonly List<MongoId> craftsToNotModify =
-    [
-        .. ArenaCrateChanges.UNLOCKED.Values,
-        ItemTpl.BARTER_PHYSICAL_BITCOIN,
-        ItemTpl.DRINK_CANISTER_WITH_PURIFIED_WATER,
-        ItemTpl.DRINK_BOTTLE_OF_FIERCE_HATCHLING_MOONSHINE,
-        "674098588466ebb03408b210", //Opened Box
-        "674078c4a9c9adf0450d59f9", //Opened Case
-
-
-        //ToDo: perhaps add this part as configurable
-        ItemTpl.KEYCARD_OBJECT_11SR,
-        ItemTpl.KEYCARD_TERRAGROUP_LABS_KEYCARD_VIOLET,
-        ItemTpl.KEYCARD_TERRAGROUP_LABS_KEYCARD_BLUE,
-        ItemTpl.KEYCARD_TERRAGROUP_LABS_KEYCARD_GREEN,
-        ItemTpl.KEYCARD_TERRAGROUP_LABS_KEYCARD_RED,
-        ItemTpl.CONTAINER_MAGAZINE_CASE,
-        ItemTpl.CONTAINER_LUCKY_SCAV_JUNK_BOX,
-        ItemTpl.CONTAINER_GRENADE_CASE,
-        ItemTpl.DRINK_BOTTLE_OF_WATER_06L
-    ];
+        return !config.exceptions.Contains(craft.EndProduct) && !ArenaCrateChanges.UNLOCKED.ContainsValue(craft.EndProduct);
+    }
 
     public static bool Apply(Context context)
     {
-        List<HideoutProduction>? crafts = context.tables.Hideout.Production.Recipes?.FindAll((production) => { return !craftsToNotModify.Contains(production.EndProduct); });
+        List<HideoutProduction>? crafts = context.tables.Hideout.Production.Recipes?.FindAll(craft => IsMultiplied(craft, context.config.misc.craftMultipliers, context));
 
         if (crafts is null)
         {
@@ -40,16 +40,15 @@ internal class CraftingChanges()
             return false;
         }
 
-        float craftProductMultiplier = (float)context.config.misc.craftProductMultiplier;
-        float craftTimeMultiplier = (float)context.config.misc.craftTimeMultiplier;
+        var multipliers = context.config.misc.craftMultipliers;
 
         foreach (var craft in crafts)
         {
             if (craft.Count > 0)
             {
-                craft.Count = ScaleCount(craft.Count, craftProductMultiplier);
+                craft.Count = ScaleCount(craft.Count, (float)multipliers.amount);
             }
-            craft.ProductionTime *= craftTimeMultiplier;
+            craft.ProductionTime *= (float)multipliers.time;
         }
 
         return true;

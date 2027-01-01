@@ -1,0 +1,12 @@
+{
+  "manifest": [
+    {
+      "key": "gekos-progression/skillcoin_silver.bundle",
+      "dependencyKeys": ["assets/commonassets/physics/physicsmaterials.bundle", "cubemaps", "shaders"]
+    },
+    {
+      "key": "gekos-progression/skillcoin_gold.bundle",
+      "dependencyKeys": ["assets/commonassets/physics/physicsmaterials.bundle", "cubemaps", "shaders"]
+    }
+  ]
+}

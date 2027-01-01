@@ -17,7 +17,7 @@ using UnityEngine;
 
 namespace gekos_api
 {
-    [BepInPlugin("com.geko.gekosbetterprogression", "Geko's Better Progression", "3.3.0")]
+    [BepInPlugin("com.geko.gekosbetterprogression", "Geko's Better Progression", "3.4.0")]
     [BepInDependency("com.sptushonka.core")]
     [BepInDependency(SeasonalCharacterClient.GUID, BepInDependency.DependencyFlags.SoftDependency)]
     public class Plugin : BasePlugin
@@ -79,6 +79,11 @@ namespace gekos_api
                 PmcSkills.Enable();
                 SkillPointsState.Initialize(pointsConfig, ConfigHandler.GetAthleticsConfig().enable);
                 SkillPointsFeature.Enable();
+            });
+
+            Try("skill coins", () =>
+            {
+                if (ConfigHandler.GetPointsConfig().enable) SkillCoins.Enable();
             });
 
             Try("numbers on the tabs", () =>

@@ -128,11 +128,14 @@ public class TraderPreviewService
         var needed = craft.Requirements.Where(part => part.Type == "Item").Select(part => (part.TemplateId!.Value, (int)(part.Count ?? 1))).ToList();
         var tools = craft.Requirements.Where(part => part.Type == "Tool").Select(part => part.TemplateId!.Value).ToList();
 
+        var multipliers = copy.config.misc.craftMultipliers;
+        bool multiplied = CraftingChanges.IsMultiplied(craft, multipliers, live);
+
         return new PreviewOffer(craft.Id, CRAFTS, craft.EndProduct, OfferKind.Ammo, range?.level ?? baseLevel, baseLevel, false, Utils.IsQuestLockedCraft(craft), [],
             score is null ? null : new AlgoRebalance.ScoredOffer(score, false),
             new PreviewCraft(
-                CraftingChanges.ScaleCount(count, (float)copy.config.misc.craftProductMultiplier),
-                seconds * copy.config.misc.craftTimeMultiplier, needed, tools, range?.range));
+                multiplied ? CraftingChanges.ScaleCount(count, (float)multipliers.amount) : count,
+                multiplied ? seconds * multipliers.time : seconds, needed, tools, range?.range));
     }
 
     private OfferKind KindOf(MongoId item)

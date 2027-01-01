@@ -37,6 +37,10 @@
         "buying": "Buying modifiers later on",
         "ownModifiers": "Modifiers added by this mod",
         "limitPointsToSkillCaps": "Skill points respect level limits",
+        "skillPointSources": "Other ways to get skill points",
+        "refOffer": "Ref sells Skill Coins",
+        "looseLootChance": "Chance for loose loot (%)",
+        "containerChance": "Chance for containers (%)",
         "headStart": "Head Start",
         "quickLearner": "Quick Learner",
         "slowLearner": "Slow Learner",
@@ -44,7 +48,16 @@
         "lateBloomer": "Late Bloomer",
         "masterOfNone": "Master of None",
         "cashIsTrash": "Cash Is Trash",
-        "dev": "Troubleshooting"
+        "dev": "Troubleshooting",
+        "skillChanges.skillPointSources.bossQuests.coins": "Quests that award Skill Coins",
+        "pointsPerCoin": "Points per Skill Coin",
+        "pointsPerGoldenCoin": "Points per Golden Skill Coin",
+        "goldenCoinChance": "Golden Skill Coin chance",
+        "weeklyTasks": "Weekly tasks reward Skill Coins",
+        "dailyTasks": "Daily tasks reward Skill Coins",
+        "bosses": "Bosses have Skill Coins",
+        "airdropChance": "Airdrop chance (%)",
+        "achievements": "Achievements reward skill points"
     },
 
     //Everything else. What's between { and } is filled in by the page

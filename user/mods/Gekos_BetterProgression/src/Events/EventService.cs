@@ -80,7 +80,7 @@ public partial class EventService(
 
     public int MaxEvents => Math.Max(0, context.config.seasonalEvents.maxPerCharacter);
 
-    /// <summary>Has to happen before the server looks at the date</summary>
+    /// <summary>Has to happen right before the server looks at the date, other mods could turn it back on until then</summary>
     public void StopCalendar()
     {
         if (IsOn && context.config.seasonalEvents.ignoreCalendar) eventConfig.EnableSeasonalEventDetection = false;

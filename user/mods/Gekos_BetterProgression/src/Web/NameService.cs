@@ -1,3 +1,4 @@
+using SPTarkov.Server.Core.Models.Spt.Config;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using SPTarkov.DI.Annotations;
@@ -16,7 +17,7 @@ public record NamedId(string Id, string Name, string Detail);
 /// Knows everything that can be written in the options that refer to something in the game, and what it's called
 /// </summary>
 [Injectable(InjectionType.Singleton)]
-public partial class NameService(Context context, LocaleService localeService, Seasons.SeasonalCharacterMod seasonalCharacter, SPTarkov.Server.Core.Models.Spt.Tables.SeasonTable seasons, IReadOnlyList<SPTarkov.Server.Core.Models.Spt.Mod.SptMod> mods)
+public partial class NameService(Context context, LocaleService localeService, Seasons.SeasonalCharacterMod seasonalCharacter, SPTarkov.Server.Core.Models.Spt.Tables.SeasonTable seasons, IReadOnlyList<SPTarkov.Server.Core.Models.Spt.Mod.SptMod> mods, BotConfig bots)
 {
     private const string SECURE_CONTAINER = "5448bf274bdc2dfc2f8b456a";
     private static readonly string[] FIRE_MODES = ["manual", "semiauto", "burst", "fullauto"];
@@ -90,6 +91,8 @@ public partial class NameService(Context context, LocaleService localeService, S
             }
         }
 
+        foreach (var (id, quest) in context.tables.Templates.Quests) Add(id, Text($"{id} name") ?? id, Text($"{quest.TraderId} Nickname") ?? "", IdKind.Quest);
+        foreach (string role in bots.Bosses) Add(role, Text($"QuestCondition/Elimination/Kill/BotRole/{role}"), role, IdKind.Boss);
         foreach (string skill in Enum.GetNames<SkillTypes>()) Add(skill, Text(skill), skill, IdKind.Skill);
         foreach (var buff in SkillBuffs.All) Add(buff.Id, null, buff.Description, IdKind.SkillBuff);
         foreach (string mode in FIRE_MODES) Add(mode, null, "", IdKind.FireMode);

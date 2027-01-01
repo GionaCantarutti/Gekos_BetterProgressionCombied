@@ -3,7 +3,7 @@ namespace GekosBetterProgression;
 public enum IdKind
 {
     None, Item, ItemCategory, ItemOrCategory, Container, SecureContainer, Weapon, Offer, Trader,
-    Caliber, WeaponClass, FireMode, Skill, SkillBuff, MagazineStat, Modifier, Mod
+    Caliber, WeaponClass, FireMode, Skill, SkillBuff, MagazineStat, Modifier, Mod, Quest, Boss
 }
 
 /// <summary>

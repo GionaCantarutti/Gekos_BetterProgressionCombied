@@ -69,7 +69,7 @@ namespace gekos_api.Features.SkillPoints
             Plugin.LogSource.LogInfo("Skill points loaded for the current profile");
         }
 
-        //After buying or removing one
+        //After buying or removing one, or getting points from something other than a level
         public static void ModifiersChanged()
         {
             CharacterModifiers.Update();
@@ -124,7 +124,8 @@ namespace gekos_api.Features.SkillPoints
                 spent += SkillMath.Spent(native, entry.Value, Config.automaticallyRefundOverflows);
             }
 
-            return SkillMath.Available(CharacterModifiers.Info.points.Earned(profile.Level(), Config.skillPointsPerLevel) - CharacterModifiers.Info.spentPoints, spent);
+            ModifiersInfo info = CharacterModifiers.Info;
+            return SkillMath.Available(info.points.Earned(profile.Level(), Config.skillPointsPerLevel) + info.extraPoints - info.spentPoints, spent);
         }
 
         public static bool CanChangePoints(Skill skill) => !Characters.InRaid && PmcSkills.Owns(skill);

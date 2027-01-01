@@ -34,7 +34,12 @@ public record ModifierState(
     List<string> notPickable,
     int freePoints,
     List<List<string>> versionOrder
-);
+)
+{
+    //Filled in by the router, these don't need Seasonal Character
+    public int extraPoints { get; init; }
+    public Dictionary<string, int> coins { get; init; } = [];
+}
 
 /// <summary>
 /// Sells modifiers to characters that already exist. The skill points themselves are kept by the client, the server only remembers what was paid

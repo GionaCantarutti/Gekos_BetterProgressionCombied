@@ -1,6 +1,4 @@
 using System.Reflection;
-using System.Security.Cryptography;
-using System.Text;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Reflection.Patching;
 using SPTarkov.Server.Core.Controllers;
@@ -59,7 +57,7 @@ public static class ArenaCrateChanges
             locked.Parent = unlocked.Parent;
 
             //What this kind of item has and other ones don't
-            properties.Grids = (source.Grids ?? []).Select((grid, index) => grid with { Id = GridId(lockedId, index), Parent = lockedId.ToString() }).ToList();
+            properties.Grids = (source.Grids ?? []).Select((grid, index) => grid with { Id = Ids.From($"geko-crate:{lockedId}:{index}"), Parent = lockedId.ToString() }).ToList();
             properties.Slots = source.Slots;
             properties.SearchSound = source.SearchSound;
             properties.BlocksArmorVest = source.BlocksArmorVest;
@@ -71,13 +69,6 @@ public static class ArenaCrateChanges
 
         new OpenLockedCratePatch().Enable();
         return true;
-    }
-
-    //Unique for every grid and identical between server restarts
-    private static string GridId(MongoId crate, int index)
-    {
-        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes($"geko-crate:{crate}:{index}"));
-        return Convert.ToHexString(hash, 0, 12).ToLowerInvariant();
     }
 
     /// <summary>Crafts that are still running need their recipe to finish, so those stay until the next time the server starts</summary>

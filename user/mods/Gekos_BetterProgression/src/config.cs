@@ -45,6 +45,7 @@ public record GekoConfig
         skillChanges.skillPointsSystem.limitToPlayerLevel = false;
         skillChanges.skillPointsSystem.showPointsOnTab = false;
         skillChanges.athletics.enable = false;
+        skillChanges.skillPointSources.enable = false;
         refChanges.dogtagPriceMultiplier = 1;
         misc.disableScavRaids = false;
         misc.arenaCrates.banUnlockRecipes = false;
@@ -138,6 +139,7 @@ public record GekoConfig
         public required CustomMultipliers customMultipliers { get; set; }
         [Featured("sections.rest")]
         public required SkillPointsSystem skillPointsSystem { get; set; }
+        public SkillPointSources skillPointSources { get; set; } = new();
         public required Athletics athletics { get; set; }
 
         public record CustomMultipliers
@@ -158,6 +160,68 @@ public record GekoConfig
             public bool limitToPlayerLevel { get; set; }
             public double playerLevelSkillCapMultiplier { get; set; } = 1;
             public bool showPointsOnTab { get; set; } = true;
+        }
+
+        public record SkillPointSources
+        {
+            public bool enable { get; set; }
+            public int pointsPerCoin { get; set; } = 1;
+            public int pointsPerGoldenCoin { get; set; } = 5;
+            public double goldenCoinChance { get; set; } = 10;
+            public bool allowInSecureContainers { get; set; } = true;
+            public BossQuests bossQuests { get; set; } = new();
+            public Tasks weeklyTasks { get; set; } = new();
+            public Tasks dailyTasks { get; set; } = new();
+            public RefOffer refOffer { get; set; } = new();
+            public Bosses bosses { get; set; } = new();
+            public Loot loot { get; set; } = new();
+            public Achievements achievements { get; set; } = new();
+
+            public record BossQuests
+            {
+                public bool enable { get; set; }
+                [Ids(IdKind.Quest)]
+                public Dictionary<string, int> coins { get; set; } = [];
+            }
+
+            public record Tasks
+            {
+                public bool enable { get; set; }
+                public double chance { get; set; }
+                public int[] coins { get; set; } = [1, 1];
+            }
+
+            public record RefOffer
+            {
+                public bool enable { get; set; }
+                public int price { get; set; } = 50;
+                public int perRestock { get; set; } = 1;
+                public int loyaltyLevel { get; set; } = 1;
+            }
+
+            public record Bosses
+            {
+                public bool enable { get; set; }
+                public double chance { get; set; }
+                [Ids(IdKind.Boss)]
+                public List<string> exceptions { get; set; } = [];
+            }
+
+            public record Loot
+            {
+                public bool enable { get; set; }
+                public double containerChance { get; set; }
+                public double looseLootChance { get; set; }
+                public double airdropChance { get; set; }
+            }
+
+            public record Achievements
+            {
+                public bool enable { get; set; }
+                public int common { get; set; }
+                public int rare { get; set; }
+                public int legendary { get; set; }
+            }
         }
 
         public record Athletics
@@ -340,8 +404,7 @@ public record GekoConfig
         public bool removeFirFromHideout { get; set; }
         public bool removeFirFromFlea { get; set; }
 
-        public double craftProductMultiplier { get; set; }
-        public double craftTimeMultiplier { get; set; }
+        public CraftMultipliers craftMultipliers { get; set; } = new();
 
         public bool enableExtraQuestRewards { get; set; }
         public bool addCustomTrades { get; set; }
@@ -351,6 +414,16 @@ public record GekoConfig
         public required ContainerSizeChanges containerSizeChanges { get; set; }
         [Ids(IdKind.Item)]
         public required Dictionary<string, int> priceChanges { get; set; }
+
+        public record CraftMultipliers
+        {
+            public bool enable { get; set; }
+            public double amount { get; set; } = 1;
+            public double time { get; set; } = 1;
+            public bool ignoreModdedCrafts { get; set; } = true;
+            [Ids(IdKind.Item)]
+            public List<string> exceptions { get; set; } = [];
+        }
 
         public record ArenaCrates
         {

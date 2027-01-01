@@ -32,7 +32,9 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
         ("algorithmicalRebalancing.logBartersAndLocks", "dev.logBartersAndQuestLocks"),
         ("algorithmicalRebalancing.ammoRules.logChanges", "dev.logAmmoLevels"),
         ("algorithmicalRebalancing.weaponRules.logChanges", "dev.logWeaponLevels"),
-        ("algorithmicalRebalancing.weaponRules.magazineRules.logChanges", "dev.logMagazineLevels")
+        ("algorithmicalRebalancing.weaponRules.magazineRules.logChanges", "dev.logMagazineLevels"),
+        ("misc.craftProductMultiplier", "misc.craftMultipliers.amount"),
+        ("misc.craftTimeMultiplier", "misc.craftMultipliers.time")
     ];
 
     private static readonly string[] NOT_IN_PRESETS = [PRESETS, NO_VIBE_CODE, VERSION];
@@ -45,7 +47,9 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
         //Look up options in config.json5 and copy here only the ones you want to change, inside of the same sections. For example:
         //
         //    "misc": {
-        //        "craftTimeMultiplier": 0.5
+        //        "craftMultipliers": {
+        //            "time": 0.5
+        //        }
         //    }
         //
         //To remove something from a section that lists items set it to null, for example "5c093ca986f7740a1867ab12": null
@@ -124,9 +128,13 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
 
     public JsonObject ReadUser() => ReadFile(USER_FILE) ?? new JsonObject();
 
+    /// <summary>The presets that were picked. Ones that don't exist anymore are left out, they could have been renamed or deleted</summary>
     public List<string> PresetsOf(JsonObject user)
     {
-        return PresetNames(user[PRESETS] ?? ReadFile(MAIN_FILE)?[PRESETS] ?? new JsonArray(DEFAULT_PRESET));
+        var picked = PresetNames(user[PRESETS] ?? ReadFile(MAIN_FILE)?[PRESETS] ?? new JsonArray(DEFAULT_PRESET));
+        var missing = picked.Where(preset => preset != DEFAULT_PRESET && PresetFile(preset) is null).ToList();
+        foreach (string preset in missing) logger.Warning($"There is no preset called \"{preset}\" anymore, so it's not in use. Available ones: {string.Join(", ", AvailablePresets())}");
+        return picked.Except(missing).ToList();
     }
 
     public void ApplyUser(JsonObject config, JsonObject user) => Apply(config, user, USER_FILE);
@@ -279,17 +287,18 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
         File.WriteAllText(path, ToComment(description) + text);
         if (name == preset) return name;
 
+        //Has to be read before the old name is gone
+        var user = ReadUser();
+        var presets = PresetsOf(user);
         string renamed = Path.Combine(Path.GetDirectoryName(path)!, name + ".json5");
         File.Move(path, renamed);
         try
         {
-            var user = ReadUser();
-            var presets = PresetsOf(user);
             if (presets.Contains(preset)) SaveUser(presets.Select(other => other == preset ? name : other), user);
         }
         catch
         {
-            //The server wouldn't start if the user file mentioned a preset that doesn't exist
+            //The preset wouldn't be in use anymore if the user file still had its old name
             File.Move(renamed, path);
             throw;
         }

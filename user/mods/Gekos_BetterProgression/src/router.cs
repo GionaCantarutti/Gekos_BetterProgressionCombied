@@ -48,7 +48,7 @@ namespace GekosBetterProgression
     { }
 
     [Injectable]
-    public class Callbacks(JsonUtil jsonUtil, HttpResponseUtil httpResponseUtil, Context context, Web.LocalAddress localAddress, Seasons.ModifierShop shop, Events.EventService events)
+    public class Callbacks(JsonUtil jsonUtil, HttpResponseUtil httpResponseUtil, Context context, Web.LocalAddress localAddress, Seasons.ModifierShop shop, Events.EventService events, SkillPoints.ExtraPoints extraPoints, SkillPoints.SkillCoins coins)
     {
         public ValueTask<string> HandleGetSkillPointConfig()
         {
@@ -89,7 +89,14 @@ namespace GekosBetterProgression
             return new ValueTask<string>(jsonUtil.Serialize(new SettingsPageResponse(Web.SettingsUi.PAGE, localAddress.Port)));
         }
 
-        public ValueTask<string> HandleGetModifiers(MongoId session) => new(jsonUtil.Serialize(shop.Describe(session)));
+        public ValueTask<string> HandleGetModifiers(MongoId session)
+        {
+            return new ValueTask<string>(jsonUtil.Serialize(shop.Describe(session) with
+            {
+                extraPoints = extraPoints.Of(session),
+                coins = SkillPoints.SkillCoins.IDS.ToDictionary(coin => coin.ToString(), coin => SkillPoints.SkillCoins.IsEnabled(context.config) ? coins.PointsOf(coin) : 0)
+            }));
+        }
 
         public async ValueTask<string> HandleBuyModifier(ModifierRequest request, MongoId session)
         {

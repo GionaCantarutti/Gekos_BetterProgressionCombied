@@ -5,6 +5,7 @@ using SPTarkov.Server.Core.Callbacks;
 using SPTarkov.Server.Core.DI;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Services.Profile;
+using SPTarkov.Server.Core.Services.Server;
 
 namespace GekosBetterProgression.Events;
 
@@ -19,7 +20,6 @@ public class EventLoader(Context context, EventService events) : IOnLoad
         {
             events.FindSeasons();
             events.FindEvents();
-            EventPatches.Events = events;
             EventPatches.Logger = context.logger;
             new GameStartPatch().Enable();
             new CharacterCreatedPatch().Enable();
@@ -61,6 +61,15 @@ public static class EventPatches
             Logger.Error($"Couldn't switch the seasonal events: {e}");
         }
     }
+}
+
+//The server looks at the date in here
+public class CalendarPatch : AbstractPatch
+{
+    protected override MethodBase GetTargetMethod() => typeof(PostDbLoadService).GetMethod(nameof(PostDbLoadService.PerformPostDbLoadActions))!;
+
+    [PatchPrefix]
+    static void Prefix() => EventPatches.Events.StopCalendar();
 }
 
 //The first thing that the game asks for after picking a profile. What events change is only sent after this

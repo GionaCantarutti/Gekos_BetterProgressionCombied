@@ -152,7 +152,7 @@ public class SettingsDraft
     public bool IsUserPreset(string preset) => loader.IsUserPreset(preset);
     public string ImportPreset(string name, string text) => loader.ImportPreset(name, text);
 
-    //A preset that is still mentioned in the user's file would stop the server from starting
+    //Not while it's in use, or still mentioned in the user's file
     public bool CanDeletePreset(string preset) => IsUserPreset(preset) && !Presets.Contains(preset) && !savedPresets.Contains(preset);
     public void DeletePreset(string preset)
     {

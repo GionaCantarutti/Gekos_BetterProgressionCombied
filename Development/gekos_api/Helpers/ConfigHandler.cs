@@ -86,6 +86,10 @@ namespace gekos_api.Helpers
         public bool buying { get; set; }
         public bool undoing { get; set; }
         public int spentPoints { get; set; }
+        //From coins and achievements
+        public int extraPoints { get; set; }
+        //What using each kind of skill coin gives
+        public Dictionary<string, int> coins { get; set; } = new Dictionary<string, int>();
         public PointRules points { get; set; } = new PointRules();
         //Skills that points can't be put into, and the highest level they can bring the others to
         public List<string> blockedSkills { get; set; } = new List<string>();

@@ -35,8 +35,10 @@
         "removeFirFromQuests": false,
         "removeFirFromHideout": false,
         "removeFirFromFlea": false,
-        "craftProductMultiplier": 1,
-        "craftTimeMultiplier": 1,
+        "craftMultipliers": {
+            "amount": 1,
+            "time": 1
+        },
         "arenaCrates": {
             "banUnlockRecipes": false,
             "instantUnlock": false

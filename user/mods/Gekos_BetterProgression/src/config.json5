@@ -444,6 +444,115 @@
         },
 
         //Vibe-coded feature, disableVibeCodedFeatures turns this off
+        //More ways to get skill points than just leveling up. Needs skillPointsSystem to be enabled
+        //Most of them give skill coins, which are items that you use from your stash to gain points. They can't be sold or listed on the flea market
+        "skillPointSources": {
+            "enable": true,
+
+            //Skill Coins can be obtained in a number of ways (configurable below). This sets how many Skill Points one of those gives when used
+            "pointsPerCoin": 1,
+            //Much rarer variant of a Skill Coin
+            "pointsPerGoldenCoin": 5,
+
+            //The chance in percent that a coin found in a raid is a golden one. The ones from quests, tasks and Ref are always normal
+            "goldenCoinChance": 10,
+
+            //If false, coins can't be put in secure containers
+            "allowInSecureContainers": true,
+
+            //Skill coins as an additional reward for quests. By default that's all the ones where you have to kill a boss
+            //Quests that were already completed don't give anything
+            "bossQuests": {
+                "enable": true,
+
+                //IDs of quests and how many coins each one gives
+                "coins": {
+                    "5d25e2c386f77443e7549029": 1, //The Huntsman Path - Trophy
+                    "5d25e2e286f77444001e2e48": 1, //The Huntsman Path - Sellout
+                    "5d25e2ee86f77443e35162ea": 1, //The Huntsman Path - Woods Keeper
+                    "5d25e44f86f77443e625e385": 1, //The Huntsman Path - Eraser
+                    "5edab4b1218d181e29451435": 1, //The Huntsman Path - Sadist
+                    "60c0c018f7afb4354815096a": 1, //The Huntsman Path - Factory Chief
+                    "64e7b971f9d6fa49d6769b44": 1, //The Huntsman Path - Big Game
+                    "6578eb36e5020875d64645cd": 1, //The Huntsman Path - Crooked Cop
+                    "60e71e8ed54b755a3b53eb67": 1, //The Huntsman Path - Relentless
+                    "626bdcc3a371ee3a7a3514c5": 1, //Stray Dogs
+                    "5d25e4ca86f77409dd5cdf2c": 1, //Hunting Trip
+                    "59ca2eb686f77445a80ed049": 1, //The Punisher - Part 6
+                    "666314a31cd52e3d040a2e76": 1, //Combat Proven
+                    "67a097379f2068e74603c6ac": 1, //Indisputable Authority
+                    "69ce1cfb298a6529b30d712b": 1, //A Wedge Between Us
+                    "63966fd9ea19ac7ed845db30": 1 //Payback
+                }
+            },
+
+            //Skill coins as an additional reward for weekly tasks. Only affects new ones, not the ones you already have
+            "weeklyTasks": {
+                "enable": true,
+
+                //The chance in percent that a task gives any
+                "chance": 100,
+
+                //The lowest and highest amount of coins, all of them are equally likely
+                "coins": [1, 2]
+            },
+
+            //Same as above but for daily tasks, including the one of your Scav
+            "dailyTasks": {
+                "enable": true,
+
+                //The chance in percent that a task gives any
+                "chance": 10,
+
+                //The lowest and highest amount of coins, all of them are equally likely
+                "coins": [1, 1]
+            },
+
+            //Ref sells skill coins for GP coins
+            "refOffer": {
+                "enable": true,
+                "price": 50,
+                "perRestock": 1, //How many you can buy each time his offers restock
+                "loyaltyLevel": 1
+            },
+
+            //Bosses can carry a skill coin
+            "bosses": {
+                "enable": true,
+
+                //The chance in percent for each boss
+                "chance": 10,
+
+                //These count as bosses for the server, but they're more like guards. They never carry one
+                "exceptions": ["bossBoarSniper", "tagillaHelperAgro"]
+            },
+
+            //Skill coins can be found anywhere in a raid. They take the place of some other item, except in supply drops
+            "loot": {
+                "enable": true,
+
+                //The chance in percent for each container, which doesn't depend on how many items are inside.
+                //Maps have between about 100 and 1200 containers, so with 0.1 there's about one coin in every other raid, somewhere on the map
+                "containerChance": 0.1,
+
+                //Same as above but for loose loot to become a Skill Coin instead.
+                "looseLootChance": 0.02,
+
+                //Chance in percentage that an Airdrop contains a Skill Coin
+                "airdropChance": 10
+            },
+
+            //Skill points for achievements, depending on how rare they are. You get them right away instead of as a coin.
+            //Achievements stay when you prestige, and so do these points. The achievements for prestige themselves don't give any
+            "achievements": {
+                "enable": false,
+                "common": 0,
+                "rare": 1,
+                "legendary": 2
+            }
+        },
+
+        //Vibe-coded feature, disableVibeCodedFeatures turns this off
         //Splits Strength into two skills. Strength keeps carry weight, melee, throwing and aiming stamina, while the new Athletics skill takes over walking and sprinting speed and jump height
         //Athletics also reduces inertia. At elite level there's no inertia at all until you're overweight, then it gradually comes back up to the normal reduction as you get close to the maximum weight
         //Existing characters start with as many levels in Athletics as they have in Strength, and any skill points they put into Strength are refunded once
@@ -768,9 +877,37 @@
         "removeFirFromHideout": true,
         "removeFirFromFlea": true,
 
-        //Multiply amounts of crafted products and crafting times in hideout
-        "craftProductMultiplier": 2,
-        "craftTimeMultiplier": 0.5,
+        //Changes to the amounts and times of crafts in the hideout
+        "craftMultipliers": {
+            "enable": true,
+
+            //Multiplies how many items a craft gives
+            "amount": 2,
+
+            //Multiplies how long a craft takes
+            "time": 0.5,
+
+            //If true, crafts that were added by other mods aren't affected, so those keep the amounts and times that the mod gave them
+            "ignoreModdedCrafts": true,
+
+            //IDs of items whose crafts are never affected
+            "exceptions": [
+                "59faff1d86f7746c51718c9c", //Physical Bitcoin
+                "5d1b33a686f7742523398398", //Canister with purified water
+                "5d1b376e86f774252519444e", //Bottle of Fierce Hatchling moonshine
+                "674098588466ebb03408b210", //Opened box
+                "674078c4a9c9adf0450d59f9", //Opened case
+                "5e42c81886f7742a01529f57", //Object #11SR keycard
+                "5c1e495a86f7743109743dfb", //TerraGroup Labs keycard (Violet)
+                "5c1d0c5f86f7744bb2683cf0", //TerraGroup Labs keycard (Blue)
+                "5c1d0dc586f7744baf2e7b79", //TerraGroup Labs keycard (Green)
+                "5c1d0efb86f7744baf2e7b7b", //TerraGroup Labs keycard (Red)
+                "5c127c4486f7745625356c13", //Magazine case
+                "5b7c710788a4506dec015957", //Lucky Scav Junk box
+                "5e2af55f86f7746d4159f07c", //Grenade case
+                "5448fee04bdc2dbc018b4567" //Bottle of water (0.6L)
+            ]
+        },
 
         //What to do with the locked crates from Arena. In SPT they mostly come from other mods, such as RefExtraQuests
         "arenaCrates": {

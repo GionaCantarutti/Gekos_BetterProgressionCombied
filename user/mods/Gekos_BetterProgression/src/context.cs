@@ -1,3 +1,4 @@
+using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Spt.Tables;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 using SPTarkov.Server.Core.Models.Spt.Config;
@@ -56,6 +57,9 @@ public class Context
     public ILoggerWrapper logger;
     public LocaleService localeService;
     public readonly RebalanceCache cache = new();
+
+    /// <summary>The crafts that the game comes with, everything else was added by mods</summary>
+    public readonly HashSet<MongoId> baseCrafts = [];
 
 
     public bool IsInitialized => config != null;

@@ -58,7 +58,7 @@ public record ModMetadata : IModMetadata, IModBlazorMetadata
     /// <summary>
     ///  The version of the mod, follows SEMVER rules (https://semver.org/)
     /// </summary>
-    public SemanticVersioning.Version Version { get; init; } = new("3.3.0");
+    public SemanticVersioning.Version Version { get; init; } = new("3.4.0");
 
     /// <summary>
     /// What version of SPT is your mod made for, follows SEMVER rules (https://semver.org/)
@@ -124,7 +124,8 @@ public class PreSPTLoader(
         settings.Started(pathToMod, loader.Loaded!);
 
         context.PreInitialize(itemHelper, presetHelper, profileHelper, hashUtil, config, advancedConfig, logWrapper);
-        events.StopCalendar();
+        Events.EventPatches.Events = events;
+        new Events.CalendarPatch().Enable();
 
         return Task.CompletedTask;
     }

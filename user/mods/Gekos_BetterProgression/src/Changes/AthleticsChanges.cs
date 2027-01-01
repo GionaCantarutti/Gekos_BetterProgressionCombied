@@ -3,6 +3,7 @@ using SPTarkov.Server.Core.DI;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 using SPTarkov.Server.Core.Models.Eft.Profile;
 using SPTarkov.Server.Core.Models.Enums;
+using SPTarkov.Server.Core.Models.Spt.Tables;
 
 namespace GekosBetterProgression.Changes;
 
@@ -70,6 +71,32 @@ public class AthleticsChanges
             .Append(new CommonSkill { Id = ATHLETICS, Progress = strength.Progress, LastAccess = strength.LastAccess })
             .ToList();
         return true;
+    }
+
+    /// <summary>Season modifiers don't know about Athletics. Whatever they do to Strength, they also do to Athletics</summary>
+    public static void AddToModifiers(SeasonTable seasons)
+    {
+        var skillLists = (seasons.Perks.Common ?? []).Concat(seasons.Perks.Personal ?? [])
+            .SelectMany(modifier => modifier.Effects ?? [])
+            .Select(effect => effect.SkillIds);
+
+        foreach (var skills in skillLists)
+        {
+            if (skills is not null && skills.Contains(nameof(SkillTypes.Strength)) && !skills.Contains(ATHLETICS.ToString())) skills.Add(ATHLETICS.ToString());
+        }
+    }
+}
+
+/// <summary>
+/// Has to run after Seasonal Character, that's when its season files have been read
+/// </summary>
+[Injectable(TypePriority = OnLoadOrder.PostLoad + 2)]
+public class AthleticsModifierLoader(Context context, SeasonTable seasons) : IOnLoad
+{
+    public Task OnLoadAsync(CancellationToken cancellationToken)
+    {
+        if (context.IsInitialized && AthleticsChanges.IsEnabled(context.config)) AthleticsChanges.AddToModifiers(seasons);
+        return Task.CompletedTask;
     }
 }
 

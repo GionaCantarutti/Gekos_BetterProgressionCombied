@@ -43,6 +43,7 @@ A build without warnings only proves that the hooks run, not that the game still
 - `Game/Skills/LevelHooks.cs`: which methods need the level with or without skill points.
 - `InertiaHook` in `Game/MovementHooks.cs`: that `BaseInertiaLimits` is only used to calculate inertia.
 - `SpeedGainHook` and `SpeedLimiterHook` in `Game/MovementHooks.cs`: that the speed is calculated once per level change, and that the limiter works out the highest allowed speed on its own.
+- `ItemOptionsHook` in `Game/ItemMenuHooks.cs`: that `ItemUiContext.UnpackItem` works with items that aren't crates.
 - `SpeedCalculation` in `Game/MovementHooks.cs`: that speed comes from the level of Strength and is calculated in those three methods.
 - `Game/Modifiers/`: the layout of the Modifiers tab and of the character creation screen, where the bars of the shop, the prestige theme page and the notes on the cards are added.
 - `AthleticsSkill.cs`: that the game still doesn't use the skill and bonus IDs that Athletics takes over. They are also in `AthleticsChanges.cs` on the server.
@@ -65,6 +66,8 @@ The zip is extracted straight into the SPT folder, so it has no top level folder
         GekosBetterProgression.dll
         config.json5            (from user/mods/Gekos_BetterProgression/src)
         advancedConfig.json5    (from user/mods/Gekos_BetterProgression/src)
+        bundles.json            (from user/mods/Gekos_BetterProgression/src)
+        bundles/                (from user/mods/Gekos_BetterProgression/src)
         presets/                (from user/mods/Gekos_BetterProgression/src)
         images/                 (from user/mods/Gekos_BetterProgression/src)
         LICENSE

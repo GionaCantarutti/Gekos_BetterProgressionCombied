@@ -34,6 +34,7 @@ namespace gekos_api.Features
             {
                 PmcSkills.Refresh();
                 if (PlayerScavSkills.Enabled) PlayerScavSkills.Refresh();
+                SkillPoints.SkillCoins.Refresh();
                 SkillPoints.PointsNumbers.Refresh();
                 reportedFailure = false;
             }

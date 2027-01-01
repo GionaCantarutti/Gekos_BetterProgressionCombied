@@ -11,7 +11,9 @@
         "btcFarmSpeedMult": 1
     },
     "misc": {
-        "craftTimeMultiplier": 0.33
+        "craftMultipliers": {
+            "time": 0.33
+        }
     },
     "algorithmicalRebalancing": {
         "ammoRules": {
