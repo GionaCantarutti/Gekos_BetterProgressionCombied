@@ -428,24 +428,20 @@ public static class Utils
         string shortname,
         string description)
     {
-        var locales = context.tables.Locales.Global;
-
-        // Same language GetLocaleDb() would pick, falling back to english
-        if (!locales.TryGetValue(context.localeService.GetDesiredGameLocale(), out var lazyLocale))
+        // Every language, the one the game is set to can be different from the one of the server
+        foreach (var language in context.tables.Locales.Global.Values)
         {
-            lazyLocale = locales["en"];
+            language.AddTransformer(locale =>
+            {
+                if (locale is null) return locale;
+
+                locale[$"{id} Name"] = name;
+                locale[$"{id} ShortName"] = shortname;
+                locale[$"{id} Description"] = description;
+
+                return locale;
+            });
         }
-
-        lazyLocale.AddTransformer(locale =>
-        {
-            if (locale is null) return locale;
-
-            locale[$"{id} Name"] = name;
-            locale[$"{id} ShortName"] = shortname;
-            locale[$"{id} Description"] = description;
-
-            return locale;
-        });
     }
 
     // ---------------------------------------------

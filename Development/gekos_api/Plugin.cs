@@ -17,7 +17,7 @@ using UnityEngine;
 
 namespace gekos_api
 {
-    [BepInPlugin("com.geko.gekosbetterprogression", "Geko's Better Progression", "3.4.0")]
+    [BepInPlugin("com.geko.gekosbetterprogression", "Geko's Better Progression", "3.4.1")]
     [BepInDependency("com.sptushonka.core")]
     [BepInDependency(SeasonalCharacterClient.GUID, BepInDependency.DependencyFlags.SoftDependency)]
     public class Plugin : BasePlugin
