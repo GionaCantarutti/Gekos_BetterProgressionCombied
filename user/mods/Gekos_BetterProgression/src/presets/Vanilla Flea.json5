@@ -5,8 +5,12 @@
         "stillAllowKeys": false
     },
     "misc": {
-        "removeFirFromQuests": false,
-        "removeFirFromHideout": false,
-        "removeFirFromFlea": false
+        "foundInRaid": {
+            "quests": "leaveAsIs",
+            "storyChapters": "leaveAsIs",
+            "dailyAndWeeklyTasks": "leaveAsIs",
+            "hideout": "leaveAsIs",
+            "flea": "leaveAsIs"
+        }
     }
 }

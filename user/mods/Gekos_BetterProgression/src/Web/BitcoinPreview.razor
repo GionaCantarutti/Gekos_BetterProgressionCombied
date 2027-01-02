@@ -129,7 +129,9 @@
     {
         var settings = config.bitcoinChanges;
         if (!settings.enable) return BaseFarm;
-        return new Farm(Base.BitcoinSeconds / settings.btcFarmSpeedMult, settings.gpuBoostRate, settings.btcCapacity, settings.overrideValue ? settings.value : Base.BitcoinValue);
+        double value = settings.overrideValue ? settings.value : Base.BitcoinValue;
+        if (!settings.changeProduction) return BaseFarm with { Value = value };
+        return new Farm(Base.BitcoinSeconds / settings.btcFarmSpeedMult, settings.gpuBoostRate, settings.btcCapacity, value);
     }
 
     private double ValueOf(Farm farm, int cards)

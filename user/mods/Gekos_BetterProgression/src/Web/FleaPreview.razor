@@ -26,11 +26,12 @@
     [Parameter, EditorRequired] public GekoConfig Config { get; set; } = null!;
 
     private GekoConfig.FleaMarketChanges Settings => Config.fleaMarketChanges;
-    private int Unlock => Config.disableVibeCodedFeatures ? Base.FleaLevel : Settings.unlockLevel;
+    private int Unlock => IsUnchanged ? Base.FleaLevel : Settings.unlockLevel;
+    private bool IsUnchanged => Config.disableVibeCodedFeatures || !Settings.changeUnlockLevel;
 
     private List<IGrouping<int, (string name, int level)>> Later => Base.FleaCategories
         .Where(category => FleaLevelChanges.CanUnlock(category.Value) && (!Settings.disableFleaMarket || Base.KeyCategories.Contains(category.Key)))
-        .Select(category => (name: Names.FleaCategoryName(category.Key), level: Config.disableVibeCodedFeatures ? category.Value : FleaLevelChanges.ShiftLevel(category.Value, Unlock - Base.FleaLevel, Settings)))
+        .Select(category => (name: Names.FleaCategoryName(category.Key), level: IsUnchanged ? category.Value : FleaLevelChanges.ShiftLevel(category.Value, Unlock - Base.FleaLevel, Settings)))
         .Where(category => category.level > Unlock && category.name.Length > 0)
         .GroupBy(category => category.level).OrderBy(group => group.Key).ToList();
 }

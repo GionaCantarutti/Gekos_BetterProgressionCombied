@@ -32,9 +32,13 @@
         "enable": false
     },
     "misc": {
-        "removeFirFromQuests": false,
-        "removeFirFromHideout": false,
-        "removeFirFromFlea": false,
+        "foundInRaid": {
+            "quests": "leaveAsIs",
+            "storyChapters": "leaveAsIs",
+            "dailyAndWeeklyTasks": "leaveAsIs",
+            "hideout": "leaveAsIs",
+            "flea": "leaveAsIs"
+        },
         "craftMultipliers": {
             "amount": 1,
             "time": 1

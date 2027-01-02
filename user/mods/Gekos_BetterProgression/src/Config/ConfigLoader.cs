@@ -37,6 +37,14 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
         ("misc.craftTimeMultiplier", "misc.craftMultipliers.time")
     ];
 
+    //These used to be switches
+    private static readonly (string from, string[] to)[] FIR_SWITCHES =
+    [
+        ("removeFirFromQuests", ["quests", "storyChapters", "dailyAndWeeklyTasks"]),
+        ("removeFirFromHideout", ["hideout"]),
+        ("removeFirFromFlea", ["flea"])
+    ];
+
     private static readonly string[] NOT_IN_PRESETS = [PRESETS, NO_VIBE_CODE, VERSION];
 
     //What the config looked like in versions that didn't have a user file yet
@@ -182,6 +190,15 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
     private static void MoveRenamed(JsonObject changes)
     {
         foreach (var (from, to) in RENAMES) Rename(changes, from.Split('.'), to.Split('.'));
+
+        if (changes["misc"] is not JsonObject misc) return;
+        foreach (var (from, to) in FIR_SWITCHES)
+        {
+            if (misc[from] is not JsonValue value || !value.TryGetValue(out bool isRemoved)) continue;
+            misc.Remove(from);
+            if (misc["foundInRaid"] is not JsonObject rules) misc["foundInRaid"] = rules = new JsonObject();
+            foreach (string rule in to) rules.TryAdd(rule, JsonValue.Create((isRemoved ? FirRule.notRequired : FirRule.leaveAsIs).ToString()));
+        }
     }
 
     private static void Rename(JsonObject changes, string[] from, string[] to)

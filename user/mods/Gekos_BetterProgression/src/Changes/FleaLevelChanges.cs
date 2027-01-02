@@ -10,8 +10,10 @@ public static class FleaLevelChanges
         var config = context.config.fleaMarketChanges;
         var ragfair = context.tables.Globals.Configuration.RagFair;
 
-        int shift = config.unlockLevel - (int)ragfair.MinUserLevel;
-        ragfair.MinUserLevel = config.unlockLevel;
+        //If SVM has its own level and wins, then the categories start from that one
+        int level = context.svm?.Owns(ragfair) == true && context.svm.FleaLevelBefore != (int)ragfair.MinUserLevel ? (int)ragfair.MinUserLevel : config.unlockLevel;
+        int shift = level - (context.svm?.FleaLevelBefore ?? (int)ragfair.MinUserLevel);
+        ragfair.MinUserLevel = level;
 
         if (shift == 0 && config.categoriesUnlockLater) return true;
 

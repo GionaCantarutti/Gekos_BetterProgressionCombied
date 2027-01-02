@@ -8,7 +8,7 @@ public class SecureContainerChanges()
 {
     public static bool Apply(Context context)
     {
-        ApplySizeChanges(context);
+        if (context.config.secureContainerProgression.changeSizes) ApplySizeChanges(context);
         ApplyAdditionalQuestRewards(context);
         ApplyStarterContainer(context);
 
@@ -46,6 +46,9 @@ public class SecureContainerChanges()
             context.logger.Warning($"Skipping container {containerId}: it has no grids");
             return;
         }
+
+        //The grids get replaced, so it can't be undone afterwards
+        if (oldGrids.Any(grid => context.svm?.Owns(grid.Properties) == true)) return;
 
         if (gridSizes is null || gridSizes.Length == 0 || gridSizes.Any((size) => size is not { Length: >= 2 }))
         {

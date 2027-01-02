@@ -58,7 +58,7 @@ public record ModMetadata : IModMetadata, IModBlazorMetadata
     /// <summary>
     ///  The version of the mod, follows SEMVER rules (https://semver.org/)
     /// </summary>
-    public SemanticVersioning.Version Version { get; init; } = new("3.4.1");
+    public SemanticVersioning.Version Version { get; init; } = new("3.5.0");
 
     /// <summary>
     /// What version of SPT is your mod made for, follows SEMVER rules (https://semver.org/)
@@ -78,7 +78,7 @@ public record ModMetadata : IModMetadata, IModBlazorMetadata
     /// <summary>
     /// Where to find your mod online
     /// </summary>
-    public string? Url { get; init; } = "https://forge.sp-tarkov.com/mod/2088/gekos-better-progression";
+    public string? Url { get; init; } = "https://github.com/GionaCantarutti/Gekos_BetterProgressionCombied";
 
     /// <summary>
     /// Does your mod ship a server prepatcher?
@@ -142,12 +142,11 @@ public class PostDBLoader(
         GlobalTable globalTable,
         LocaleTable localeTable,
         QuestConfig questConfig,
-        RagfairConfig ragfairConfig,
-        RagfairPriceService ragfairPriceService,
-        RandomUtil randomUtil,
         LocaleService localeService,
         TraderPreviewService traderPreview,
-        BaseGame baseGame
+        BaseGame baseGame,
+        Loading.SvmChanges svm,
+        Loading.ChangeSteps steps
 )
     : IOnLoad // Implement the `IOnLoad` interface so that this mod can do something
 {
@@ -164,164 +163,17 @@ public class PostDBLoader(
         var tables = new DatabaseTables(templateTable, tradersTable, hideoutTable, globalTable, localeTable);
 
         context.PostInitialize(tables, questConfig, logWrapper, localeService);
+        context.svm = svm;
 
         //Has to see the traders before anything is changed
         traderPreview.Capture(context);
         baseGame.Capture(context);
 
-        ApplyPostDBChanges(context);
+        steps.Run(LoadMoment.normal);
 
         logger.Success("Geko's Better Progression finished loading!");
 
         return Task.CompletedTask;
 
-    }
-
-    private void ApplyPostDBChanges(Context context)
-    {
-        var cfg = context.config;
-        var log = cfg.dev.muteProgressOnServerLoad
-            ? null
-            : context.logger;
-
-        SafelyRunIf(cfg.algorithmicalRebalancing.enable, () => AlgoRebalance.Core.AlgorithmicallyRebalance(context), log,
-            "Running algorithmical rebalancing...",
-            "Failed to run algorithmical rebalancing!");
-
-        // SafelyRunIf(true, () => ChangeStackSizes(context), log,
-        //     "Changing stack sizes...",
-        //     "Failed to apply changes to stack sizes!");
-
-        SafelyRunIf(cfg.secureContainerProgression.enable, () => SecureContainerChanges.Apply(context), log,
-            "Applying secure container changes...",
-            "Failed to apply secure container changes!");
-
-        SafelyRunIf(cfg.stashProgression.enable, () => StashChanges.Apply(context), log,
-            "Applying stash progression changes...",
-            "Failed to apply stash progression changes!");
-
-        SafelyRunIf(cfg.stashProgression.enable && cfg.stashProgression.removeStartingItems.Count > 0, () => StartingItemChanges.Apply(context), log,
-            "Removing starting items...",
-            "Failed to remove starting items!");
-
-        SafelyRunIf(!cfg.disableVibeCodedFeatures, () => FleaLevelChanges.Apply(context), log,
-            "Changing flea market unlock levels...",
-            "Failed to change flea market unlock levels!");
-
-        SafelyRunIf(cfg.fleaMarketChanges.barterOnly.enable, () => BarterFlea.Apply(context, ragfairConfig, ragfairPriceService, randomUtil), log,
-            "Making the flea market barter only...",
-            "Failed to make the flea market barter only!");
-
-        //Has to come before the flea market is disabled, for the same reason as the barter only one
-        SafelyRunIf(cfg.seasonModifiers.enable && !cfg.fleaMarketChanges.barterOnly.enable, () => { BarterFlea.Prepare(context, ragfairConfig, ragfairPriceService, randomUtil); return true; }, null,
-            "", "Failed to work out what barters can ask for!");
-
-        SafelyRunIf(cfg.fleaMarketChanges.disableFleaMarket, () => FleaChanges.Apply(context), log,
-            "Disabling flea market...",
-            "Failed to disable flea market!");
-
-        //The server only honours the per item flea restrictions while this list is enabled
-        if (cfg.fleaMarketChanges.disableFleaMarket && !ragfairConfig.Dynamic.Blacklist.EnableBsgList)
-        {
-            logger.Warning("The flea market can't be disabled because another mod turned off the BSG flea blacklist. If you use SVM, check the \"Disable BSG Flea market blacklist\" option in its Flea Market section");
-        }
-
-        SafelyRunIf(cfg.hideoutBuildsChanges.enable, () => BuildChanges.Apply(context), log,
-            "Applying changes to hideout build costs...",
-            "Failed to apply changes to hideout build costs!");
-
-        SafelyRunIf(cfg.skillChanges.enable, () => SkillChanges.Apply(context), log,
-            "Applying changes to skills...",
-            "Failed to apply changes to skills!");
-
-        SafelyRunIf(AthleticsChanges.IsEnabled(cfg), () => AthleticsChanges.Apply(context), log,
-            "Splitting Athletics from Strength...",
-            "Failed to split Athletics from Strength!");
-
-        SafelyRunIf(true, () => CraftingChanges.Apply(context), log,
-            "Applying changes to craft times and output counts...",
-            "Failed to apply changes to craft times and output counts!");
-
-        SafelyRunIf(cfg.misc.arenaCrates.instantUnlock, () => ArenaCrateChanges.ApplyInstantUnlock(context), log,
-            "Letting Arena crates be opened without unlocking them...",
-            "Failed to let Arena crates be opened without unlocking them!");
-
-        SafelyRunIf(true, () => PriceChanges.Apply(context), log,
-            "Applying changes to item prices...",
-            "Failed to apply changes to item prices!");
-
-        SafelyRunIf(cfg.misc.siccBuffs.enable, () => SICCCaseChanges.Apply(context), log,
-            "Applying changes to SICC container...",
-            "Failed to apply changes to SICC container!");
-
-        SafelyRunIf(cfg.misc.removeFirFromQuests, () => FirChanges.RemoveFirFromQuests(context), log,
-            "Removing FiR requirements from quests...",
-            "Failed to remove FiR requirements from quests!");
-            
-        SafelyRunIf(cfg.misc.removeFirFromQuests, () => FirChanges.RemoveFirFromRepeatables(context), log,
-            "Removing FiR requirements from repeatable quests...",
-            "Failed to remove FiR requirements from repeatable quests!");
-
-        SafelyRunIf(cfg.misc.removeFirFromHideout, () => FirChanges.RemoveFirFromHideout(context), log,
-            "Removing FiR requirements from hideout builds...",
-            "Failed to remove FiR requirements from hideout builds!");
-
-        SafelyRunIf(cfg.misc.removeFirFromFlea, () => FirChanges.RemoveFirFromFlea(context), log,
-            "Removing FiR requirements from flea market listings...",
-            "Failed to remove FiR requirements from flea market listings!");
-
-        SafelyRunIf(cfg.misc.addCustomTrades, () => AdditionalItemsChanges.Apply(context), log,
-            "Adding custom items...",
-            "Failed to add custom items!");
-
-        SafelyRunIf(cfg.misc.addCustomTrades, () => AdditionalTradesChanges.Apply(context), log,
-            "Adding custom trades...",
-            "Failed to add custom trades!");
-
-        SafelyRunIf(cfg.bitcoinChanges.enable, () => BitcoinChanges.Apply(context), log,
-            "Applying changes to bitcoin farming...",
-            "Failed to apply changes to bitcoin farming!");
-
-        SafelyRunIf(cfg.overrideInitialStanding.enable, () => TraderStartRepChanges.Apply(context), log,
-            "Setting initial trader standing...",
-            "Failed to set initial trader standing!");
-
-        SafelyRunIf(cfg.refChanges.enable, () => RefChanges.Apply(context), log,
-            "Applying changes to Ref item purchasing...",
-            "Failed to apply changes to Ref item purchasing!");
-
-        SafelyRunIf(cfg.misc.enableExtraQuestRewards, () => AdditionalQuestRewardChanges.Apply(context), log,
-            "Adding additional quest rewards...",
-            "Failed to add additional quest rewards!");
-
-        SafelyRunIf(cfg.misc.containerSizeChanges.enable, () => ContainerChanges.Apply(context), log,
-            "Applying changes to container sizes...",
-            "Failed to change sizes of containers!");
-    }
-
-    //ToDo: incorporate success logging into this, depending on success return value from called function
-    private void SafelyRunIf(bool condition, Func<bool> action, ILoggerWrapper? log, string progressMessage, string failMessage)
-    {
-        if (!condition) return;
-
-        try
-        {
-            log?.Info(progressMessage);
-
-            if (action())
-            {
-                //log?.Success("Done!");
-            }
-        }
-        catch (Exception ex)
-        {
-            logger.Error(failMessage);
-
-            if (context.config.dev.showFullError)
-            {
-                logger.Error($"Error Details: {ex.Message}");
-                logger.Error($"Stack Trace:\n{ex.StackTrace}");
-            }
-        }
     }
 }

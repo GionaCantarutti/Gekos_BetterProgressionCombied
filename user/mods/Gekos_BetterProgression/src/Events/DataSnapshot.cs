@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Concurrent;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -52,7 +53,7 @@ public class DataSnapshot
         }
     }
 
-    private static Array Read(object owner) => owner is Array array ? (Array)array.Clone() : FieldsOf(owner.GetType()).Select(field => field.GetValue(owner)).ToArray();
+    public static Array Read(object owner) => owner is Array array ? (Array)array.Clone() : FieldsOf(owner.GetType()).Select(field => field.GetValue(owner)).ToArray();
 
     private static void Follow(object? value, Stack<object> open)
     {
@@ -106,6 +107,40 @@ public class DataSnapshot
         return FieldsOf(type).All(field => AreEqual(field.GetValue(one), field.GetValue(other)));
     }
 
+    /// <summary>The entries of dictionaries that have another value in the other snapshot</summary>
+    public List<(IDictionary Dictionary, object Key)> EntriesChangedUntil(DataSnapshot after)
+    {
+        var changed = new List<(IDictionary, object)>();
+        foreach (var dictionary in contents.Keys.OfType<IDictionary>())
+        {
+            var type = dictionary.GetType();
+            if (!type.IsGenericType || type.GetGenericTypeDefinition() != typeof(Dictionary<,>) || !IsPlain(type.GetGenericArguments()[1]) || !after.contents.ContainsKey(dictionary)) continue;
+            var before = EntriesOf(dictionary);
+            changed.AddRange(after.EntriesOf(dictionary).Where(entry => before.TryGetValue(entry.Key, out object? value) && !AreEqual(value, entry.Value)).Select(entry => (dictionary, entry.Key)));
+        }
+        return changed;
+    }
+
+    private Dictionary<object, object?> EntriesOf(IDictionary dictionary)
+    {
+        var fields = FieldsOf(dictionary.GetType());
+        var values = contents[dictionary];
+        object? Field(string name) => values.GetValue(Array.FindIndex(fields, field => field.Name == name));
+
+        var entries = new Dictionary<object, object?>();
+        if (Field("_entries") is not Array used || !contents.TryGetValue(used, out var copy)) return entries;
+        var type = used.GetType().GetElementType()!;
+        for (int i = 0; i < (int)Field("_count")!; i++)
+        {
+            object entry = copy.GetValue(i)!;
+            //Anything lower is a removed one
+            if ((int)type.GetField("next")!.GetValue(entry)! >= -1) entries[type.GetField("key")!.GetValue(entry)!] = type.GetField("value")!.GetValue(entry);
+        }
+        return entries;
+    }
+
+    private static bool IsPlain(Type type) => type.IsValueType || type == typeof(string);
+
     public record Change(object Owner, Array Before, Array After, object? Lazy)
     {
         public void Undo()
@@ -124,6 +159,17 @@ public class DataSnapshot
             }
             //It has to be loaded again without what was added to it
             Lazy?.GetType().GetMethod("Clear")?.Invoke(Lazy, null);
+        }
+
+        /// <summary>Of the values that are part of this change, puts back the ones that were changed again since the given ones were read. Doesn't touch what's in a list or dictionary, or which one is used</summary>
+        public void KeepValues(Array values)
+        {
+            if (Owner is Array || Owner.GetType().Namespace?.StartsWith("System.Collections") == true) return;
+            var fields = FieldsOf(Owner.GetType());
+            for (int i = 0; i < fields.Length; i++)
+            {
+                if (IsPlain(fields[i].FieldType) && !AreEqual(Before.GetValue(i), After.GetValue(i))) fields[i].SetValue(Owner, values.GetValue(i));
+            }
         }
 
         public override string ToString() => Owner is Array ? $"{Owner.GetType().GetElementType()!.Name}[]" : Owner.GetType().Name;

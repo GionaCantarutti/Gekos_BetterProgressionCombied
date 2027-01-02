@@ -1,7 +1,10 @@
 using System.Reflection;
 using SPTarkov.Reflection.Patching;
 using SPTarkov.Server.Core.Generators.Ragfair;
+using SPTarkov.Server.Core.Helpers.Ragfair;
 using SPTarkov.Server.Core.Models.Common;
+using SPTarkov.Server.Core.Models.Eft.Ragfair;
+using SPTarkov.Server.Core.Servers;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 using SPTarkov.Server.Core.Models.Enums;
 using SPTarkov.Server.Core.Models.Spt.Config;
@@ -46,18 +49,28 @@ public static class BarterFlea
     public static bool CanBarter { get; private set; }
 
     //Has to run before FleaChanges, which marks almost everything as not tradable on the flea market
-    public static bool Apply(Context context, RagfairConfig ragfairConfig, RagfairPriceService ragfairPriceService, RandomUtil randomUtil)
+    public static bool Apply(Context context, RagfairConfig ragfairConfig, RagfairPriceService ragfairPriceService, RandomUtil randomUtil, bool hasBetterFlea)
     {
         Prepare(context, ragfairConfig, ragfairPriceService, randomUtil);
         if (!CanBarter) throw new Exception("There are no items that barters could ask for");
 
         var items = context.tables.Templates.Items;
 
-        new BarterOffersPatch().Enable();
-        if (config.hideUnmatchedOffers) new HideUnmatchedOffersPatch().Enable();
-
         var dynamicOffers = ragfairConfig.Dynamic;
-        dynamicOffers.Barter.ChancePercent = 100 - config.cashOfferPercent;
+        var rules = context.config.otherMods.betterFlea;
+        if (!hasBetterFlea || rules.whoHandlesBarters == BetterFleaRule.thisMod)
+        {
+            new BarterOffersPatch().Enable();
+            if (config.hideUnmatchedOffers) new HideUnmatchedOffersPatch().Enable();
+
+            dynamicOffers.Barter.ChancePercent = 100 - config.cashOfferPercent;
+            if (hasBetterFlea)
+            {
+                BarterChancePatch.Offers = dynamicOffers.Barter;
+                BarterChancePatch.Chance = 100 - config.cashOfferPercent;
+                new BarterChancePatch().Enable();
+            }
+        }
         dynamicOffers.OfferItemCount["default"] = new MinMax<int>(config.offersPerItem[0], config.offersPerItem[1]);
         dynamicOffers.NonStackableCount = new MinMax<int>(config.itemsPerOffer[0], config.itemsPerOffer[1]);
 
@@ -66,8 +79,9 @@ public static class BarterFlea
             foreach (var condition in dynamicOffers.Condition.Values) condition.ConditionChance = 0;
         }
 
-        if (config.disablePlayerSales)
+        if (config.disablePlayerSales && (!hasBetterFlea || rules.whoDecidesPlayerSales == BetterFleaRule.thisMod))
         {
+            if (hasBetterFlea) new NoPlayerSalesPatch().Enable();
             ragfairConfig.Sell.Chance.Base = 0;
             ragfairConfig.Sell.Chance.MinSellChancePercent = 0;
             ragfairConfig.Sell.Chance.MaxSellChancePercent = 0;
@@ -189,6 +203,32 @@ public class BarterOffersPatch : AbstractPatch
         __result = BarterFlea.CreateBarter(offerItems);
         return false;
     }
+}
+
+//Better Flea sets it to 0 right before the first offers are made
+public class BarterChancePatch : AbstractPatch
+{
+    public static BarterDetails Offers = null!;
+    public static double Chance;
+
+    protected override MethodBase GetTargetMethod() => typeof(RagfairServer).GetMethod(nameof(RagfairServer.Load))!;
+
+    [PatchPrefix]
+    static void Prefix() => Offers.ChancePercent = Chance;
+}
+
+//Better Flea has its own ways of finding buyers
+public class NoPlayerSalesPatch : AbstractPatch
+{
+    protected override MethodBase GetTargetMethod() => typeof(RagfairOfferHelper).GetMethod(nameof(RagfairOfferHelper.ProcessOffersOnProfile))!;
+
+    [PatchPrefix]
+    static void Prefix(RagfairOfferHelper __instance, MongoId sessionId)
+    {
+        foreach (var offer in (List<RagfairOffer>)GetOffers.Invoke(__instance, [sessionId])!) offer.SellResults?.Clear();
+    }
+
+    private static readonly MethodInfo GetOffers = typeof(RagfairOfferHelper).GetMethod("GetProfileOffers", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!;
 }
 
 //Offers without anything to pay with are the ones that shouldn't be listed

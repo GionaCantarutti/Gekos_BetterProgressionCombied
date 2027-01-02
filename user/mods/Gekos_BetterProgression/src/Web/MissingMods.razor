@@ -8,7 +8,7 @@
         <ul>
             @foreach (var mod in Mods.Missing)
             {
-                <li><a href="@mod.Link" target="_blank" rel="noopener noreferrer">@mod.Name</a> <span class="dim"><Say Id="@mod.TextId" /></span></li>
+                <li><b>@mod.Name</b> <span class="dim"><Say Id="@mod.TextId" /></span> <ModLinks Mod="mod" /></li>
             }
         </ul>
     </div>

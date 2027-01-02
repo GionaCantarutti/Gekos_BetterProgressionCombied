@@ -13,6 +13,25 @@ public enum ModifierRule { automatic, always, never }
 [JsonConverter(typeof(JsonStringEnumConverter<SeasonVersion>))]
 public enum SeasonVersion { mostRecent, best, worst, letMeChoose }
 
+[JsonConverter(typeof(JsonStringEnumConverter<FirRule>))]
+public enum FirRule { required, notRequired, leaveAsIs }
+
+//The steps that change what traders sell or what's on the flea market can't be any later, both are only set up once
+[JsonConverter(typeof(JsonStringEnumConverter<TradeMoment>))]
+public enum TradeMoment { normal, beforeTradersOpen }
+
+[JsonConverter(typeof(JsonStringEnumConverter<LoadMoment>))]
+public enum LoadMoment { normal, beforeTradersOpen, afterOtherMods }
+
+[JsonConverter(typeof(JsonStringEnumConverter<SvmRule>))]
+public enum SvmRule { svm, thisMod }
+
+[JsonConverter(typeof(JsonStringEnumConverter<BetterFleaRule>))]
+public enum BetterFleaRule { betterFlea, thisMod }
+
+[JsonConverter(typeof(JsonStringEnumConverter<SprintSpeedRule>))]
+public enum SprintSpeedRule { skillsExtended, thisMod, both }
+
 public record GekoConfig
 {
     public bool disableVibeCodedFeatures { get; set; }
@@ -32,7 +51,9 @@ public record GekoConfig
     public required BitcoinChanges bitcoinChanges { get; set; }
     public required OverrideInitialStanding overrideInitialStanding { get; set; }
     public required Misc misc { get; set; }
+    public OtherMods otherMods { get; set; } = new();
     public required AlgorithmicalRebalancing algorithmicalRebalancing { get; set; }
+    public LoadOrder loadOrder { get; set; } = new();
     public required Dev dev { get; set; }
 
     /// <summary>
@@ -46,6 +67,8 @@ public record GekoConfig
         skillChanges.skillPointsSystem.showPointsOnTab = false;
         skillChanges.athletics.enable = false;
         skillChanges.skillPointSources.enable = false;
+        skillChanges.improvements.enable = false;
+        skillChanges.showEliteEffects = false;
         refChanges.dogtagPriceMultiplier = 1;
         misc.disableScavRaids = false;
         misc.arenaCrates.banUnlockRecipes = false;
@@ -62,6 +85,7 @@ public record GekoConfig
         public bool enable { get; set; }
         [Ids(IdKind.SecureContainer)]
         public required string starterContainer { get; set; }
+        public bool changeSizes { get; set; } = true;
         [Ids(IdKind.SecureContainer), GridSize]
         public required Dictionary<string, int[][]> sizeChanges { get; set; }
     }
@@ -70,6 +94,7 @@ public record GekoConfig
 
     public record FleaMarketChanges
     {
+        public bool changeUnlockLevel { get; set; } = true;
         public int unlockLevel { get; set; } = 15;
         public bool categoriesUnlockLater { get; set; } = true;
         public bool disableFleaMarket { get; set; }
@@ -117,6 +142,7 @@ public record GekoConfig
     {
         public bool enable { get; set; }
         public int startingStashLevel { get; set; }
+        public bool changeStashSizes { get; set; } = true;
         [FixedList("Level")]
         public required List<int> stashSizes { get; set; }
         public double stashUpgradeCostFactor { get; set; }
@@ -131,6 +157,9 @@ public record GekoConfig
     {
         public bool enable { get; set; }
 
+        public bool showEliteEffects { get; set; } = true;
+
+        public bool changeFatigue { get; set; } = true;
         public double skillFreshEffectiveness { get; set; }
         public int skillFreshPoints { get; set; }
         public int skillPointsBeforeFatigue { get; set; }
@@ -141,6 +170,7 @@ public record GekoConfig
         public required SkillPointsSystem skillPointsSystem { get; set; }
         public SkillPointSources skillPointSources { get; set; } = new();
         public required Athletics athletics { get; set; }
+        public Improvements improvements { get; set; } = new();
 
         public record CustomMultipliers
         {
@@ -249,6 +279,69 @@ public record GekoConfig
                 public double combatSecondsAfterPmcShots { get; set; }
                 public bool logAfterRaid { get; set; }
             }
+        }
+    }
+
+    // ===================== SKILL IMPROVEMENTS =====================
+
+    //Sent to the client as they are
+    public record Improvements
+    {
+        public bool enable { get; set; }
+        public SearchAndAttention searchAndAttention { get; set; } = new();
+        public Perception perception { get; set; } = new();
+        public Vitality vitality { get; set; } = new();
+        public Surgery surgery { get; set; } = new();
+        public Throwables throwables { get; set; } = new();
+        public TroubleshootingSkill troubleshootingSkill { get; set; } = new();
+
+        public record SearchAndAttention
+        {
+            public bool separateRoles { get; set; } = true;
+            public double instantItemChancePerLevel { get; set; } = 0.5;
+            public bool searchAffectsContainers { get; set; } = true;
+        }
+
+        public record Perception
+        {
+            public bool enable { get; set; } = true;
+            public double hearingRangePerLevel { get; set; } = 0.2;
+            public double quieterOwnStepsPerLevel { get; set; } = 1;
+        }
+
+        public record Vitality
+        {
+            public bool enable { get; set; } = true;
+            public double healingMultiplier { get; set; } = 2;
+            public bool useHideoutBonuses { get; set; } = true;
+            public bool focusOnHurtParts { get; set; } = true;
+        }
+
+        public record Surgery
+        {
+            public bool enable { get; set; } = true;
+            public double limbHealthPercent { get; set; } = 50;
+            public bool canMove { get; set; }
+        }
+
+        public record Throwables
+        {
+            public bool enable { get; set; } = true;
+            public double throwSpeedPerLevel { get; set; } = 1;
+            public bool throwStrengthWorks { get; set; } = true;
+            public bool quickThrow { get; set; } = true;
+            public double quickThrowMaxSeconds { get; set; } = 0.2;
+        }
+
+        public record TroubleshootingSkill
+        {
+            public bool enable { get; set; } = true;
+            public double fewerMalfunctionsPerLevel { get; set; } = 1;
+            public bool elitePrevention { get; set; } = true;
+            public double minutesBetweenPreventions { get; set; } = 5;
+            public double secondsWithoutMalfunctions { get; set; } = 10;
+            public bool noHeatMeanwhile { get; set; } = true;
+            public bool showNotification { get; set; } = true;
         }
     }
 
@@ -387,6 +480,7 @@ public record GekoConfig
         public bool cannotBuyGPU { get; set; }
         public bool overrideValue { get; set; }
         public int value { get; set; }
+        public bool changeProduction { get; set; } = true;
         public double btcFarmSpeedMult { get; set; }
         public double gpuBoostRate { get; set; }
         public int btcCapacity { get; set; }
@@ -397,6 +491,7 @@ public record GekoConfig
     public record OverrideInitialStanding
     {
         public bool enable { get; set; }
+        public bool changeDefault { get; set; } = true;
         public double defaultOverride { get; set; }
         [Ids(IdKind.Trader)]
         public required Dictionary<string, double> individualOverrides { get; set; }
@@ -408,9 +503,7 @@ public record GekoConfig
     {
         public bool disableScavRaids { get; set; }
 
-        public bool removeFirFromQuests { get; set; }
-        public bool removeFirFromHideout { get; set; }
-        public bool removeFirFromFlea { get; set; }
+        public FoundInRaid foundInRaid { get; set; } = new();
 
         public CraftMultipliers craftMultipliers { get; set; } = new();
 
@@ -422,6 +515,15 @@ public record GekoConfig
         public required ContainerSizeChanges containerSizeChanges { get; set; }
         [Ids(IdKind.Item)]
         public required Dictionary<string, int> priceChanges { get; set; }
+
+        public record FoundInRaid
+        {
+            public FirRule quests { get; set; } = FirRule.notRequired;
+            public FirRule storyChapters { get; set; } = FirRule.notRequired;
+            public FirRule dailyAndWeeklyTasks { get; set; } = FirRule.notRequired;
+            public FirRule hideout { get; set; } = FirRule.notRequired;
+            public FirRule flea { get; set; } = FirRule.notRequired;
+        }
 
         public record CraftMultipliers
         {
@@ -446,6 +548,50 @@ public record GekoConfig
             [Ids(IdKind.Container), GridSize]
             public required Dictionary<string, int[]> changes { get; set; }
         }
+    }
+
+    // ===================== OTHER MODS =====================
+
+    public record OtherMods
+    {
+        public Svm svm { get; set; } = new();
+        public BetterFlea betterFlea { get; set; } = new();
+        public SkillsExtended skillsExtended { get; set; } = new();
+        public ClassicMovement classicMovement { get; set; } = new();
+
+        public record Svm
+        {
+            public SvmRule whoWins { get; set; }
+        }
+
+        public record BetterFlea
+        {
+            public BetterFleaRule whoHandlesBarters { get; set; }
+            public BetterFleaRule whoDecidesPlayerSales { get; set; } = BetterFleaRule.thisMod;
+        }
+
+        public record SkillsExtended
+        {
+            public bool countSkillPoints { get; set; } = true;
+            public SprintSpeedRule whoseSprintSpeed { get; set; }
+        }
+
+        public record ClassicMovement
+        {
+            public ModifierRule athleticsChangesInertia { get; set; }
+        }
+    }
+
+    // ===================== LOAD ORDER =====================
+
+    public record LoadOrder
+    {
+        public TradeMoment traders { get; set; }
+        public TradeMoment fleaMarket { get; set; }
+        public LoadMoment hideout { get; set; }
+        public LoadMoment quests { get; set; }
+        public LoadMoment skills { get; set; }
+        public bool catchLateAdditions { get; set; } = true;
     }
 
     // ===================== ALGORITHMIC REBALANCING =====================

@@ -140,7 +140,7 @@
                 <p class="lead">@SettingsUi.WithoutMark(Settings.DocOf(shown.Path))<Pen Option="shown.Path" /></p>
                 @if (shown.Id == MODIFIERS && !Companions.Has(CompanionMods.SeasonalCharacter))
                 {
-                    <div class="notice" data-needs-mod><Say Id="modifiers.needsMod" /> <a href="@CompanionMods.SeasonalCharacter.Link" target="_blank" rel="noopener noreferrer"><Say Id="modifiers.getMod" /></a></div>
+                    <div class="notice" data-needs-mod><Say Id="modifiers.needsMod" /> <a href="@CompanionMods.SeasonalCharacter.Link" target="_blank" rel="noopener noreferrer"><Say Id="modifiers.getMod" /></a> <a href="@CompanionMods.SeasonalCharacter.GitHub" target="_blank" rel="noopener noreferrer">GitHub</a></div>
                 }
                 @if (OffAbove(shown) is { } above)
                 {
@@ -179,6 +179,11 @@
                         {
                             <section class="group"><SectionEditor Path="shown.Path" Type="type" /></section>
                             <CharacterEvents />
+                        }
+                        else if (shown.Id == SettingsViews.OTHER_MODS)
+                        {
+                            <section class="group"><SectionEditor Path="shown.Path" Type="type" /></section>
+                            <KnownModList OpenModifiers="() => Show(MODIFIERS)" />
                         }
                         else if (OptionTypes.FeaturedIn(type) is { } featured)
                         {

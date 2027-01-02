@@ -57,7 +57,7 @@ public static class StashChanges
             { ItemTpl.STASH_THE_UNHEARD_EDITION_STASH_10X72, context.config.stashProgression.stashSizes[4] }
         };
 
-        foreach (var stashUpdate in stashUpdates)
+        foreach (var stashUpdate in stashUpdates.Where(_ => context.config.stashProgression.changeStashSizes))
         {
             TemplateItem stashItem = context.tables.Templates.Items[stashUpdate.Key];
             GridProperties? stashProperties = stashItem.Properties.Grids.First().Properties;

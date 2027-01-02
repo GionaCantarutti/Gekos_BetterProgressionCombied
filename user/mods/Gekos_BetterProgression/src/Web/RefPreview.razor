@@ -32,7 +32,7 @@ else
 
     //New profiles start with this
     private double Start => !Config.overrideInitialStanding.enable ? Base.Standing.GetValueOrDefault(RefChanges.REF_TRADER_ID)
-        : Config.overrideInitialStanding.individualOverrides.TryGetValue(RefChanges.REF_TRADER_ID, out double standing) ? standing : Config.overrideInitialStanding.defaultOverride;
+        : Config.overrideInitialStanding.individualOverrides.TryGetValue(RefChanges.REF_TRADER_ID, out double standing) ? standing : Config.overrideInitialStanding.changeDefault ? Config.overrideInitialStanding.defaultOverride : Base.Standing.GetValueOrDefault(RefChanges.REF_TRADER_ID);
 
     private static string Number(double value) => value.ToString("0.####", CultureInfo.InvariantCulture);
 }

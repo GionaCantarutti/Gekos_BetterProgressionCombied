@@ -31,10 +31,30 @@ public static partial class SkillBuffs
     public const string UNUSED = "unused";
     private const string ON_OFF = " (on/off)";
 
-    private static readonly Lazy<Dictionary<string, SkillBuff>> all = new(() => Read(ConfigLoader.DefaultsText).ToDictionary(buff => buff.Id));
+    //These can also be set for just one of the weapon skills, by writing its name first
+    private static readonly string[] WEAPON_BONUSES = ["WeaponReloadBuff", "WeaponSwapBuff", "WeaponRecoilBuff", "WeaponErgonomicsBuff"];
+
+    //By ID, with the names that the config's comments use as well
+    private static readonly Dictionary<string, string> WEAPON_SKILLS = new()
+    {
+        ["Pistol"] = "Pistols", ["Revolver"] = "Revolvers", ["SMG"] = "Submachine guns", ["Assault"] = "Assault rifles", ["Shotgun"] = "Shotguns", ["Sniper"] = "Bolt-action rifles",
+        ["LMG"] = "Light machine guns", ["HMG"] = "Heavy machine guns", ["DMR"] = "Marksman rifles", ["Launcher"] = "Grenade launchers", ["AttachedLauncher"] = "Underbarrel grenade launchers"
+    };
+
+    private static readonly Lazy<Dictionary<string, SkillBuff>> all = new(() => WithWeaponSkills(Read(ConfigLoader.DefaultsText).ToList()).ToDictionary(buff => buff.Id));
 
     public static IEnumerable<SkillBuff> All => all.Value.Values;
     public static SkillBuff? Find(string id) => all.Value.GetValueOrDefault(id);
+
+    private static IEnumerable<SkillBuff> WithWeaponSkills(List<SkillBuff> buffs)
+    {
+        return buffs.Concat(WEAPON_SKILLS.SelectMany(skill => WEAPON_BONUSES.Select(bonus => buffs.First(buff => buff.Id == bonus) with
+        {
+            Id = $"{skill.Key}.{bonus}",
+            Skill = skill.Value,
+            SkillWithoutAthletics = skill.Value
+        })));
+    }
 
     private static IEnumerable<SkillBuff> Read(string config)
     {

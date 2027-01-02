@@ -1,0 +1,23 @@
+@inject CompanionMods Mods
+@* The mods that this one has options or special handling for *@
+<section class="group" data-known-mods>
+    <header><h3><Say Id="knownMods.title" /></h3></header>
+    <table class="facts">
+        @foreach (var mod in CompanionMods.Known)
+        {
+            bool isInstalled = Mods.Has(mod);
+            <tr class="@(isInstalled ? "" : "dim")" data-known-mod="@mod.Name">
+                <td><b>@mod.Name</b></td>
+                <td><Say Id="@(isInstalled ? "knownMods.installed" : "knownMods.notInstalled")" /></td>
+                <td><Say Id="@mod.TextId" />
+                    @if (mod == CompanionMods.SeasonalCharacter) { <button type="button" class="link" @onclick="OpenModifiers" data-open-modifiers><Say Id="knownMods.open" /></button> }
+                </td>
+                <td><ModLinks Mod="mod" /></td>
+            </tr>
+        }
+    </table>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Action OpenModifiers { get; set; } = null!;
+}

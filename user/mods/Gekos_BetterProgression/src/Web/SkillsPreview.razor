@@ -5,11 +5,18 @@
     double global = Settings.customMultipliers.globalXPMultiplier;
     <article class="card">
         <h4><Say Id="skills.title" /></h4>
+        @if (!Settings.changeFatigue)
+        {
+            <p class="dim"><Say Id="skills.unchanged" /></p>
+        }
+        else
+        {
         <table class="facts">
             <tr><td><Say Id="@(Settings.skillFreshPoints == 1 ? "skills.firstOne" : "skills.first")" Args="@([("levels", Settings.skillFreshPoints)])" /></td><td class="number"><b>x@(Number(Settings.skillFreshEffectiveness * global))</b></td></tr>
             <tr><td><Say Id="@(Settings.skillPointsBeforeFatigue == 1 ? "skills.nextOne" : "skills.next")" Args="@([("levels", Settings.skillPointsBeforeFatigue)])" /></td><td class="number"><b>x@(Number(global))</b></td></tr>
             <tr><td><Say Id="skills.after" /></td><td class="number"><b>x@(Number(Settings.skillMinEffectiveness * global))</b></td></tr>
         </table>
+        }
         @if (Settings.customMultipliers.skillXPMultipliers.Count > 0)
         {
             <p class="dim"><Say Id="skills.different" /> @string.Join(", ", Settings.customMultipliers.skillXPMultipliers.Select(skill => $"{Names.NameOf(IdKind.Skill, skill.Key) ?? skill.Key} (another x{Number(skill.Value)})"))</p>

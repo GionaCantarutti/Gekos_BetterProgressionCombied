@@ -1,0 +1,7 @@
+@* Where to get a mod. The Forge is closing, so there's also a link to its source if it has one *@
+@if (Mod.Link is { } link) { <a href="@link" target="_blank" rel="noopener noreferrer">Forge</a> }
+@if (Mod.GitHub is { } source) { <a href="@source" target="_blank" rel="noopener noreferrer">GitHub</a> }
+
+@code {
+    [Parameter, EditorRequired] public CompanionMod Mod { get; set; } = null!;
+}

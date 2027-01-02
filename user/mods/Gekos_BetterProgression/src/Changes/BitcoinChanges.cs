@@ -6,7 +6,7 @@ namespace GekosBetterProgression.Changes;
 
 public class BitcoinChanges
 {
-    public static bool Apply(Context context)
+    public static bool ApplyValue(Context context)
     {
         if (context.config.bitcoinChanges.overrideValue)
         {
@@ -18,6 +18,13 @@ public class BitcoinChanges
             }
             item.Price = context.config.bitcoinChanges.value;
         }
+
+        return true;
+    }
+
+    public static bool ApplyFarm(Context context)
+    {
+        if (!context.config.bitcoinChanges.changeProduction) return true;
 
         List<HideoutProduction>? btcProduction = context.tables.Hideout.Production.Recipes?.FindAll((production) => production.EndProduct == ItemTpl.BARTER_PHYSICAL_BITCOIN);
         if (btcProduction is null)
@@ -34,6 +41,11 @@ public class BitcoinChanges
 
         context.tables.Hideout.Settings.GpuBoostRate = context.config.bitcoinChanges.gpuBoostRate;
 
+        return true;
+    }
+
+    public static bool ApplyTrades(Context context)
+    {
         if (context.config.bitcoinChanges.cannotBuyGPU)
         {
             foreach (Trader trader in context.tables.Traders.Values)

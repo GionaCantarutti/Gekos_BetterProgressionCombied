@@ -61,6 +61,13 @@ public class Context
     /// <summary>The crafts that the game comes with, everything else was added by mods</summary>
     public readonly HashSet<MongoId> baseCrafts = [];
 
+    /// <summary>Null for the copy that the trader preview uses</summary>
+    public Loading.SvmChanges? svm;
+
+    private readonly HashSet<object> changed = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>True only the first time, for steps that run again at the end and shouldn't change anything twice</summary>
+    public bool IsFirstChange(object data) => changed.Add(data);
 
     public bool IsInitialized => config != null;
 

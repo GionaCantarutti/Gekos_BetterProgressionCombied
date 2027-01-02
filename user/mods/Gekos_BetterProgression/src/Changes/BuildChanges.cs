@@ -11,7 +11,7 @@ public class BuildChanges
         {
             foreach (var stage in area.Stages.Values)
             {
-                var nonCurrencyReq = stage.Requirements.FindAll((req) => !Utils.IsCurrency(req.TemplateId));
+                var nonCurrencyReq = stage.Requirements.FindAll((req) => !Utils.IsCurrency(req.TemplateId) && context.IsFirstChange(req));
                 foreach (var requirement in nonCurrencyReq)
                 {
                     if (requirement.Count != null && requirement.Count != 0)

@@ -35,6 +35,8 @@ public static class SettingsViews
     public const string GENERAL = "general";
     public const string SECURE_CONTAINERS = nameof(GekoConfig.secureContainerProgression);
 
+    public const string OTHER_MODS = nameof(GekoConfig.otherMods);
+
     private const string REBALANCING = nameof(GekoConfig.algorithmicalRebalancing);
     private const string AMMO = nameof(GekoConfig.AlgorithmicalRebalancing.ammoRules);
     private const string WEAPONS = nameof(GekoConfig.AlgorithmicalRebalancing.weaponRules);
@@ -43,7 +45,7 @@ public static class SettingsViews
     private static readonly string[] EXCEPTIONS = [nameof(GekoConfig.AlgorithmicalRebalancing.explicitLoyaltyDelta), nameof(GekoConfig.AlgorithmicalRebalancing.explicitLoyaltyOverride)];
 
     //These don't get an entry of their own, or not among the modules
-    private static readonly string[] ELSEWHERE = [nameof(GekoConfig.disableVibeCodedFeatures), nameof(GekoConfig.containerVariants), REBALANCING, nameof(GekoConfig.dev)];
+    private static readonly string[] ELSEWHERE = [nameof(GekoConfig.disableVibeCodedFeatures), nameof(GekoConfig.containerVariants), REBALANCING, nameof(GekoConfig.loadOrder), nameof(GekoConfig.dev)];
 
     public static readonly Dictionary<string, Type> Previews = new()
     {
@@ -70,7 +72,7 @@ public static class SettingsViews
         new("exceptions", REBALANCING) { TextId = "views.exceptions", Only = EXCEPTIONS, HasPreview = true }
     ];
 
-    public static readonly SettingsView[] Other = [new(nameof(GekoConfig.dev), nameof(GekoConfig.dev))];
+    public static readonly SettingsView[] Other = [new(nameof(GekoConfig.loadOrder), nameof(GekoConfig.loadOrder)), new(nameof(GekoConfig.dev), nameof(GekoConfig.dev))];
 
     public static readonly SettingsView[] All = [.. Modules, .. Rebalancing, .. Other];
 

@@ -30,7 +30,7 @@ public static class ModifierRules
     public static readonly HashSet<string> Options =
     [
         FLEA.Option, "fleaMarketChanges.barterOnly.enable", "skillChanges.enable", "skillChanges.skillPointsSystem.enable", "skillChanges.skillPointsSystem.limitToPlayerLevel",
-        "misc.disableScavRaids", "misc.removeFirFromHideout"
+        "misc.disableScavRaids", "misc.foundInRaid.hideout"
     ];
 
     /// <summary>What a modifier does. The ones from season files can have effects that the game itself doesn't know</summary>
@@ -61,7 +61,7 @@ public static class ModifierRules
         var effects = EffectsOf(modifier, mod);
         if (effects.Contains(NO_FLEA) && config.fleaMarketChanges.disableFleaMarket) return FLEA;
         if (effects.Contains(NO_SCAV_RAIDS) && config.misc.disableScavRaids) return new(Texts.Of("reasons.scavs"), "misc.disableScavRaids");
-        if (effects.Contains(NO_FIR_FOR_HIDEOUT) && config.misc.removeFirFromHideout) return new(Texts.Of("reasons.hideoutFir"), "misc.removeFirFromHideout");
+        if (effects.Contains(NO_FIR_FOR_HIDEOUT) && config.misc.foundInRaid.hideout == FirRule.notRequired) return new(Texts.Of("reasons.hideoutFir"), "misc.foundInRaid.hideout");
         if (later && effects.All(WITHOUT_EFFECT.Contains)) return new(Texts.Of("reasons.noEffect"), "");
         return null;
     }

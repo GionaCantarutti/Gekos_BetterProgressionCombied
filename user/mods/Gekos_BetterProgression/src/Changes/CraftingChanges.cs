@@ -42,7 +42,7 @@ internal class CraftingChanges()
 
         var multipliers = context.config.misc.craftMultipliers;
 
-        foreach (var craft in crafts)
+        foreach (var craft in crafts.Where(context.IsFirstChange))
         {
             if (craft.Count > 0)
             {

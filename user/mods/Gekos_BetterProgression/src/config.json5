@@ -14,7 +14,7 @@
 {
     //DISABLE VIBE-CODED FEATURES
     //If true, these vibe-coded (made with AI) features are disabled no matter how they're set up below: the barter only flea market, flea market unlock levels, disabling Scav raids,
-    //the skill point allocation limit, the Athletics skill, the dogtag price multiplier, removing starting items, the options for Arena crates, season modifiers and prestige themes. All of them are marked with "Vibe-coded feature" in this file
+    //the skill point allocation limit, the Athletics skill, the improvements to other skills, the dogtag price multiplier, removing starting items, the options for Arena crates, season modifiers and prestige themes. All of them are marked with "Vibe-coded feature" in this file
     //This does NOT affect bugfixes and the work that went into porting the mod to new versions of SPT. AI was used for those too and they are always active
     //The ways to configure the mod (userConfig.json5 and presets) also have to keep working regardless of this option
     "disableVibeCodedFeatures": false,
@@ -47,6 +47,9 @@
         //Set the container you start a new profile with. Doesn't work if mod gets added after the profile has already been created, please start fresh
         "starterContainer": "5732ee6a24597719ae0c0281", //Waist Pouch
 
+        //If false, the sizes of secure containers are left as they are in the base game or as other mods set them
+        "changeSizes": true,
+
         //Set the grid sizes of each container. The format for each is [ [*grid 1 width*, *grid 1 height*], [*grid 2 width*, *grid 2 height*] ] and so on for any amount of grids.
         //Grids will be laid out horizontally in the game no matter what so don't go too crazy
         //If a container gets smaller, items that no longer fit are moved to the sorting table the next time the server starts
@@ -64,6 +67,9 @@
 
     //This mod is intended to (and balanced around) playing without the flea market. Change this setting at your own peril!
     "fleaMarketChanges": {
+        //If false, the levels at which the flea market and its categories unlock are left as they are in the base game or as other mods set them
+        "changeUnlockLevel": true,
+
         //Vibe-coded feature, disableVibeCodedFeatures turns this off and leaves the levels as they are in the base game
         //Level needed to use the flea market
         "unlockLevel": 15,
@@ -162,6 +168,9 @@
         //What stash level should a new profile start with?
         "startingStashLevel": 1,
 
+        //If false, the sizes of the stash are left as they are in the base game or as other mods set them
+        "changeStashSizes": true,
+
         //Amount of lines in each stash level
         "stashSizes": [40, 55, 70, 85, 100],
 
@@ -186,6 +195,13 @@
     "skillChanges": {
         "enable": true,
 
+        //Vibe-coded feature, disableVibeCodedFeatures turns this off
+        //If true, the tooltips of skills also show what you get at elite level before you reach it
+        "showEliteEffects": true,
+
+        //If false, fresh XP and skill fatigue are left as they are in the base game or as other mods set them. The next four options then do nothing
+        "changeFatigue": true,
+
         //Multiply earned skill XP by this much if it's fresh XP (XP for a skill you haven't leveled recently this raid)
         "skillFreshEffectiveness": 2,
         //How many full skill points are considered to be fresh before going back to normal XP earn rates
@@ -207,6 +223,9 @@
             },
 
             //Multiply the buff effect of specific skill buffs
+            //Bonuses that reduce something stop at 100%, because past that the game would do the opposite
+            //The bonuses of weapon skills can also be set for just one of them by writing its name first, such as Shotgun.WeaponReloadBuff. That's then used instead of the one for all of them
+            //Those only count for your own characters, never for bots
             //Mag Drills speed buffs work differently from vanilla: the time an action takes is divided by (1 + buff), so it gets closer and closer to zero without ever reaching it
             //This means you can raise them as much as you want without breaking anything. For example a total buff of 100% halves the time and one of 300% brings it down to a quarter
             "skillBuffMultipliers": {
@@ -220,7 +239,19 @@
                 "CharismaExfiltrationDiscount": 10,
                 "SurgeryReducePenalty": 2,
                 "SurgerySpeed": 2,
-                "SearchSpeed": 1.5
+                "SearchSpeed": 2,
+                "ImmunityPainKiller": 2,
+                "IntellectRepairPointsCostReduction": 2,
+                "LightVestMoveSpeedPenaltyReduction": 2,
+                "HeavyVestBluntThroughputDamageReduction": 2,
+                "WeaponDurabilityLossOnShotReduce": 2,
+                "HideoutResourceConsumption": 2,
+                "WeaponReloadBuff": 2,
+                "WeaponSwapBuff": 2,
+                "WeaponRecoilBuff": 2,
+                "WeaponErgonomicsBuff": 2,
+                "Shotgun.WeaponReloadBuff": 4,
+                "StrengthBuffThrowDistanceInc": 0.5
 
 
                 //Complete list of all bonuses, grouped by the skill they come from
@@ -253,7 +284,7 @@
                 //[Vitality]
                 //VitalityBuffBleedChanceRed: Lower chance to start bleeding
                 //VitalityBuffSurviobilityInc: Lower chance to die from losing a limb
-                //VitalityBuffRegeneration: Regenerate health in combat (on/off)
+                //VitalityBuffRegeneration: Regenerate health in raids (on/off)
                 //VitalityBuffBleedStop: All bleeds stop on their own (on/off)
 
                 //[Health]
@@ -281,6 +312,8 @@
 
                 //[Perception]
                 //PerceptionLootDot: Interact with loot without having to look at it as precisely
+                //PerceptionHearing: Hear from further away
+                //AimMasterWiggle: Your own footsteps are quieter for you
                 //PerceptionmEliteNoIdea: Notice loot right next to you without looking at it (on/off)
 
                 //[Intellect]
@@ -292,7 +325,8 @@
                 //IntellectEliteContainerScope: Guess what's in a container without searching it (on/off)
 
                 //[Attention]
-                //AttentionLootSpeed: Loot containers and bodies faster
+                //AttentionLootSpeed: Open containers and bodies faster, or search them faster if separateRoles is off
+                //CharismaBuff2: Chance for each item to be found instantly
                 //AttentionRareLoot: Examine items faster
                 //AttentionEliteLuckySearch: Chance to instantly find an item in a container, at elite level
                 //AttentionEliteExtraLootExp: Twice the EXP from looting (on/off)
@@ -324,11 +358,15 @@
 
                 //[Throwables]
                 //ThrowingStrengthBuff: Throw grenades with more strength
+                //ThrowingSpeedBuff: Take out and throw grenades faster
                 //ThrowingEnergyExpenses: Throwing uses less stamina
                 //ThrowingWeaponsBuffElite: Throwing uses no stamina, and being tired doesn't affect your accuracy (on/off)
+                //RecoilControlImprove: Tap the grenade key to throw one right away (on/off)
 
                 //[Troubleshooting]
                 //TroubleFixing: Fix malfunctions faster
+                //AimMasterSpeed: Fewer malfunctions
+                //AimMasterElite: Prevents a malfunction every few minutes (on/off)
                 //TroubleFixingExamineMalfElite: Recognize malfunctions without examining the weapon (on/off)
                 //TroubleFixingDurElite: After fixing a malfunction caused by durability, another one is less likely (on/off)
                 //TroubleFixingMagElite: After fixing a malfunction caused by the magazine, another one is less likely (on/off)
@@ -342,7 +380,7 @@
                 //CovertMovementElite: Sneaking is equally quiet on all surfaces (on/off)
 
                 //[Search]
-                //SearchSpeed: Search containers and bodies faster
+                //SearchSpeed: Find items faster in containers and bodies
                 //SearchDouble: Search two containers at the same time (on/off)
 
                 //[Mag Drills]
@@ -356,6 +394,7 @@
                 //[Surgery]
                 //SurgerySpeed: Perform surgery faster
                 //SurgeryReducePenalty: Lose less maximum health from surgery
+                //RecoilControlElite: Limbs come back with more health after surgery (on/off)
 
                 //[Light Vests]
                 //LightVestMoveSpeedPenaltyReduction: Light armor slows you down less
@@ -394,20 +433,12 @@
                 //MetabolismPoisonTime: Poison doesn't last as long
                 //HealthOfflineRegenerationInc: Regenerate health faster outside of raids
                 //HealthElitePosion: Immunity to poison
-                //PerceptionHearing: Hear from further away
                 //CharismaBuff1: Lower cash prices from traders
-                //CharismaBuff2: Gain reputation with traders faster
                 //CharismaEliteBuff1: Be the first to get trading news (on/off)
                 //CharismaEliteBuff2: More profit from every transaction
-                //AimMasterSpeed: Aim down sights faster
-                //AimMasterWiggle: Less barrel sway right after aiming
-                //AimMasterElite: Aim down sights faster (on/off)
-                //RecoilControlImprove: Better recoil control
-                //RecoilControlElite: Better recoil control
                 //ProneMovementSpeed: Move faster while prone
                 //ProneMovementVolume: Make less noise while prone
                 //ProneMovementElite: Move faster while prone (on/off)
-                //ThrowingSpeedBuff: Throw faster
                 //WeaponStiffHands: Better ergonomics
             }
         },
@@ -634,6 +665,103 @@
 
                 //Write how much XP came from what to BepInEx/LogOutput.log after each raid. Useful for tweaking the values above
                 "logAfterRaid": false
+            }
+        },
+
+        //Vibe-coded feature, disableVibeCodedFeatures turns this off
+        //Makes skills worth it that do little in the base game, and fixes bonuses that the game promises but never gives
+        //Bots aren't affected. How strong the bonuses are in total also depends on skillBuffMultipliers
+        "improvements": {
+            "enable": true,
+
+            //In the base game both skills just make items appear faster
+            "searchAndAttention": {
+                //If true, each skill has its own job. Search makes items appear faster, while Attention opens containers faster and can make items appear instantly
+                //The elite levels stay the same: two containers at once for Search, a chance to find everything instantly for Attention
+                "separateRoles": true,
+
+                //Only used by separateRoles. Chance in percent for each level of Attention that an item appears instantly
+                "instantItemChancePerLevel": 0.5,
+
+                //Only used if separateRoles is off. In the base game the speed of Search only counts for bodies. If true it also counts for containers
+                "searchAffectsContainers": true
+            },
+
+            //Perception barely does anything in the base game
+            "perception": {
+                "enable": true,
+
+                //How much further you can hear the steps and movements of others, in percent for each level
+                "hearingRangePerLevel": 0.2,
+
+                //How much quieter your own steps sound to you, in percent for each level. Bots and other players still hear them as usual
+                "quieterOwnStepsPerLevel": 1
+            },
+
+            //At elite level your health also regenerates in raids, at the rate it would in the hideout. That's 7.61 health per minute, or up to 8.61 with all the upgrades
+            //It adds to any other healing. It pauses while you're bleeding, and destroyed limbs still need surgery
+            "vitality": {
+                "enable": true,
+
+                //Multiplies that rate
+                "healingMultiplier": 2,
+
+                //If true, hideout upgrades that regenerate health faster also count in raids
+                "useHideoutBonuses": true,
+
+                //If true all of it goes to the body parts that are hurt. If false it's split evenly between all of them like in the hideout, and the share of healthy ones is lost
+                "focusOnHurtParts": true
+            },
+
+            //At elite level limbs come back with more than just 1 health after surgery
+            "surgery": {
+                "enable": true,
+
+                //How much of its maximum health the limb has, in percent
+                "limbHealthPercent": 50,
+
+                //If true, you can walk during surgery at elite level
+                "canMove": false
+            },
+
+            "throwables": {
+                "enable": true,
+
+                //How much faster grenades are taken out and thrown, in percent for each level
+                "throwSpeedPerLevel": 1,
+
+                //The game promises more throw strength with each level but never gives it. If true it does, which is 0.5% for each level
+                //Throws go quite a bit further than that sounds. ThrowingStrengthBuff in skillBuffMultipliers changes how much it is
+                "throwStrengthWorks": true,
+
+                //If true, tapping the grenade key at elite level throws a grenade right away. Hold it a bit longer to take the grenade out as usual
+                "quickThrow": true,
+
+                //How long the key can be pressed for to count as a tap, in seconds
+                "quickThrowMaxSeconds": 0.2
+            },
+
+            //These are about malfunctions of any kind. Together with Geko's Better Malfunctions, which has its own options for how Troubleshooting affects heat, they apply to its jams
+            "troubleshootingSkill": {
+                "enable": true,
+
+                //How many fewer malfunctions you get, in percent for each level
+                "fewerMalfunctionsPerLevel": 1,
+
+                //If true, at elite level a malfunction gets prevented every few minutes. Right after that there can't be any for a moment
+                "elitePrevention": true,
+
+                //How long it takes until another malfunction can be prevented
+                "minutesBetweenPreventions": 5,
+
+                //How long there can't be any malfunctions after one was prevented, in seconds
+                "secondsWithoutMalfunctions": 10,
+
+                //If true, your gun doesn't heat up during that time
+                "noHeatMeanwhile": true,
+
+                //If true, a notification tells you when a malfunction was prevented
+                "showNotification": true
             }
         }
     },
@@ -881,6 +1009,9 @@
         "overrideValue": true,
         "value": 648000,  //This is the actual item value. Traders will buy them at a lower amount since they never pay full price for items
 
+        //If false, the speed, GPU boost and capacity of the bitcoin farm are left as they are in the base game or as other mods set them
+        "changeProduction": true,
+
         //Desmos graph to visualize the following two values: https://www.desmos.com/calculator/osralvxw4g
         //Flatly multiply the rate of btc produced by this much (variable m in Desmos)
         "btcFarmSpeedMult": 0.68,
@@ -895,6 +1026,9 @@
     "overrideInitialStanding": {
         "enable": true,
         
+        //If false, only the traders in individualOverrides are changed
+        "changeDefault": true,
+
         //Default starting reputation
         "defaultOverride": 0.05,
 
@@ -911,10 +1045,24 @@
         //If true, only PMC raids can be played
         "disableScavRaids": false,
 
-        //Remove Found in Raid requirements from various places
-        "removeFirFromQuests": true,
-        "removeFirFromHideout": true,
-        "removeFirFromFlea": true,
+        //Decide where items have to be found in raid: required, notRequired or leaveAsIs
+        //leaveAsIs doesn't change anything, so it's up to the base game or to other mods
+        "foundInRaid": {
+            //Items for quests, except for the ones below
+            "quests": "notRequired",
+
+            //Items for quests that belong to story chapters
+            "storyChapters": "notRequired",
+
+            //Items for daily and weekly tasks. Only affects new ones, not the ones you already have
+            "dailyAndWeeklyTasks": "notRequired",
+
+            //Items for building and upgrading the hideout. Money never has to be found in raid
+            "hideout": "notRequired",
+
+            //Items that you sell on the flea market
+            "flea": "notRequired"
+        },
 
         //Changes to the amounts and times of crafts in the hideout
         "craftMultipliers": {
@@ -1559,6 +1707,61 @@
                 "627e14b21713922ded6f2c15": 4 //AXMC
             }
         }
+    },
+
+    //How this mod gets along with other ones. Each of these only does something while that mod is installed
+    //The options for Seasonal Character are in seasonModifiers
+    "otherMods": {
+        //SVM (Server Value Modifier)
+        "svm": {
+            //Which mod wins where both of them change the same value: svm or thisMod. Everything else from both mods is kept
+            "whoWins": "svm"
+        },
+
+        "betterFlea": {
+            //Which mod makes barter offers on the flea market: betterFlea or thisMod. With betterFlea, what the options of the barter only flea market say about its offers does nothing
+            "whoHandlesBarters": "betterFlea",
+
+            //Which mod decides if other players buy what you sell on a barter only flea market: betterFlea or thisMod. With thisMod it's up to disablePlayerSales
+            "whoDecidesPlayerSales": "thisMod"
+        },
+
+        "skillsExtended": {
+            //If true, skill points that you put into its skills count for everything those do on the server
+            "countSkillPoints": true,
+
+            //Both mods can change how fast you sprint. This decides which one does: skillsExtended, thisMod or both
+            "whoseSprintSpeed": "skillsExtended"
+        },
+
+        "classicMovement": {
+            //Classic Movement has its own inertia. This decides if Athletics still reduces it: automatic, always or never
+            //With automatic it doesn't while Classic Movement is installed. Speed and jump height from Athletics always stay
+            "athleticsChangesInertia": "automatic"
+        }
+    },
+
+    //When each group of changes happens while the server starts. Only change this if this mod and another one don't get along
+    //normal is right for almost everyone. beforeTradersOpen is after nearly all other mods, and afterOtherMods is at the very end
+    //The later one of two mods usually wins. Within each group the order is always the same
+    "loadOrder": {
+        //Trader rebalancing, added trades, GPU trades, Ref and starting standing
+        "traders": "normal",
+
+        //Everything about the flea market, and item prices
+        "fleaMarket": "normal",
+
+        //Hideout upgrades, crafts, Arena crates and the bitcoin farm
+        "hideout": "normal",
+
+        //Found in raid requirements and extra quest rewards
+        "quests": "normal",
+
+        //Skill XP, skill fatigue and bonuses that the server calculates
+        "skills": "normal",
+
+        //If true, quests and crafts that other mods add later on also get changed. Nothing gets changed twice
+        "catchLateAdditions": true
     },
 
     //Options that help with finding out what the mod is doing and why. They only change what the server writes in its console and log files, never the game

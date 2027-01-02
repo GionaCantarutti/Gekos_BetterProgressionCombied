@@ -20,6 +20,9 @@ namespace GekosBetterProgression
             new RouteAction<EmptyRequestData>(
                 "/server-config-router/skillsconfig", async (_, _, _, _, _) => await callbacks.HandleGetSkillsConfig()
             ),
+            new RouteAction<AllocatedPointsRequest>(
+                "/gekos-better-progression/skillpoints/allocated", async (_, request, session, _, _) => await callbacks.HandleSetAllocatedPoints(request, session)
+            ),
             new RouteAction<EmptyRequestData>(
                 "/server-config-router/athletics", async (_, _, _, _, _) => await callbacks.HandleGetAthleticsConfig()
             ),
@@ -48,7 +51,7 @@ namespace GekosBetterProgression
     { }
 
     [Injectable]
-    public class Callbacks(JsonUtil jsonUtil, HttpResponseUtil httpResponseUtil, Context context, Web.LocalAddress localAddress, Seasons.ModifierShop shop, Events.EventService events, SkillPoints.ExtraPoints extraPoints, SkillPoints.SkillCoins coins)
+    public class Callbacks(JsonUtil jsonUtil, HttpResponseUtil httpResponseUtil, Context context, Web.LocalAddress localAddress, Seasons.ModifierShop shop, Events.EventService events, SkillPoints.ExtraPoints extraPoints, SkillPoints.SkillCoins coins, SkillPoints.AllocatedPoints allocatedPoints)
     {
         public ValueTask<string> HandleGetSkillPointConfig()
         {
@@ -71,10 +74,20 @@ namespace GekosBetterProgression
                 skillChanges.enable,
                 skillChanges.enable ? multipliers.globalXPMultiplier : 1,
                 skillChanges.enable ? multipliers.skillXPMultipliers : new(),
-                skillChanges.enable ? multipliers.skillBuffMultipliers : new()
+                skillChanges.enable ? Changes.ServerBonuses.ForClient(multipliers.skillBuffMultipliers) : new(),
+                skillChanges.enable && skillChanges.showEliteEffects,
+                skillChanges.improvements with { enable = skillChanges.enable && skillChanges.improvements.enable },
+                context.config.otherMods.skillsExtended,
+                context.config.otherMods.classicMovement
             );
 
             return new ValueTask<string>(jsonUtil.Serialize(response));
+        }
+
+        public ValueTask<string> HandleSetAllocatedPoints(AllocatedPointsRequest request, MongoId session)
+        {
+            allocatedPoints.Set(session, request.points);
+            return new ValueTask<string>("{}");
         }
 
         public ValueTask<string> HandleGetAthleticsConfig()
@@ -140,6 +153,11 @@ namespace GekosBetterProgression
         public int availablePoints { get; set; }
     }
 
+    public record AllocatedPointsRequest : IRequestData
+    {
+        public Dictionary<string, int> points { get; set; } = [];
+    }
+
     public record EventsRequest : IRequestData
     {
         public List<string> events { get; set; } = [];
@@ -157,6 +175,10 @@ namespace GekosBetterProgression
         bool enable,
         double globalXPMultiplier,
         Dictionary<string, double> skillXPMultipliers,
-        Dictionary<string, double> skillBuffMultipliers
+        Dictionary<string, double> skillBuffMultipliers,
+        bool showEliteEffects,
+        GekoConfig.Improvements improvements,
+        GekoConfig.OtherMods.SkillsExtended skillsExtended,
+        GekoConfig.OtherMods.ClassicMovement classicMovement
     );
 }

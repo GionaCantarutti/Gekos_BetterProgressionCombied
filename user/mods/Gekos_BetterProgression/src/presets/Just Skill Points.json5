@@ -34,7 +34,19 @@
                 "CharismaExfiltrationDiscount": null,
                 "SurgeryReducePenalty": null,
                 "SurgerySpeed": null,
-                "SearchSpeed": null
+                "SearchSpeed": null,
+                "ImmunityPainKiller": null,
+                "IntellectRepairPointsCostReduction": null,
+                "LightVestMoveSpeedPenaltyReduction": null,
+                "HeavyVestBluntThroughputDamageReduction": null,
+                "WeaponDurabilityLossOnShotReduce": null,
+                "HideoutResourceConsumption": null,
+                "WeaponReloadBuff": null,
+                "WeaponSwapBuff": null,
+                "WeaponRecoilBuff": null,
+                "WeaponErgonomicsBuff": null,
+                "Shotgun.WeaponReloadBuff": null,
+                "StrengthBuffThrowDistanceInc": null
             }
         },
         "skillPointSources": {
@@ -60,9 +72,13 @@
         "enable": false
     },
     "misc": {
-        "removeFirFromQuests": false,
-        "removeFirFromHideout": false,
-        "removeFirFromFlea": false,
+        "foundInRaid": {
+            "quests": "leaveAsIs",
+            "storyChapters": "leaveAsIs",
+            "dailyAndWeeklyTasks": "leaveAsIs",
+            "hideout": "leaveAsIs",
+            "flea": "leaveAsIs"
+        },
         "craftMultipliers": {
             "amount": 1,
             "time": 1

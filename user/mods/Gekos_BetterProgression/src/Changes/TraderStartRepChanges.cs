@@ -6,20 +6,23 @@ public static class TraderStartRepChanges
 { 
     public static bool Apply(Context context)
     {
-        double initialStanding = context.config.overrideInitialStanding.defaultOverride;
+        var config = context.config.overrideInitialStanding;
 
         foreach (KeyValuePair<string, ProfileSides> item in context.tables.Templates.Profiles)
         {
             foreach (var template in new TemplateSide[] { item.Value.Bear, item.Value.Usec })
             {
-                template.Trader.InitialStanding["default"] = initialStanding;
-
-                foreach (var traderId in context.tables.Traders.Keys)
+                if (config.changeDefault)
                 {
-                    template.Trader.InitialStanding[traderId] = initialStanding;
+                    template.Trader.InitialStanding["default"] = config.defaultOverride;
+
+                    foreach (var traderId in context.tables.Traders.Keys)
+                    {
+                        template.Trader.InitialStanding[traderId] = config.defaultOverride;
+                    }
                 }
 
-                foreach (var traderStanding in context.config.overrideInitialStanding.individualOverrides)
+                foreach (var traderStanding in config.individualOverrides)
                 {
                     template.Trader.InitialStanding[traderStanding.Key] = traderStanding.Value;
                 }

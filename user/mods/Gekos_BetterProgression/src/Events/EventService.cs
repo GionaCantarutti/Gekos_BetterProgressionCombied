@@ -33,6 +33,7 @@ public record ThemeChoice(List<string> events, string season);
 public partial class EventService(
     Context context,
     IReadOnlyList<SptMod> mods,
+    Loading.KnownMods knownMods,
     IServiceProvider services,
     SeasonalEventService seasonalEvents,
     SeasonalEventConfig eventConfig,
@@ -74,7 +75,7 @@ public partial class EventService(
 
     public List<EventChoice> Offered { get; private set; } = [];
 
-    public bool HasFika => mods.Any(mod => mod.ModMetadata.ModGuid.Contains("fika", StringComparison.OrdinalIgnoreCase));
+    public bool HasFika => knownMods.HasFika;
 
     public bool IsOn => context.IsInitialized && context.config.seasonalEvents is { enable: true } config && (config.evenWithFika || !HasFika);
 
