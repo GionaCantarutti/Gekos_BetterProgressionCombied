@@ -88,7 +88,7 @@ The zip is extracted straight into the SPT folder, so it has no top level folder
         advancedConfig.json5    (from user/mods/Gekos_BetterProgression/src)
         bundles.json            (from user/mods/Gekos_BetterProgression/src)
         bundles/                (from user/mods/Gekos_BetterProgression/src)
-        presets/                (from user/mods/Gekos_BetterProgression/src)
+        presets/                (from user/mods/Gekos_BetterProgression/src, without Debugging.json5)
         images/                 (from user/mods/Gekos_BetterProgression/src)
         LICENSE
     BepInEx/plugins/gekos-progression/

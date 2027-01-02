@@ -38,6 +38,10 @@
         <None Update="presets\*.json5">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
+        <!-- Only for testing the mod, players don't get it -->
+        <None Update="presets\Debugging.json5" Condition="'$(Configuration)' == 'Release'">
+            <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+        </None>
         <None Update="bundles.json">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
