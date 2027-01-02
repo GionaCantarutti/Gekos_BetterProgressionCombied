@@ -68,6 +68,7 @@ public class ModifierLoader(
             FreePointsPatch.Check = mod.PointsCheck();
             new FreePointsPatch().Enable();
             shop.HasFreePoints = true;
+            if (mod.IsGuess) context.logger.Warning($"This version of Seasonal Character checks modifier points somewhere new ({FreePointsPatch.Check.Name}). Free modifier points should still work, but if they don't then set freePoints to 0");
         }
         catch (Exception e)
         {

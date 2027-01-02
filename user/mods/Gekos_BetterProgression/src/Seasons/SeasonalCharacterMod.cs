@@ -70,10 +70,23 @@ public class SeasonalCharacterMod(IReadOnlyList<SptMod> mods, IServiceProvider s
     /// <summary>What checks if a character can afford its modifiers. Throws if it isn't there anymore</summary>
     public MethodInfo PointsCheck()
     {
-        var check = data.GetType().Assembly.GetType(NAMESPACE + "CharacterSetup")?.GetMethod("BrokenRule", MEMBERS);
-        if (check?.GetParameters() is not [{ ParameterType: var type }] || type != typeof(List<SeasonalPerk>)) throw new Exception("the points are checked in another way");
-        return check;
+        var all = data.GetType().Assembly.GetTypes().SelectMany(type => type.GetMethods(MEMBERS | BindingFlags.Static | BindingFlags.DeclaredOnly)).Where(ChecksModifiers).ToList();
+        if (all.FirstOrDefault(method => method.Name == "BrokenRule" && method.DeclaringType!.FullName == NAMESPACE + "CharacterSetup") is { } check) return check;
+
+        //It could have been renamed or moved. That's only safe to use if there's no doubt about which one it is
+        if (all.Count != 1) throw new Exception("the points are checked in another way");
+        IsGuess = true;
+        return all[0];
     }
+
+    //Takes the picked modifiers, and gives back what's wrong with them or nothing
+    private static bool ChecksModifiers(MethodInfo method)
+    {
+        return method.ReturnType == typeof(string) && method.GetParameters() is [{ ParameterType: var type }, ..] && type == typeof(List<SeasonalPerk>);
+    }
+
+    /// <summary>True if PointsCheck didn't find what it was looking for, but something that looks just like it</summary>
+    public bool IsGuess { get; private set; }
 
     public void Disconnect() => IsConnected = false;
 
