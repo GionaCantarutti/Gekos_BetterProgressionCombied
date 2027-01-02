@@ -1,5 +1,6 @@
 using EFT;
 using EFT.UI;
+using gekos_api.Game.Modifiers;
 using gekos_api.Game.Skills;
 using gekos_api.Helpers;
 using SPTushonka.Reflection.Il2Cpp;
@@ -114,9 +115,7 @@ namespace gekos_api.Features.SkillPoints
             i.enabled = false; //Hide debugging panel
 
             //Keep the buttons out of the way of any automatic layout of the icon
-            LayoutElement layout = newButtons.GetComponent<LayoutElement>();
-            if (layout == null) layout = newButtons.AddComponent<LayoutElement>();
-            layout.ignoreLayout = true;
+            newButtons.IgnoreLayout();
 
             Transform buttonsLayout = t.Find("Layout");
             Transform[] buttons = { buttonsLayout.GetChild(0), buttonsLayout.GetChild(1) };

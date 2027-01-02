@@ -3,7 +3,6 @@ using gekos_api.Game;
 using gekos_api.Game.Skills;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace gekos_api.Features
 {
@@ -24,15 +23,8 @@ namespace gekos_api.Features
         //The profile has been loaded or replaced, and its skills are about to be recalculated
         public static event Action<Pmc> Loading;
 
-        //Game objects are wrapped on demand, so two references to the same one can only be told apart by their pointer.
-        //A pointer can get reused once its object is gone, which is why the objects compared against are kept alive here
-
-        //Way more than the PMC ever has at once, there's one for the menu and one for the raid
-        private const int MAX_COPIES = 16;
-        //Other sets of skills belonging to the PMC, such as the copy used in raid. Oldest first
-        private static readonly List<SkillManager> copies = new List<SkillManager>();
-        //Never modified in place, it gets swapped out so that other threads can read it safely
-        private static volatile HashSet<IntPtr> copyPointers = new HashSet<IntPtr>();
+        //Other sets of skills belonging to the PMC, such as the copy used in raid
+        private static readonly SkillCopies copies = new SkillCopies();
         //Profiles built before it's known which one is the player's
         private static readonly List<Profile> undecided = new List<Profile>();
 
@@ -78,16 +70,12 @@ namespace gekos_api.Features
             string previousId = current?.Profile.Id;
             current = pmc;
 
-            lock (copies)
+            lock (undecided)
             {
-                if (previousId != null && previousId != profile.Id)
-                {
-                    copies.Clear();
-                    copyPointers = new HashSet<IntPtr>();
-                }
+                if (previousId != null && previousId != profile.Id) copies.Clear();
                 foreach (Profile other in undecided)
                 {
-                    if (other.Id == profile.Id) AddCopy(other.Skills);
+                    if (other.Id == profile.Id) copies.Add(other.Skills);
                 }
                 undecided.Clear();
             }
@@ -100,7 +88,7 @@ namespace gekos_api.Features
         {
             if (profile?.Skills == null || string.IsNullOrEmpty(profile.Id)) return;
 
-            lock (copies)
+            lock (undecided)
             {
                 Pmc known = current;
                 if (known == null)
@@ -110,29 +98,17 @@ namespace gekos_api.Features
                 }
                 if (known.Profile.Id != profile.Id) return;
 
-                AddCopy(profile.Skills);
+                copies.Add(profile.Skills);
             }
             //The bonuses calculated while the profile was being built went by the levels of a character that isn't the PMC
             profile.Skills.RecalculateBonuses();
-        }
-
-        private static void AddCopy(SkillManager skills)
-        {
-            if (skills == null || copyPointers.Contains(skills.Pointer)) return;
-
-            copies.Add(skills);
-            if (copies.Count > MAX_COPIES) copies.RemoveAt(0);
-            copyPointers = new HashSet<IntPtr>(copies.Select(c => c.Pointer));
         }
 
         //True if the skill belongs to the PMC that is logged in
         public static bool Owns(Skill skill)
         {
             Pmc known = current;
-            if (known == null || !skill.IsReal()) return false;
-
-            IntPtr owner = skill.OwnerPointer();
-            return owner != IntPtr.Zero && (owner == known.SkillsPointer || copyPointers.Contains(owner));
+            return known != null && skill.IsReal() && (skill.OwnerPointer() == known.SkillsPointer || copies.Owns(skill));
         }
 
         //Recalculates the bonuses of every set of skills the PMC currently has
@@ -143,13 +119,10 @@ namespace gekos_api.Features
 
             known.Profile.Skills.RecalculateBonuses();
 
-            List<SkillManager> others;
-            lock (copies)
+            foreach (SkillManager other in copies.ToList())
             {
-                others = copies.Where(c => c.Pointer != known.SkillsPointer).ToList();
+                if (other.Pointer != known.SkillsPointer) other.RecalculateBonuses();
             }
-
-            foreach (SkillManager manager in others) manager.RecalculateBonuses();
         }
     }
 }

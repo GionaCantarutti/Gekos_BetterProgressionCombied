@@ -20,14 +20,7 @@ namespace gekos_api.Game.Skills
         [PatchPostfix]
         private static void Postfix(Skill __instance)
         {
-            try
-            {
-                Calculated?.Invoke(__instance);
-            }
-            catch (Exception e)
-            {
-                Hooks.Failed("change the bonuses of a skill", e);
-            }
+            Hooks.Raise("change the bonuses of a skill", Calculated, __instance);
         }
     }
 

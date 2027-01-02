@@ -74,7 +74,7 @@ namespace gekos_api.Features.Modifiers
             catch (Exception e)
             {
                 season = before;
-                Plugin.LogSource.LogError($"Failed to pick a season: {e}");
+                Hooks.Failed("pick a season", e);
             }
         }
 
@@ -98,7 +98,7 @@ namespace gekos_api.Features.Modifiers
                 //Shows what the character is really going to get
                 picked.Clear();
                 picked.AddRange(before);
-                Plugin.LogSource.LogError($"Failed to pick a prestige theme: {e}");
+                Hooks.Failed("pick a prestige theme", e);
             }
         }
     }

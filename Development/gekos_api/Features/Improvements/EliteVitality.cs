@@ -46,8 +46,7 @@ namespace gekos_api.Features.Improvements
             }
             catch (Exception e)
             {
-                if (!reportedFailure) Hooks.Failed("regenerate health", e);
-                reportedFailure = true;
+                Hooks.Failed("regenerate health", e, ref reportedFailure);
             }
         }
     }

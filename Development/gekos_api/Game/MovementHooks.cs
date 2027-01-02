@@ -204,14 +204,7 @@ namespace gekos_api.Game
         [PatchPostfix]
         private static void Postfix(VaultingMovementState __instance)
         {
-            try
-            {
-                Vaulted?.Invoke(__instance.MovementContext._player);
-            }
-            catch (Exception e)
-            {
-                Hooks.Failed("react to a vault", e);
-            }
+            Hooks.Try("react to a vault", () => Vaulted?.Invoke(__instance.MovementContext._player));
         }
     }
 

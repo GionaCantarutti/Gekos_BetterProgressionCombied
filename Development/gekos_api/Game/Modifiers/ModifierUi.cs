@@ -50,20 +50,15 @@ namespace gekos_api.Game.Modifiers
             var reference = parent.GetComponentInChildren<TextMeshProUGUI>(true);
             if (reference == null) return null;
 
-            var back = new GameObject(OBJECT_NAME).AddComponent<Image>();
-            back.transform.SetParent(parent, false);
-            back.color = new Color(.2f, .55f, .27f);
-            back.raycastTarget = false;
-            back.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            Image back = Ui.Block(parent, OBJECT_NAME, new Color(.2f, .55f, .27f));
+            back.gameObject.IgnoreLayout();
             RectTransform rect = back.rectTransform;
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1, .5f);
             rect.anchoredPosition = new Vector2(-distanceToEdge, 0);
 
             var text = new GameObject("Text").AddComponent<TextMeshProUGUI>();
             text.transform.SetParent(rect, false);
-            text.rectTransform.anchorMin = Vector2.zero;
-            text.rectTransform.anchorMax = Vector2.one;
-            text.rectTransform.offsetMin = text.rectTransform.offsetMax = Vector2.zero;
+            text.rectTransform.Stretch();
             text.font = reference.font;
             text.fontSize = 14;
             text.color = Color.white;

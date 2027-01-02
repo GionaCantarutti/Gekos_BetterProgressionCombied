@@ -86,8 +86,7 @@ namespace gekos_api.Features.Improvements
             catch (Exception e)
             {
                 waiting = false;
-                if (!reportedFailure) Hooks.Failed("take out a grenade", e);
-                reportedFailure = true;
+                Hooks.Failed("take out a grenade", e, ref reportedFailure);
             }
         }
     }

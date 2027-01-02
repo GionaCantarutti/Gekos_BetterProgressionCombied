@@ -26,28 +26,16 @@ namespace gekos_api.Features.Athletics
         {
             config = xp;
             //Each source works without the others
-            TryHook("vaulting", () =>
+            Hooks.Try("give XP to Athletics for vaulting", () =>
             {
                 Hooks.Enable(new VaultHook());
                 VaultHook.Vaulted += Vaulted;
             });
-            TryHook("moving in combat", () =>
+            Hooks.Try("give XP to Athletics for moving in combat", () =>
             {
                 Hooks.Enable(new NearMissHook(), new HitHook());
                 ShotsAtPlayer.Fired += ShotAt;
             });
-        }
-
-        private static void TryHook(string source, Action enable)
-        {
-            try
-            {
-                enable();
-            }
-            catch (Exception e)
-            {
-                Plugin.LogSource.LogError($"Athletics won't get XP from {source}: {e}");
-            }
         }
 
         private void Update()
@@ -63,8 +51,7 @@ namespace gekos_api.Features.Athletics
             }
             catch (Exception e)
             {
-                if (!reportedFailure) Plugin.LogSource.LogError($"Failed to give XP to Athletics: {e}");
-                reportedFailure = true;
+                Hooks.Failed("give XP to Athletics", e, ref reportedFailure);
             }
         }
 

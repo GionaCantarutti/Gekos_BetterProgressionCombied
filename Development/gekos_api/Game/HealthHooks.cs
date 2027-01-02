@@ -24,14 +24,7 @@ namespace gekos_api.Game
         private static void Postfix(ActiveHealthController __instance, EBodyPart bodyPart, bool __result)
         {
             if (!__result) return;
-            try
-            {
-                Restored?.Invoke(__instance.Player, bodyPart);
-            }
-            catch (Exception e)
-            {
-                Hooks.Failed("react to surgery", e);
-            }
+            Hooks.Try("react to surgery", () => Restored?.Invoke(__instance.Player, bodyPart));
         }
     }
 

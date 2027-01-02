@@ -46,14 +46,7 @@ namespace gekos_api.Game
         [PatchPrefix]
         private static void Prefix(ItemContext itemContext)
         {
-            try
-            {
-                Current = itemContext?.Item;
-            }
-            catch (Exception e)
-            {
-                Hooks.Failed("open the menu of an item", e);
-            }
+            Hooks.Try("open the menu of an item", () => Current = itemContext?.Item);
         }
     }
 
@@ -97,14 +90,7 @@ namespace gekos_api.Game
         [PatchPostfix]
         private static void Postfix(Item targetItem, Task<Comfort.Common.IResult> __result)
         {
-            try
-            {
-                if (targetItem != null && __result != null) Started?.Invoke(targetItem, __result);
-            }
-            catch (Exception e)
-            {
-                Hooks.Failed("unpack an item", e);
-            }
+            if (targetItem != null && __result != null) Hooks.Try("unpack an item", () => Started?.Invoke(targetItem, __result));
         }
     }
 }

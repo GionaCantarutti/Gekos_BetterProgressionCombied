@@ -1,9 +1,6 @@
 using EFT;
 using gekos_api.Game;
 using gekos_api.Game.Skills;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 
 namespace gekos_api.Features
 {
@@ -11,11 +8,7 @@ namespace gekos_api.Features
     static class PlayerScavSkills
     {
         //There's one for the menu and one for the raid. A new Scav gets generated after every Scav raid
-        private const int MAX_COPIES = 16;
-        //Kept alive so that their pointers can't be reused. Oldest first
-        private static readonly List<SkillManager> copies = new List<SkillManager>();
-        //Never modified in place, it gets swapped out so that other threads can read it safely
-        private static volatile HashSet<IntPtr> pointers = new HashSet<IntPtr>();
+        private static readonly SkillCopies copies = new SkillCopies();
         private static volatile string scavId;
 
         public static bool Enabled { get; private set; }
@@ -45,25 +38,11 @@ namespace gekos_api.Features
 
         private static void Add(SkillManager skills)
         {
-            lock (copies)
-            {
-                if (pointers.Contains(skills.Pointer)) return;
-
-                copies.Add(skills);
-                if (copies.Count > MAX_COPIES) copies.RemoveAt(0);
-                pointers = new HashSet<IntPtr>(copies.Select(c => c.Pointer));
-            }
+            if (!copies.Add(skills)) return;
             //Until now they went by the levels that bots use
             skills.RecalculateBonuses();
         }
 
-        public static bool Owns(Skill skill)
-        {
-            HashSet<IntPtr> known = pointers;
-            if (known.Count == 0 || !skill.IsReal()) return false;
-
-            IntPtr owner = skill.OwnerPointer();
-            return owner != IntPtr.Zero && known.Contains(owner);
-        }
+        public static bool Owns(Skill skill) => copies.Owns(skill);
     }
 }

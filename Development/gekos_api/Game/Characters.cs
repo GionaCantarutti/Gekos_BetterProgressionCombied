@@ -21,14 +21,7 @@ namespace gekos_api.Game
         [PatchPostfix]
         private static void Postfix(Profile __instance)
         {
-            try
-            {
-                Created?.Invoke(__instance);
-            }
-            catch (Exception e)
-            {
-                Hooks.Failed("register a profile", e);
-            }
+            Hooks.Raise("register a profile", Created, __instance);
         }
     }
 

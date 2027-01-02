@@ -1,7 +1,6 @@
 using EFT.UI;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -39,7 +38,6 @@ namespace gekos_api.Game.Modifiers
         private const float SECTION_GAP = 14;
 
         private static readonly Color TEXT = new Color(.77f, .76f, .7f);
-        private static readonly Color SELECTED = new Color(.52f, 1f, .62f);
 
         private readonly SeasonalCommonPerksState page;
         private readonly string title;
@@ -94,7 +92,7 @@ namespace gekos_api.Game.Modifiers
             page.name = OBJECT_NAME;
             page._perkViews = new Il2CppList.List<SeasonalCommonPerkView>();
             //The game starts and stops the video of the season on it, so it has to be there
-            if (page._videoPlayer != null) SetAlpha(page._videoPlayer.gameObject, 0);
+            if (page._videoPlayer != null) page._videoPlayer.gameObject.SetAlpha(0);
 
             RectTransform box = page._perksContainer.Cast<RectTransform>();
             Clear(box);
@@ -169,10 +167,7 @@ namespace gekos_api.Game.Modifiers
             Label(page._perkTemplate._name, rect, "Name", card.Name.ToUpperInvariant(), 24, 11, 32, false);
             if (card.Description != "") Label(page._perkTemplate._description, rect, "Description", card.Description, 18, 45, height - 46, true);
 
-            var edge = new GameObject("Edge").AddComponent<Image>();
-            edge.transform.SetParent(rect, false);
-            edge.color = SELECTED;
-            edge.raycastTarget = false;
+            Image edge = Ui.Block(rect, "Edge", Ui.GREEN);
             edge.rectTransform.anchorMin = Vector2.zero;
             edge.rectTransform.anchorMax = new Vector2(0, 1);
             edge.rectTransform.offsetMin = Vector2.zero;
@@ -186,24 +181,16 @@ namespace gekos_api.Game.Modifiers
             }
 
             //Lies on top of everything, so that the whole card can be clicked
-            var surface = new GameObject("Click").AddComponent<Image>();
-            surface.transform.SetParent(rect, false);
-            surface.color = Color.clear;
-            Stretch(surface.rectTransform);
+            Image surface = Ui.Block(rect, "Click", Color.clear);
+            surface.raycastTarget = true;
+            surface.rectTransform.Stretch();
             var button = surface.gameObject.AddComponent<Button>();
             button.transition = Selectable.Transition.None;
-            Action click = () =>
+            Action click = () => Hooks.Try("pick a card", () =>
             {
-                try
-                {
-                    card.Click();
-                    Refresh();
-                }
-                catch (Exception e)
-                {
-                    Hooks.Failed("pick a card", e);
-                }
-            };
+                card.Click();
+                Refresh();
+            });
             button.onClick.AddListener(click);
 
             cards.Add((card, rect));
@@ -226,7 +213,7 @@ namespace gekos_api.Game.Modifiers
             if (layout != null) Object.DestroyImmediate(layout);
 
             Transform background = card.transform.Find("Background");
-            if (background != null) Stretch(background.Cast<RectTransform>());
+            if (background != null) background.Cast<RectTransform>().Stretch();
             card.SetActive(true);
             return card.GetComponent<RectTransform>();
         }
@@ -266,26 +253,12 @@ namespace gekos_api.Game.Modifiers
             {
                 bool selected = card.IsSelected();
                 rect.Find("Edge").gameObject.SetActive(selected);
-                rect.Find("Name").GetComponent<TextMeshProUGUI>().color = selected ? SELECTED : Color.white;
+                rect.Find("Name").GetComponent<TextMeshProUGUI>().color = selected ? Ui.GREEN : Color.white;
                 rect.Find("On")?.gameObject.SetActive(selected);
                 rect.Find("Off")?.gameObject.SetActive(!selected);
                 Transform background = rect.Find("Background");
-                if (background != null) SetAlpha(background.gameObject, selected ? 1 : .55f);
+                if (background != null) background.gameObject.SetAlpha(selected ? 1 : .55f);
             }
-        }
-
-        private static void SetAlpha(GameObject target, float alpha)
-        {
-            var group = target.GetComponent<CanvasGroup>();
-            if (group == null) group = target.AddComponent<CanvasGroup>();
-            group.alpha = alpha;
-        }
-
-        private static void Stretch(RectTransform rect)
-        {
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
         }
     }
 }

@@ -11,7 +11,6 @@ namespace gekos_api.Game.Modifiers
     {
         private const float HEIGHT = 74;
 
-        private static readonly Color GREEN = new Color(.52f, 1f, .62f);
         private static readonly Color DIM = new Color(.66f, .65f, .59f);
 
         private readonly RectTransform bar;
@@ -19,7 +18,7 @@ namespace gekos_api.Game.Modifiers
 
         public ShopBanner(Transform list, TextMeshProUGUI font, string title, string description, Color color, Action click)
         {
-            Image back = Block(list, "GekosShopBanner", Color.white);
+            Image back = Ui.Block(list, "GekosShopBanner", Color.white);
             back.raycastTarget = true;
             bar = back.rectTransform;
             var layout = bar.gameObject.AddComponent<LayoutElement>();
@@ -30,7 +29,7 @@ namespace gekos_api.Game.Modifiers
             var button = bar.gameObject.AddComponent<Button>();
             ColorBlock colors = button.colors;
             colors.normalColor = colors.selectedColor = color;
-            colors.highlightedColor = Color.Lerp(color, GREEN, .18f);
+            colors.highlightedColor = Color.Lerp(color, Ui.GREEN, .18f);
             colors.pressedColor = Color.Lerp(color, Color.black, .3f);
             colors.fadeDuration = .12f;
             button.colors = colors;
@@ -42,7 +41,7 @@ namespace gekos_api.Game.Modifiers
 
             Label(font, "Title", title, 24, Color.white, TextAlignmentOptions.BottomLeft, 36, 24);
             Label(font, "Description", description, 16, DIM, TextAlignmentOptions.TopLeft, 12, 24);
-            points = Label(font, "Points", "", 32, GREEN, TextAlignmentOptions.BottomRight, 32, 40);
+            points = Label(font, "Points", "", 32, Ui.GREEN, TextAlignmentOptions.BottomRight, 32, 40);
             Label(font, "PointsText", "skill points left", 16, DIM, TextAlignmentOptions.TopRight, 12, 24);
         }
 
@@ -61,20 +60,11 @@ namespace gekos_api.Game.Modifiers
 
         private void Line(string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax, float alpha)
         {
-            RectTransform line = Block(bar, name, new Color(GREEN.r, GREEN.g, GREEN.b, alpha)).rectTransform;
+            RectTransform line = Ui.Block(bar, name, new Color(Ui.GREEN.r, Ui.GREEN.g, Ui.GREEN.b, alpha)).rectTransform;
             line.anchorMin = anchorMin;
             line.anchorMax = anchorMax;
             line.offsetMin = offsetMin;
             line.offsetMax = offsetMax;
-        }
-
-        private static Image Block(Transform parent, string name, Color color)
-        {
-            var image = new GameObject(name).AddComponent<Image>();
-            image.transform.SetParent(parent, false);
-            image.color = color;
-            image.raycastTarget = false;
-            return image;
         }
 
         private TextMeshProUGUI Label(TextMeshProUGUI font, string name, string text, float size, Color color, TextAlignmentOptions alignment, float bottom, float height)

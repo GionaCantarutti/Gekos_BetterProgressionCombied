@@ -37,20 +37,45 @@ namespace gekos_api.Game
         private static void Undo(ModulePatch hook)
         {
             active.Remove(hook.GetType());
-            try
-            {
-                hook.Disable();
-            }
-            catch (Exception e)
-            {
-                Plugin.LogSource.LogError($"Failed to undo {hook.GetType().Name}: {e}");
-            }
+            Try($"undo {hook.GetType().Name}", () => hook.Disable());
         }
 
         //An exception must never get back into the game's own code, it would interrupt whatever the game was doing
         public static void Failed(string what, Exception e)
         {
             Plugin.LogSource.LogError($"Failed to {what}: {e}");
+        }
+
+        //For what happens all the time, it's only worth reporting once. The caller sets it back to false when it works again
+        public static void Failed(string what, Exception e, ref bool reported)
+        {
+            if (!reported) Failed(what, e);
+            reported = true;
+        }
+
+        public static void Try(string what, Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception e)
+            {
+                Failed(what, e);
+            }
+        }
+
+        //Tells the features that listen to a hook. Without creating anything, some of these happen very often
+        public static void Raise<T>(string what, Action<T> listeners, T value)
+        {
+            try
+            {
+                listeners?.Invoke(value);
+            }
+            catch (Exception e)
+            {
+                Failed(what, e);
+            }
         }
     }
 }

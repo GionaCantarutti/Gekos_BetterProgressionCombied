@@ -31,6 +31,10 @@ Output: `Development/gekos_api/bin/Release/gekos_api.dll`
 - `Logic/` is maths and rules without any game types, so it can be compiled and tested on its own.
 - `Helpers/` is for the config that comes from the server, assets and the F12 menu.
 
+Hooks call their listeners with `Hooks.Try` or `Hooks.Raise`, because an exception that gets back into the game interrupts whatever it was doing. Anything that depends on the game goes inside, such as `__instance.MovementContext._player`.
+
+`Assets/skillsbutton.bundle` has only the + and - of its font left, which get replaced with the game's font anyway. Exporting it from Unity again brings the whole font back, 350 KB of it.
+
 ### Updating to a new version of the game
 
 1. Update the package versions in `gekos_api.csproj` to match the game.

@@ -14,7 +14,6 @@ using SPTushonka.Reflection.Patching;
 using System;
 using System.IO;
 using System.Reflection;
-using UnityEngine;
 
 namespace gekos_api
 {
@@ -147,16 +146,6 @@ namespace gekos_api
         public static bool IsInstalled(string guid) => IL2CPPChainloader.Instance.Plugins.ContainsKey(guid);
 
         //A game update breaking one feature shouldn't take the others down with it
-        public static void Try(string feature, Action enable)
-        {
-            try
-            {
-                enable();
-            }
-            catch (Exception e)
-            {
-                LogSource.LogError($"Failed to enable {feature}: {e}");
-            }
-        }
+        public static void Try(string feature, Action enable) => Hooks.Try("enable " + feature, enable);
     }
 }

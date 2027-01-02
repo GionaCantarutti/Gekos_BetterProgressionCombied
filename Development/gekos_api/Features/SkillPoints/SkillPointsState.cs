@@ -109,7 +109,7 @@ namespace gekos_api.Features.SkillPoints
             }
             catch (Exception e)
             {
-                Plugin.LogSource.LogError($"Failed to save allocated skill points: {e}");
+                Hooks.Failed("save allocated skill points", e);
             }
         }
 
@@ -124,7 +124,7 @@ namespace gekos_api.Features.SkillPoints
             }
             catch (Exception e)
             {
-                Plugin.LogSource.LogError($"Failed to tell the server about the allocated skill points, they won't count for things like insurance prices: {e}");
+                Hooks.Failed("tell the server about the allocated skill points, they won't count for things like insurance prices", e);
             }
         }
 

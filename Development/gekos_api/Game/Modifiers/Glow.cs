@@ -12,22 +12,15 @@ namespace gekos_api.Game.Modifiers
         private const int SIZE = 40;
         private const float SECONDS = 3.2f;
 
-        private static readonly Color COLOR = new Color(.52f, 1f, .62f);
         private static readonly List<Image> glowing = new List<Image>();
         private static Sprite sprite;
 
         public static void AddTo(Transform target)
         {
-            var image = new GameObject(OBJECT_NAME).AddComponent<Image>();
-            image.transform.SetParent(target, false);
+            Image image = Ui.Block(target, OBJECT_NAME, Ui.GREEN);
             image.sprite = Outline();
             image.type = Image.Type.Sliced;
-            image.color = COLOR;
-            image.raycastTarget = false;
-            image.rectTransform.anchorMin = Vector2.zero;
-            image.rectTransform.anchorMax = Vector2.one;
-            image.rectTransform.offsetMin = new Vector2(-REACH, -REACH);
-            image.rectTransform.offsetMax = new Vector2(REACH, REACH);
+            image.rectTransform.Stretch(REACH);
             glowing.Add(image);
         }
 
@@ -36,7 +29,7 @@ namespace gekos_api.Game.Modifiers
         {
             if (glowing.Count == 0) return;
             float strength = .5f - .5f * Mathf.Cos(Time.unscaledTime * 2 * Mathf.PI / SECONDS);
-            var color = new Color(COLOR.r, COLOR.g, COLOR.b, Mathf.Lerp(.15f, 1, strength));
+            var color = new Color(Ui.GREEN.r, Ui.GREEN.g, Ui.GREEN.b, Mathf.Lerp(.15f, 1, strength));
             for (int i = glowing.Count - 1; i >= 0; i--)
             {
                 if (glowing[i] == null) glowing.RemoveAt(i);

@@ -41,8 +41,7 @@ namespace gekos_api.Features
             }
             catch (Exception e)
             {
-                if (!reportedFailure) Plugin.LogSource.LogError($"Failed to load the skills of the current profile: {e}");
-                reportedFailure = true;
+                Game.Hooks.Failed("load the skills of the current profile", e, ref reportedFailure);
             }
         }
     }

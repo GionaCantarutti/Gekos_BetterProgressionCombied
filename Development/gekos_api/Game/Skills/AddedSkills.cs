@@ -1,5 +1,4 @@
 using EFT;
-using EFT.UI;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
 using System;
@@ -24,14 +23,7 @@ namespace gekos_api.Game.Skills
         [PatchPostfix]
         private static void Postfix(SkillManager __instance)
         {
-            try
-            {
-                Created?.Invoke(__instance);
-            }
-            catch (Exception e)
-            {
-                Hooks.Failed("add a new skill", e);
-            }
+            Hooks.Raise("add a new skill", Created, __instance);
         }
     }
 
@@ -48,14 +40,7 @@ namespace gekos_api.Game.Skills
         [PatchPostfix]
         private static void Postfix(Skill __instance)
         {
-            try
-            {
-                Changed?.Invoke(__instance);
-            }
-            catch (Exception e)
-            {
-                Hooks.Failed("react to a skill changing level", e);
-            }
+            Hooks.Raise("react to a skill changing level", Changed, __instance);
         }
     }
 

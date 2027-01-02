@@ -15,14 +15,10 @@ namespace gekos_api.Game
 
         public static void Report(IPlayer shooter)
         {
-            try
+            Hooks.Try("react to being shot at", () =>
             {
                 if (shooter != null && !shooter.IsYourPlayer) Fired?.Invoke(shooter);
-            }
-            catch (Exception e)
-            {
-                Hooks.Failed("react to being shot at", e);
-            }
+            });
         }
 
         //The AI ones too, they have the side of the PMC they pretend to be

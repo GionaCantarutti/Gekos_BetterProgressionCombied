@@ -18,14 +18,7 @@ namespace gekos_api.Game.Modifiers
         [HarmonyPriority(Priority.Low)]
         private static void Postfix(SeasonalPerksList __instance, Profile profile)
         {
-            try
-            {
-                Shown?.Invoke(__instance, profile);
-            }
-            catch (Exception e)
-            {
-                Hooks.Failed("add the button for buying modifiers", e);
-            }
+            Hooks.Try("add the button for buying modifiers", () => Shown?.Invoke(__instance, profile));
         }
     }
 
@@ -62,14 +55,7 @@ namespace gekos_api.Game.Modifiers
         [PatchPostfix]
         private static void Postfix(SeasonalPersonalPerkView __instance)
         {
-            try
-            {
-                Clicked?.Invoke(__instance);
-            }
-            catch (Exception e)
-            {
-                Hooks.Failed("react to a click on a modifier", e);
-            }
+            Hooks.Raise("react to a click on a modifier", Clicked, __instance);
         }
     }
 
@@ -84,14 +70,7 @@ namespace gekos_api.Game.Modifiers
         [HarmonyPriority(Priority.Low)]
         private static void Postfix(SeasonalPersonalPerksState __instance)
         {
-            try
-            {
-                Shown?.Invoke(__instance);
-            }
-            catch (Exception e)
-            {
-                Hooks.Failed("change the page with the modifiers", e);
-            }
+            Hooks.Raise("change the page with the modifiers", Shown, __instance);
         }
     }
 

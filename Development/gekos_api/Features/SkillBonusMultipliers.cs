@@ -31,9 +31,9 @@ namespace gekos_api.Features
             EBuffId.WeaponDoubleMastering, EBuffId.WeaponDoubleActionRecoilReduceBuff
         };
 
-        private static Dictionary<EBuffId, float> everywhere = new Dictionary<EBuffId, float>();
+        private static readonly Dictionary<EBuffId, float> everywhere = new Dictionary<EBuffId, float>();
         //These win over the ones above
-        private static Dictionary<(ESkillId, EBuffId), float> ofOneSkill = new Dictionary<(ESkillId, EBuffId), float>();
+        private static readonly Dictionary<(ESkillId, EBuffId), float> ofOneSkill = new Dictionary<(ESkillId, EBuffId), float>();
 
         public static void Enable()
         {

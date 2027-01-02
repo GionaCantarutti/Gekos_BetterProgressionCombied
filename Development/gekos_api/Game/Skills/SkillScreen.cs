@@ -24,14 +24,7 @@ namespace gekos_api.Game.Skills
         private static void Postfix(SkillIcon __instance, Skill skill)
         {
             //The game stops filling the skills list if showing one of the icons throws
-            try
-            {
-                Shown?.Invoke(__instance, skill);
-            }
-            catch (Exception e)
-            {
-                Hooks.Failed("add the skill point buttons", e);
-            }
+            Hooks.Try("add the skill point buttons", () => Shown?.Invoke(__instance, skill));
         }
     }
 
@@ -49,14 +42,7 @@ namespace gekos_api.Game.Skills
         [PatchPostfix]
         private static void Postfix(SkillLevelPanel __instance)
         {
-            try
-            {
-                Redrawn?.Invoke(__instance.Pointer);
-            }
-            catch (Exception e)
-            {
-                Hooks.Failed("update the XP of a skill icon", e);
-            }
+            Hooks.Raise("update the XP of a skill icon", Redrawn, __instance.Pointer);
         }
     }
 
@@ -72,14 +58,7 @@ namespace gekos_api.Game.Skills
         [PatchPostfix]
         private static void Postfix()
         {
-            try
-            {
-                Shown?.Invoke();
-            }
-            catch (Exception e)
-            {
-                Hooks.Failed("show the available skill points", e);
-            }
+            Hooks.Try("show the available skill points", () => Shown?.Invoke());
         }
     }
 

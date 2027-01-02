@@ -1,13 +1,11 @@
 using EFT;
 using EFT.SeasonalPerks;
 using EFT.UI;
-using gekos_api.Game.Skills;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 using Il2CppList = Il2CppSystem.Collections.Generic;
 
 namespace gekos_api.Game.Modifiers
@@ -107,7 +105,7 @@ namespace gekos_api.Game.Modifiers
             label.gameObject.SetActive(true);
             label.transform.SetAsLastSibling();
             label.text = card.IsBought ? "BOUGHT" : card.Price < 0 ? $"+{-card.Price}" : card.Price.ToString();
-            label.color = card.IsBought ? BOUGHT : card.Price < 0 ? GAIN : card.CanAfford ? Color.white : TOO_EXPENSIVE;
+            label.color = card.IsBought ? BOUGHT : card.Price < 0 ? Ui.GREEN : card.CanAfford ? Color.white : TOO_EXPENSIVE;
             label.fontSize = card.IsBought ? 20 : 34;
         }
 
@@ -122,16 +120,12 @@ namespace gekos_api.Game.Modifiers
         {
             foreach (GameObject checkbox in new[] { view._selectedStatusObject, view._notSelectedStatusObject })
             {
-                if (checkbox == null) continue;
-                var group = checkbox.GetComponent<CanvasGroup>();
-                if (group == null) group = checkbox.AddComponent<CanvasGroup>();
-                group.alpha = alpha;
+                if (checkbox != null) checkbox.SetAlpha(alpha);
             }
         }
 
         private const string PRICE = "GekosPrice";
         private static readonly Color BOUGHT = new Color(.6f, .6f, .6f);
-        private static readonly Color GAIN = new Color(.52f, 1f, .62f);
         private static readonly Color TOO_EXPENSIVE = new Color(.9f, .2f, .2f);
 
         private static TextMeshProUGUI CreatePrice(SeasonalPersonalPerkView view)
@@ -139,9 +133,7 @@ namespace gekos_api.Game.Modifiers
             var label = UnityEngine.Object.Instantiate(view._name.gameObject).GetComponent<TextMeshProUGUI>();
             label.name = PRICE;
             label.transform.SetParent(view.transform, false);
-            LayoutElement layout = label.GetComponent<LayoutElement>();
-            if (layout == null) layout = label.gameObject.AddComponent<LayoutElement>();
-            layout.ignoreLayout = true;
+            label.gameObject.IgnoreLayout();
             label.rectTransform.anchorMin = label.rectTransform.anchorMax = label.rectTransform.pivot = new Vector2(1, 0);
             label.rectTransform.sizeDelta = new Vector2(160, 40);
             label.rectTransform.anchoredPosition = new Vector2(-16, 6);

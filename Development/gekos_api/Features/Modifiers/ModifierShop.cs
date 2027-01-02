@@ -61,21 +61,11 @@ namespace gekos_api.Features.Modifiers
             catch (Exception e)
             {
                 banners = null; //Comes back when the tab is opened again
-                Plugin.LogSource.LogError($"Failed to update the buttons for buying modifiers: {e}");
+                Hooks.Failed("update the buttons for buying modifiers", e);
             }
         }
 
-        private static void Try(Action action)
-        {
-            try
-            {
-                action();
-            }
-            catch (Exception e)
-            {
-                Plugin.LogSource.LogError($"Failed to switch between buying modifiers and the ones of the character: {e}");
-            }
-        }
+        private static void Try(Action action) => Hooks.Try("switch between buying modifiers and the ones of the character", action);
 
         private static void Open()
         {
@@ -154,7 +144,7 @@ namespace gekos_api.Features.Modifiers
             }
             catch (Exception e)
             {
-                Plugin.LogSource.LogError($"Failed to {action} a modifier: {e}");
+                Hooks.Failed($"{action} a modifier", e);
                 problem = "Something went wrong, BepInEx/LogOutput.log has the details. Restart the game before you continue playing.";
             }
             Windows.Tell(problem, "Modifiers");
