@@ -38,29 +38,20 @@ public static class EventPatches
     public static EventService Events = null!;
     public static ILoggerWrapper Logger = null!;
 
-    public static void KeepAfterPrestige(MongoId sessionId)
+    //A mistake with an event must never stop the game from starting
+    public static async Task Try(Func<Task> action, string failMessage)
     {
         try
         {
-            Events.KeepAfterPrestige(sessionId);
+            await action();
         }
         catch (Exception e)
         {
-            Logger.Error($"Couldn't keep the seasonal events after a prestige: {e}");
+            Logger.Error($"{failMessage}: {e}");
         }
     }
 
-    public static void Switch(MongoId sessionId)
-    {
-        try
-        {
-            Events.SwitchTo(sessionId);
-        }
-        catch (Exception e)
-        {
-            Logger.Error($"Couldn't switch the seasonal events: {e}");
-        }
-    }
+    public static void Try(Action action, string failMessage) => _ = Try(() => { action(); return Task.CompletedTask; }, failMessage);
 }
 
 //The server looks at the date in here
@@ -78,7 +69,7 @@ public class GameStartPatch : AbstractPatch
     protected override MethodBase GetTargetMethod() => typeof(GameCallbacks).GetMethod(nameof(GameCallbacks.GameStart))!;
 
     [PatchPrefix]
-    static void Prefix(MongoId sessionID) => EventPatches.Switch(sessionID);
+    static void Prefix(MongoId sessionID) => EventPatches.Try(() => EventPatches.Events.SwitchTo(sessionID), "Couldn't switch the seasonal events");
 }
 
 public class CharacterCreatedPatch : AbstractPatch
@@ -86,7 +77,7 @@ public class CharacterCreatedPatch : AbstractPatch
     protected override MethodBase GetTargetMethod() => typeof(CreateProfileService).GetMethod(nameof(CreateProfileService.CreateProfile))!;
 
     [PatchPrefix]
-    static void Prefix(MongoId sessionId) => EventPatches.KeepAfterPrestige(sessionId);
+    static void Prefix(MongoId sessionId) => EventPatches.Try(() => EventPatches.Events.KeepAfterPrestige(sessionId), "Couldn't keep the seasonal events after a prestige");
 
     [PatchPostfix]
     static void Postfix(MongoId sessionId, ref ValueTask<string> __result) => __result = Finish(sessionId, __result);
@@ -94,14 +85,7 @@ public class CharacterCreatedPatch : AbstractPatch
     private static async ValueTask<string> Finish(MongoId sessionId, ValueTask<string> creating)
     {
         string result = await creating;
-        try
-        {
-            await EventPatches.Events.FinishNewCharacter(sessionId);
-        }
-        catch (Exception e)
-        {
-            EventPatches.Logger.Error($"Couldn't save the seasonal events of the new character: {e}");
-        }
+        await EventPatches.Try(() => EventPatches.Events.FinishNewCharacter(sessionId), "Couldn't save the seasonal events of the new character");
         return result;
     }
 }

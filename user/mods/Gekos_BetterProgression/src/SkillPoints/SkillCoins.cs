@@ -38,7 +38,7 @@ public class SkillCoins(
 
     private GekoConfig.SkillChanges.SkillPointSources Sources => context.config.skillChanges.skillPointSources;
 
-    public static bool IsEnabled(GekoConfig config) => config.skillChanges.enable && config.skillChanges.skillPointsSystem.enable && config.skillChanges.skillPointSources.enable;
+    public static bool IsEnabled(GekoConfig config) => AllocatedPoints.IsEnabled(config) && config.skillChanges.skillPointSources.enable;
 
     public int PointsOf(MongoId item) => item == NORMAL ? Sources.pointsPerCoin : item == GOLDEN ? Sources.pointsPerGoldenCoin : 0;
 
@@ -48,6 +48,8 @@ public class SkillCoins(
         AddItem(NORMAL, "skillcoin_silver", "Skill coin", $"A skill point coin from Norvinsk. Use it outside of a raid to gain {Points(NORMAL)}.");
         AddItem(GOLDEN, "skillcoin_gold", "Golden skill coin", $"A rare skill point coin from Norvinsk. Use it outside of a raid to gain {Points(GOLDEN)}.");
     }
+
+    public static Item New(MongoId coin) => new() { Id = new MongoId(), Template = coin, Upd = new Upd { StackObjectsCount = 1 } };
 
     private string Points(MongoId coin) => PointsOf(coin) == 1 ? "1 skill point" : $"{PointsOf(coin)} skill points";
 
@@ -94,7 +96,7 @@ public class SkillCoins(
         foreach (var filter in filters) (filter.ExcludedFilter ??= []).UnionWith(IDS);
     }
 
-    public bool AddSources()
+    public void AddSources()
     {
         new UseCoinPatch().Enable();
 
@@ -116,7 +118,6 @@ public class SkillCoins(
             new LooseLootPatch().Enable();
             new AirdropLootPatch().Enable();
         }
-        return true;
     }
 
     public void Use(Item coin, PmcData pmc, MongoId session, ItemEventRouterResponse output)
@@ -161,7 +162,7 @@ public class SkillCoins(
     /// <param name="others">The other rewards of the same task, it goes after them</param>
     private static Reward Reward(MongoId coin, int count, List<Reward> others)
     {
-        var items = Enumerable.Range(0, count).Select(_ => new Item { Id = new MongoId(), Template = coin, Upd = new Upd { StackObjectsCount = 1 } }).ToList();
+        var items = Enumerable.Range(0, count).Select(_ => New(coin)).ToList();
         return new Reward
         {
             Id = new MongoId(),
@@ -200,7 +201,7 @@ public class SkillCoins(
         bool isBoss = botConfig.Bosses.Contains(role, StringComparer.OrdinalIgnoreCase) && !Sources.bosses.exceptions.Contains(role, StringComparer.OrdinalIgnoreCase);
         if (!isBoss || Roll(Sources.bosses.chance) is not { } coin) return;
 
-        var item = new Item { Id = new MongoId(), Template = coin, Upd = new Upd { StackObjectsCount = 1 } };
+        var item = New(coin);
         botGeneratorHelper.AddItemWithChildrenToEquipmentSlot(bot, [EquipmentSlots.Pockets, EquipmentSlots.TacticalVest, EquipmentSlots.Backpack], item.Id, coin, [item], inventory);
     }
 

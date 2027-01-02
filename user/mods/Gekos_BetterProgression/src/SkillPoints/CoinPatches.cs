@@ -100,15 +100,11 @@ public class ContainerLootPatch : AbstractPatch
             items.RemoveAll(item => gone.Contains(item.Id));
         }
 
-        items.Add(new Item
-        {
-            Id = new MongoId(),
-            Template = coin,
-            ParentId = root,
-            SlotId = "main",
-            Location = replaced?.Location ?? new ItemLocationOrIndex(new ItemLocation { X = 0, Y = 0, R = ItemRotation.Horizontal }),
-            Upd = new Upd { StackObjectsCount = 1 }
-        }.ToLootItem());
+        var added = SkillCoins.New(coin);
+        added.ParentId = root;
+        added.SlotId = "main";
+        added.Location = replaced?.Location ?? new ItemLocationOrIndex(new ItemLocation { X = 0, Y = 0, R = ItemRotation.Horizontal });
+        items.Add(added.ToLootItem());
         container.Items = items;
     }
 }
@@ -128,7 +124,7 @@ public class LooseLootPatch : AbstractPatch
             {
                 if (spot.IsAlwaysSpawn || needed.Contains(spot.Id) || CoinPatches.Coins.RollLooseLoot() is not { } coin) continue;
 
-                var item = new Item { Id = new MongoId(), Template = coin, Upd = new Upd { StackObjectsCount = 1 } };
+                var item = SkillCoins.New(coin);
                 spot.Items = [item.ToLootItem()];
                 spot.Root = item.Id;
             }
@@ -146,6 +142,6 @@ public class AirdropLootPatch : AbstractPatch
     static void Prefix(ref IEnumerable<List<Item>> crateLootPool)
     {
         if (CoinPatches.Coins.RollAirdrop() is not { } coin) return;
-        crateLootPool = crateLootPool.Prepend([new Item { Id = new MongoId(), Template = coin, Upd = new Upd { StackObjectsCount = 1 } }]);
+        crateLootPool = crateLootPool.Prepend([SkillCoins.New(coin)]);
     }
 }

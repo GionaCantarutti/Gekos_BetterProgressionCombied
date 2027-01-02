@@ -96,9 +96,8 @@ public class ItemFacts(Context context, NameService names)
     private (TemplateItemProperties? ammo, int count) AmmoOf(MongoId item)
     {
         var properties = PropertiesOf(item);
-        var box = properties?.StackSlots?.FirstOrDefault();
-        if (box?.Properties?.Filters?.FirstOrDefault()?.Filter?.FirstOrDefault() is not { } inside) return (properties, 1);
-        return (PropertiesOf(inside), (int)(box.MaxCount ?? 1));
+        if (AlgoRebalance.Ammo.InBox(properties) is not { } inside) return (properties, 1);
+        return (PropertiesOf(inside), (int)(properties!.StackSlots!.First().MaxCount ?? 1));
     }
 
     private static string DamageOf(TemplateItemProperties? ammo) => ammo?.ProjectileCount > 1 ? $"{ammo.ProjectileCount}x{Number(ammo.Damage)}" : Number(ammo?.Damage);

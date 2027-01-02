@@ -30,29 +30,16 @@ internal class CraftingChanges()
         return !config.exceptions.Contains(craft.EndProduct) && !ArenaCrateChanges.UNLOCKED.ContainsValue(craft.EndProduct);
     }
 
-    public static bool Apply(Context context)
+    public static void Apply(Context context)
     {
-        List<HideoutProduction>? crafts = context.tables.Hideout.Production.Recipes?.FindAll(craft => IsMultiplied(craft, context.config.misc.craftMultipliers, context));
-
-        if (crafts is null)
-        {
-            context.logger.Error("Failed to fetch hideout crafts");
-            return false;
-        }
-
         var multipliers = context.config.misc.craftMultipliers;
 
-        foreach (var craft in crafts.Where(context.IsFirstChange))
+        foreach (var craft in context.tables.Hideout.Production.Recipes ?? [])
         {
-            if (craft.Count > 0)
-            {
-                craft.Count = ScaleCount(craft.Count, (float)multipliers.amount);
-            }
+            if (!IsMultiplied(craft, multipliers, context) || !context.IsFirstChange(craft)) continue;
+            if (craft.Count > 0) craft.Count = ScaleCount(craft.Count, (float)multipliers.amount);
             craft.ProductionTime *= (float)multipliers.time;
         }
-
-        return true;
-        
     }
 
     //Rounds the final amount rather than the multiplier, and never goes below a single item

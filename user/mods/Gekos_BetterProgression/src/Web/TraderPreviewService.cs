@@ -34,7 +34,7 @@ public class TraderPreviewService
     private readonly Lock running = new();
     private Context live = null!;
     private Context copy = null!;
-    private Dictionary<MongoId, Dictionary<MongoId, int>> baseLevels = new();
+    private readonly Dictionary<MongoId, Dictionary<MongoId, int>> baseLevels = new();
     private List<(HideoutProduction recipe, int level, int count, double seconds)> baseCrafts = [];
 
     //Has to be called before the mod changes anything
@@ -65,9 +65,17 @@ public class TraderPreviewService
             .Where(craft => context.itemHelper.IsOfBaseclass(craft.EndProduct, BaseClasses.AMMO))
             .Select(craft => (craft, craft.Requirements.FirstOrDefault(needed => needed.Type == "Area")?.RequiredLevel ?? 1, craft.Count, craft.ProductionTime)).ToList();
 
-        copy = new Context();
-        copy.PreInitialize(context.itemHelper, context.presetHelper, context.profileHelper, context.hashUtil, context.config, context.advancedConfig, new Silent());
-        copy.PostInitialize(context.tables with { Traders = traders }, context.questConfig, new Silent(), context.localeService);
+        copy = new Context
+        {
+            itemHelper = context.itemHelper,
+            presetHelper = context.presetHelper,
+            profileHelper = context.profileHelper,
+            questConfig = context.questConfig,
+            tables = context.tables with { Traders = traders },
+            config = context.config,
+            advancedConfig = context.advancedConfig,
+            logger = new Silent()
+        };
     }
 
     public List<PreviewOffer> Preview(GekoConfig config)
@@ -75,7 +83,6 @@ public class TraderPreviewService
         lock (running)
         {
             foreach (var (id, levels) in baseLevels) copy.tables.Traders[id].Assort.LoyalLevelItems = new(levels);
-            copy.cache.purchasability.Clear();
             copy.cache.scores.Clear();
 
             var rules = config.algorithmicalRebalancing;
@@ -114,7 +121,7 @@ public class TraderPreviewService
             level,
             baseLevel,
             Utils.IsBarterTrade(offer, trader),
-            Utils.IsQuestLocked(offer, trader, live) || Utils.IsAchievementLocked(offer, trader),
+            Utils.IsQuestLocked(offer, trader) || Utils.IsAchievementLocked(offer, trader),
             trader.Assort.BarterScheme.GetValueOrDefault(offer.Id)?.FirstOrDefault() ?? [],
             baseLevel is null ? null : copy.cache.scores.GetValueOrDefault(offer.Id));
     }

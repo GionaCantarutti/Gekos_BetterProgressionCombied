@@ -1,6 +1,5 @@
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
-using SPTarkov.Server.Core.Models.Enums;
 
 namespace GekosBetterProgression.Changes;
 
@@ -20,19 +19,15 @@ public static class StartingItemChanges
         "6a96adbd3d3dd4f0d102a724"  //Quest items
     ];
 
-    public static bool Apply(Context context)
+    public static void Apply(Context context)
     {
         var removed = context.config.stashProgression.removeStartingItems.Where(id => MongoId.IsValidMongoId(id)).Select(id => new MongoId(id)).ToArray();
-        if (removed.Length == 0) return true;
+        if (removed.Length == 0) return;
 
-        foreach (var edition in context.tables.Templates.Profiles.Values)
+        foreach (var side in Utils.StartingSides(context))
         {
-            foreach (var side in new[] { edition.Bear, edition.Usec })
-            {
-                if (side?.Character?.Inventory?.Items is { } items) Remove(items, removed, context);
-            }
+            if (side.Character?.Inventory?.Items is { } items) Remove(items, removed, context);
         }
-        return true;
     }
 
     private static void Remove(List<Item> items, MongoId[] removed, Context context)

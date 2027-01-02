@@ -29,29 +29,16 @@ public class AthleticsChanges
 
     public static bool IsEnabled(GekoConfig config) => config.skillChanges.enable && config.skillChanges.athletics.enable;
 
-    public static bool Apply(Context context)
+    public static void Apply(Context context)
     {
-        foreach (var (language, texts) in context.tables.Locales.Global)
+        Utils.ChangeTexts(context, (language, known) =>
         {
-            texts.AddTransformer(locale =>
-            {
-                if (locale is null) return locale;
-
-                foreach (var (key, text) in AthleticsChanges.texts) locale[key] = text;
-                if (language == "en") locale["StrengthDescription"] = STRENGTH_DESCRIPTION;
-
-                return locale;
-            });
-        }
+            foreach (var (key, text) in texts) known[key] = text;
+            if (language == "en") known["StrengthDescription"] = STRENGTH_DESCRIPTION;
+        });
 
         //Some of the starting profiles come with levels in Strength
-        foreach (var edition in context.tables.Templates.Profiles.Values)
-        {
-            StartFromStrength(edition.Usec?.Character?.Skills);
-            StartFromStrength(edition.Bear?.Character?.Skills);
-        }
-
-        return true;
+        foreach (var side in Utils.StartingSides(context)) StartFromStrength(side.Character?.Skills);
     }
 
     /// <summary>

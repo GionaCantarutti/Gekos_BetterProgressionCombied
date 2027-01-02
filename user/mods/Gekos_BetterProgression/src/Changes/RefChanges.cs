@@ -1,15 +1,10 @@
 using SPTarkov.Server.Core.Services.InRaid;
-using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Enums;
 using System.Reflection;
 using SPTarkov.Server.Core.Controllers;
 using SPTarkov.Server.Core.Models.Eft.Game;
-using SPTarkov.Server.Core.Services;
 using SPTarkov.Server.Core.Models.Eft.Match;
-using SPTarkov.Server.Core.DI;
-using SPTarkov.Server.Core.Helpers;
-using SPTarkov.Server.Core.Models.Eft.Profile;
 using SPTarkov.Reflection.Patching;
 using SPTarkov.Server.Core.Constants;
 
@@ -17,67 +12,46 @@ namespace GekosBetterProgression.Changes;
 
 public static class RefChanges
 {
-    public static readonly string REF_TRADER_ID = "6617beeaa9cfa777ca915b7c";
+    public const string REF_TRADER_ID = "6617beeaa9cfa777ca915b7c";
 
-    public static bool Apply(Context context)
+    public static void Apply(Context context)
     {
-        ChangeRefPurchasingOptions(context);
+        var config = context.config.refChanges;
+        var refTrader = context.tables.Traders[REF_TRADER_ID].Base;
 
-        if (context.config.refChanges.refStandingOnKill.enable)
+        if (config.refBuysInGPCoins) refTrader.Currency = CurrencyType.GP;
+        if (config.refOnlyBuysDogtags)
         {
-            GainRefRepOnKillPatch.context = context;
+            refTrader.ItemsBuy!.Category = [];
+            refTrader.ItemsBuy.IdList = Utils.GetDogtagsList(context);
+        }
+        if (config.refAlsoBuysLegaMedals) refTrader.ItemsBuy!.IdList!.Add(ItemTpl.BARTER_LEGA_MEDAL);
+
+        if (config.refStandingOnKill.enable)
+        {
+            GainRefRepOnKillPatch.Context = context;
             new GainRefRepOnKillPatch().Enable();
         }
         new AddSupportForGPTradersPatch().Enable();
-        
-        return true;
-    }
-
-    private static void ChangeRefPurchasingOptions(Context context)
-    {
-        Trader refTrader = context.tables.Traders[REF_TRADER_ID];
-        GekoConfig.RefChanges config = context.config.refChanges;
-
-        if (config.refBuysInGPCoins)
-        {
-            refTrader.Base.Currency = CurrencyType.GP;
-        }
-
-        if (config.refOnlyBuysDogtags)
-        {
-            refTrader.Base.ItemsBuy.Category = new HashSet<MongoId>();
-            refTrader.Base.ItemsBuy.IdList = Utils.GetDogtagsList(context);
-        }
-
-        if (config.refAlsoBuysLegaMedals)
-        {
-            refTrader.Base.ItemsBuy.IdList.Add(ItemTpl.BARTER_LEGA_MEDAL);
-        }
     }
 }
 
-public class AddSupportForGPTradersPatch : AbstractPatch 
+public class AddSupportForGPTradersPatch : AbstractPatch
 {
-    protected override MethodBase GetTargetMethod()
-    {
-        return typeof(TraderController).GetMethod(nameof(TraderController.GetItemPrices));
-    }
+    protected override MethodBase GetTargetMethod() => typeof(TraderController).GetMethod(nameof(TraderController.GetItemPrices))!;
 
     [PatchPostfix]
     static void Postfix(ref GetItemPricesResponse __result)
     {
-        __result.CurrencyCourses["5d235b4d86f7742e017bc88a"] = 7500; // ToDo from Legacy: Configurable?
+        __result.CurrencyCourses![Money.GP] = 7500; // ToDo from Legacy: Configurable?
     }
 }
 
-public class GainRefRepOnKillPatch() : AbstractPatch
+public class GainRefRepOnKillPatch : AbstractPatch
 {
-    public static Context context;
+    public static Context Context = null!;
 
-    protected override MethodBase GetTargetMethod()
-    {
-        return typeof(LocationLifecycleService).GetMethod(nameof(LocationLifecycleService.EndLocalRaidAsync));
-    }
+    protected override MethodBase GetTargetMethod() => typeof(LocationLifecycleService).GetMethod(nameof(LocationLifecycleService.EndLocalRaidAsync))!;
 
     [PatchPostfix]
     static void Postfix(ref Task __result, MongoId sessionId, EndLocalRaidRequestData request)
@@ -90,33 +64,18 @@ public class GainRefRepOnKillPatch() : AbstractPatch
     {
         await original;
 
-        string[] validKilledSides = new string[] { Sides.PmcUsec, Sides.PmcBear };
-        IEnumerable<Victim> pmcKills = request.Results.Profile.Stats.Eft.Victims.Where((victim) => validKilledSides.Contains(victim.Role));
+        if (!Context.profileHelper.GetFullProfile(sessionId).CharacterData!.PmcData!.TradersInfo!.TryGetValue(RefChanges.REF_TRADER_ID, out var refInfo)) return;
 
-        SptProfile fullProfile = context.profileHelper.GetFullProfile(sessionId);
-        if (fullProfile.CharacterData.PmcData.TradersInfo.TryGetValue(RefChanges.REF_TRADER_ID, out var refInfo))
-        {
-            refInfo.Standing += RepByKills(context, pmcKills);
-        }
-    }
-
-    private static double RepByKills(Context context, IEnumerable<Victim> victims)
-    {
-        double totalRep = 0;
-
-        foreach (var victim in victims)
-        {
-            totalRep += RepForKill(victim.Level ?? 0, context.config.refChanges.refStandingOnKill);
-        }
-
-        return totalRep;
+        refInfo.Standing += request.Results!.Profile!.Stats!.Eft!.Victims!
+            .Where(victim => victim.Role is Sides.PmcUsec or Sides.PmcBear)
+            .Sum(victim => RepForKill(victim.Level ?? 0, Context.config.refChanges.refStandingOnKill));
     }
 
     //Neighbouring ranges share their bounds, each kill only counts once and in the highest range it fits
     public static double RepForKill(double level, GekoConfig.RefChanges.RefStandingOnKill config)
     {
         return config.repByKillLevel
-            .Where((range) => level >= range.levelRange[0] && level <= range.levelRange[1])
-            .MaxBy((range) => range.levelRange[0])?.rep ?? 0;
+            .Where(range => level >= range.levelRange[0] && level <= range.levelRange[1])
+            .MaxBy(range => range.levelRange[0])?.rep ?? 0;
     }
 }

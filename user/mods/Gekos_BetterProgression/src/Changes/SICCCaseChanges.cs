@@ -1,48 +1,27 @@
-﻿using SPTarkov.Server.Core.Models.Enums;
 using SPTarkov.Server.Core.Models.Common;
+using SPTarkov.Server.Core.Models.Eft.Common.Tables;
+using SPTarkov.Server.Core.Models.Enums;
 
 namespace GekosBetterProgression.Changes;
 
-public class SICCCaseChanges()
+public static class SICCCaseChanges
 {
-    public static bool Apply(Context context)
+    public static void Apply(Context context)
     {
-        HashSet<MongoId> newFilter = new();
+        var config = context.config.misc.siccBuffs;
 
-        var docsFilter = context.tables.Templates.Items[ItemTpl.CONTAINER_DOCUMENT_CASE].Properties?.Grids?.First().Properties?.Filters?.First().Filter;
-        var SICCFilter = context.tables.Templates.Items[ItemTpl.CONTAINER_SICC].Properties?.Grids?.First().Properties?.Filters?.First().Filter;
+        var allowed = FilterOf(ItemTpl.CONTAINER_SICC, context)?.Filter?.ToHashSet() ?? throw new Exception("the container has no list of what fits in it");
+        if (config.canHoldWhatDocsCan) allowed.UnionWith(FilterOf(ItemTpl.CONTAINER_DOCUMENT_CASE, context)?.Filter ?? []);
+        allowed.UnionWith(config.additionalWhitelistedItems.Select(item => new MongoId(item)));
 
-        if (SICCFilter is null)
+        foreach (var containerId in Utils.WithVariants(ItemTpl.CONTAINER_SICC, context))
         {
-            context.logger.Error("Failed to fetch SICC container filter!");
-            return false;
+            if (FilterOf(containerId, context) is { } filter) filter.Filter = [.. allowed];
         }
+    }
 
-        if (context.config.misc.siccBuffs.canHoldWhatDocsCan)
-        {
-            if (docsFilter is null)
-            {
-                context.logger.Error("Failed to fetch docs container filter!");
-            } else {
-                newFilter.UnionWith(docsFilter);
-            }
-        }
-
-        newFilter.UnionWith(SICCFilter);
-
-        foreach (var item in context.config.misc.siccBuffs.additionalWhitelistedItems)
-        {
-            newFilter.Add((MongoId)item);
-        }
-
-        foreach (var containerId in Utils.WithVariants(ItemTpl.CONTAINER_SICC.ToString(), context))
-        {
-            if (!context.tables.Templates.Items.TryGetValue(containerId, out var template)) continue;
-
-            var gridFilter = template.Properties?.Grids?.FirstOrDefault()?.Properties?.Filters?.FirstOrDefault();
-            if (gridFilter is not null) gridFilter.Filter = new HashSet<MongoId>(newFilter);
-        }
-
-        return true;
+    private static GridFilter? FilterOf(MongoId container, Context context)
+    {
+        return context.tables.Templates.Items.GetValueOrDefault(container)?.Properties?.Grids?.FirstOrDefault()?.Properties?.Filters?.FirstOrDefault();
     }
 }

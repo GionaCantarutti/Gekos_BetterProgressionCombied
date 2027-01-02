@@ -3,26 +3,15 @@
 public class BuildChanges
 {
 
-    public static bool Apply(Context context)
+    public static void Apply(Context context)
     {
-        GekoConfig.HideoutBuildsChanges config = context.config.hideoutBuildsChanges;
+        var requirements = context.tables.Hideout.Areas.SelectMany(area => area.Stages!.Values).SelectMany(stage => stage.Requirements ?? [])
+            .Where(needed => !Utils.IsCurrency(needed.TemplateId) && context.IsFirstChange(needed));
 
-        foreach (var area in context.tables.Hideout.Areas)
+        foreach (var needed in requirements)
         {
-            foreach (var stage in area.Stages.Values)
-            {
-                var nonCurrencyReq = stage.Requirements.FindAll((req) => !Utils.IsCurrency(req.TemplateId) && context.IsFirstChange(req));
-                foreach (var requirement in nonCurrencyReq)
-                {
-                    if (requirement.Count != null && requirement.Count != 0)
-                    {
-                        requirement.Count = ScaleCount(requirement.Count.Value, config);
-                    }
-                }
-            }
+            if (needed.Count is { } count and not 0) needed.Count = ScaleCount(count, context.config.hideoutBuildsChanges);
         }
-
-        return true;
     }
 
     //Only the amount that goes past the threshold is multiplied

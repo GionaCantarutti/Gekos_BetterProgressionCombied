@@ -305,8 +305,7 @@ public partial class EventService(
     /// <summary>The season a character has. Empty if it's the usual one</summary>
     public string SeasonOf(MongoId sessionId)
     {
-        if (!saves.ProfileExists(sessionId) || saves.GetProfile(sessionId).SptData?.ExtensionData?.TryGetValue(CHOSEN_SEASON, out var note) != true) return "";
-        return AllowedSeason(note?.ToString());
+        return saves.ProfileExists(sessionId) ? AllowedSeason(saves.GetProfile(sessionId).ReadNote(CHOSEN_SEASON)?.ToString()) : "";
     }
 
     private string AllowedSeason(string? season) => OfferedSeasons.Any(offered => offered.id == season) ? season! : "";
@@ -337,11 +336,7 @@ public partial class EventService(
 
     public List<string> ChosenBy(MongoId sessionId) => saves.ProfileExists(sessionId) ? ChosenBy(saves.GetProfile(sessionId)) : [];
 
-    public List<string> ChosenBy(SptProfile profile)
-    {
-        if (profile.SptData?.ExtensionData?.TryGetValue(CHOSEN, out var note) != true) return [];
-        return Allowed((note?.ToString() ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries));
-    }
+    public List<string> ChosenBy(SptProfile profile) => Allowed((profile.ReadNote(CHOSEN)?.ToString() ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries));
 
     private List<string> Allowed(IEnumerable<string> events) => events.Where(id => Offered.Any(offered => offered.id == id)).Distinct().Take(MaxEvents).ToList();
 
@@ -361,11 +356,11 @@ public partial class EventService(
 
     public async Task Choose(MongoId sessionId, IEnumerable<string> events, string season)
     {
-        var data = saves.GetProfile(sessionId).SptData ?? throw new Exception("This profile has no character yet");
-        data.ExtensionData ??= [];
-        data.ExtensionData[CHOSEN] = string.Join(',', Allowed(events));
+        var profile = saves.GetProfile(sessionId);
+        if (profile.SptData is null) throw new Exception("This profile has no character yet");
+        profile.WriteNote(CHOSEN, string.Join(',', Allowed(events)));
         //While they can't be picked, what was picked before stays for when they can be again
-        if (OfferedSeasons.Count > 0) data.ExtensionData[CHOSEN_SEASON] = AllowedSeason(season);
+        if (OfferedSeasons.Count > 0) profile.WriteNote(CHOSEN_SEASON, AllowedSeason(season));
         await saves.SaveProfileAsync(sessionId);
     }
 

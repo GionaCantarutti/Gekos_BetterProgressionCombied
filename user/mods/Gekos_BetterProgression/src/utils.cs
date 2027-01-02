@@ -1,25 +1,17 @@
 using SPTarkov.Server.Core.Utils.Json;
-using SPTarkov.Server.Core.Models.Spt.Tables;
 using GekosBetterProgression.AlgoRebalance;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 using SPTarkov.Server.Core.Models.Eft.Hideout;
 using SPTarkov.Server.Core.Models.Enums;
 using static GekosBetterProgression.AdvancedConfig;
-//using gekosbetterprogression.AlgoRebalancing.Types;
 
 namespace GekosBetterProgression;
 
 public static class Utils
 {
-    public static readonly HashSet<string> Currencies = new()
-    {
-        "5449016a4bdc2d6f028b456f", // Roubles
-        "5696686a4bdc2da3298b456a", // Dollars
-        "569668774bdc2da2298b4568", // Euros
-        "5d235b4d86f7742e017bc88a", // GP Coin
-        "6656560053eaaa7a23349c86"  // Lega Medal
-    };
+    //GP coins and Lega medals count as money here, even though the game doesn't see them that way
+    private static readonly HashSet<MongoId> CURRENCIES = [Money.ROUBLES, Money.DOLLARS, Money.EUROS, Money.GP, ItemTpl.BARTER_LEGA_MEDAL];
 
     // ---------------------------------------------
     // VARIANTS
@@ -28,63 +20,22 @@ public static class Utils
     //The given container followed by all of its variants listed in the config
     public static IEnumerable<string> WithVariants(string containerId, Context context)
     {
-        yield return containerId;
-
-        if (context.config.containerVariants is not null
-            && context.config.containerVariants.TryGetValue(containerId, out var variants))
-        {
-            foreach (var variant in variants)
-            {
-                if (variant != containerId) yield return variant;
-            }
-        }
+        return context.config.containerVariants?.GetValueOrDefault(containerId) is { } variants ? variants.Prepend(containerId).Distinct() : [containerId];
     }
 
     // ---------------------------------------------
     // DOGTAGS
     // ---------------------------------------------
 
+    //A few items that aren't dogtags have this set as well, but to false
     public static HashSet<MongoId> GetDogtagsList(Context context)
     {
-        HashSet<MongoId> list = new();
-
-        foreach (var kvp in context.tables.Templates.Items)
-        {
-            // for some reason apollo and malboro cigs have dogtagqualities set, but false
-            // nullables are good for programming yes yes
-            if (kvp.Value.Properties?.DogTagQualities != null && kvp.Value.Properties.DogTagQualities == true)
-            {
-                list.Add(kvp.Key);
-            }
-        }
-
-        return list;
+        return context.tables.Templates.Items.Where(item => item.Value.Properties?.DogTagQualities == true).Select(item => item.Key).ToHashSet();
     }
 
     // ---------------------------------------------
     // TRADES
     // ---------------------------------------------
-
-    public static List<(Trader trader, Item trade)> FindTrades(string itemId, Context context)
-    {
-        List<(Trader, Item)> found = new();
-
-        foreach (var trader in context.tables.Traders.Values)
-        {
-            if (trader.Assort == null)
-                continue;
-
-            foreach (var trade in trader.Assort.Items)
-            {
-                if (trade.Template == itemId)
-                {
-                    found.Add((trader, trade));
-                }
-            }
-        }
-
-        return found;
-    }
 
     //True for items that are sold on their own, false for the parts that come along with them
     public static bool IsOffer(Item item)
@@ -94,7 +45,7 @@ public static class Utils
 
     public static bool IsCurrency(MongoId template)
     {
-        return Currencies.Contains(template);
+        return CURRENCIES.Contains(template);
     }
 
     public static List<string> GetDefaultAttachments(string weaponId, Context context)
@@ -112,213 +63,6 @@ public static class Utils
 
         return context.cache.defaultBuilds.TryGetValue(weaponId, out var parts) ? parts : new();
     }
-
-    // ---------------------------------------------
-    // ATTACHMENTS
-    // ---------------------------------------------
-
-    public static List<Item> UnrollAttachments(Item item, List<Item> assort, Context context)
-    {
-
-        if (context.cache.attachments.TryGetValue(item.Id.ToString(), out var cached))
-        {
-            return cached;
-        }
-
-        List<Item> attachments = new();
-
-        var children = assort
-            .Where(x =>
-            {
-                var pid = x.ParentId.ToString();
-                var iid = item.Id.ToString();
-                return !string.IsNullOrEmpty(pid) && pid == iid && x.Template != item.Template;
-            })
-            .ToList();
-
-        attachments.AddRange(children);
-
-        foreach (var att in children)
-        {
-            attachments.AddRange(UnrollAttachments(att, assort, context));
-        }
-
-        context.cache.attachments[item.Id.ToString()] = attachments;
-        return attachments;
-    }
-
-    public static bool ContainsAttachment(Item item, List<Item> assort, string attachmentId, Context context)
-    {
-        if (!context.tables.Templates.Items.TryGetValue(item.Template, out var template))
-        {
-            // Warn only once per missing template to avoid flooding logs when other mods reference
-            // non-existent items repeatedly.
-            if (!context.cache.missingTemplateWarned.Contains(item.Template))
-            {
-                context.cache.missingTemplateWarned.Add(item.Template);
-                context.logger.Warning(
-                    $"Trader item {item.Id} with table ID {item.Template} couldn't be found in the tables!"
-                );
-            }
-        }
-        else
-        {
-            if (template.Properties?.Slots == null || !template.Properties.Slots.Any())
-            {
-                return false;
-            }
-        }
-
-        return UnrollAttachments(item, assort, context)
-            .Any(x => x.Template == attachmentId);
-    }
-
-    // ---------------------------------------------
-    // INDEXING
-    // ---------------------------------------------
-
-    
-    public static Dictionary<string, ChangedItem> IndexById(
-        Dictionary<int, List<ChangedItem>> byTier)
-    {
-        Dictionary<string, ChangedItem> byId = new();
-
-        foreach (var items in byTier.Values)
-        {
-            foreach (var item in items)
-            {
-                byId[item.trade.Id.ToString()] = item;
-            }
-        }
-
-        return byId;
-    }
-    
-
-    // ---------------------------------------------
-    // PURCHASABILITY
-    // ---------------------------------------------
-
-    
-    public static bool CanBePurchased(
-        string itemId,
-        bool excludeBarters,
-        bool excludeQuestlocks,
-        int tierCutoff,
-        List<string> skip,
-        Dictionary<string, ChangedItem> tierOverrides,
-        Context context)
-    {
-        //The offer that proved it might be one the caller wants to ignore, like the gun whose own parts are being checked
-        if (context.cache.purchasability.TryGetValue(itemId, out var cached)
-            && cached.loyalty <= tierCutoff
-            && !skip.Contains(cached.offer))
-        {
-            return true;
-        }
-
-        foreach (var trader in context.tables.Traders.Values)
-        {
-            if (trader.Assort == null)
-                continue;
-
-            foreach (var trade in trader.Assort.Items)
-            {
-                int loyalty;
-                var tradeKey = trade.Id.ToString();
-
-                // Skip trades which reference table templates that don't exist.
-                if (string.IsNullOrEmpty(trade.Template) || !context.tables.Templates.Items.ContainsKey(trade.Template))
-                {
-                    if (!context.cache.missingTemplateWarned.Contains(trade.Template))
-                    {
-                        context.cache.missingTemplateWarned.Add(trade.Template);
-                        context.logger.Warning($"Trader item {trade.Id} from trader {trader.Base.Name} ({trader.Base.Id}) with table ID {trade.Template} couldn't be found in the tables!");
-                    }
-                    continue;
-                }
-
-                if (tierOverrides.ContainsKey(tradeKey))
-                {
-                    loyalty = LoyaltyFromScore(tierOverrides[tradeKey].score.Value, context.config.algorithmicalRebalancing.clampToMaxLevel, context);
-                }
-                else
-                {
-                    if (!trader.Assort.LoyalLevelItems.TryGetValue(tradeKey, out loyalty))
-                    {
-                        //ToDo: If loyalty mapping was not found directly it could be an attachment for an item for sale, check parent recursively.
-                        //      For now we just consider the item as not for sale and continue.
-                        //      Careful to also then change the whole infrastructure to account for the fact that this function might find the attachments on the very
-                        //      gun we're dissecting to tell if it has any advanced attachments
-                        continue;
-                    }
-                }
-
-                if (LoyaltyFromScore(
-                        loyalty,
-                        context.config.algorithmicalRebalancing.clampToMaxLevel,
-                        context)
-                    > tierCutoff)
-                {
-                    continue;
-                }
-
-                bool match =
-                    trade.Template == itemId &&
-                    trader.Assort.BarterScheme.ContainsKey(trade.Id)
-                    || ContainsAttachment(trade, trader.Assort.Items, itemId, context);
-
-                if (!match)
-                    continue;
-
-                if (excludeBarters && IsBarterTrade(trade, trader)) continue;
-                if (excludeQuestlocks && IsQuestLocked(trade, trader, context)) continue;
-                if (skip.Contains(trade.Id)) continue;
-
-                if (!context.cache.purchasability.TryGetValue(itemId, out var known) || loyalty < known.loyalty)
-                {
-                    context.cache.purchasability[itemId] = (loyalty, tradeKey);
-                }
-
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    public static bool CanAllAttachmentsBePurchased(
-        Item item,
-        List<Item> assort,
-        bool excludeBarters,
-        bool excludeQuestlocks,
-        int tierCutoff,
-        List<string> skip,
-        Dictionary<string, ChangedItem> tierOverrides,
-        Context context)
-    {
-        var attachments = UnrollAttachments(item, assort, context);
-
-        foreach (var att in attachments)
-        {
-            if (skip.Contains(att.Template)) continue;
-
-            if (!CanBePurchased(
-                    att.Template,
-                    excludeBarters,
-                    excludeQuestlocks,
-                    tierCutoff,
-                    new() { item.Id },
-                    tierOverrides,
-                    context))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-    
 
     // ---------------------------------------------
     // QUEST / HIDEOUT
@@ -345,24 +89,7 @@ public static class Utils
         }
     }
 
-    public static void LockBehindQuest(
-        Context context,
-        string traderId,
-        string trade,
-        string itemId,
-        QuestLock questLock)
-    {
-        LockBehindQuest(context, traderId, trade, questLock.quest, itemId, questLock.rewardId, questLock.targetId);
-    }
-
-    public static void LockBehindQuest(
-        Context context,
-        string traderId,
-        string trade,
-        string lockQuest,
-        string itemId,
-        string rewardId,
-        string targetId)
+    public static void LockBehindQuest(Context context, string traderId, string trade, string itemId, QuestLock questLock)
     {
         var trader = context.tables.Traders[traderId];
 
@@ -372,30 +99,18 @@ public static class Utils
             return;
         }
 
-        if (!trader.QuestAssort.TryGetValue("success", out var successLocks) || successLocks is null)
-        {
-            successLocks = new();
-            trader.QuestAssort["success"] = successLocks;
-        }
-        successLocks[trade] = lockQuest;
+        if (trader.QuestAssort.GetValueOrDefault("success") is not { } successLocks) trader.QuestAssort["success"] = successLocks = new();
+        successLocks[trade] = questLock.quest;
 
-        var rewards = context.tables.Templates.Quests[lockQuest].Rewards?["Success"];
-
+        var rewards = context.tables.Templates.Quests[questLock.quest].Rewards?["Success"];
         rewards?.Add(new Reward
         {
             Type = RewardType.AssortmentUnlock,
             Index = rewards.Count,
             TraderId = new StringOrInt(traderId),
-            Target = targetId,
-            Items = new()
-            {
-                new Item
-                {
-                    Id = targetId,
-                    Template = itemId
-                }
-            },
-            Id = rewardId
+            Target = questLock.targetId,
+            Items = [new Item { Id = questLock.targetId, Template = itemId }],
+            Id = questLock.rewardId
         });
     }
 
@@ -416,32 +131,40 @@ public static class Utils
     // LOCALES
     // ---------------------------------------------
 
-    public static void AddToLocale(Context context, string id, CustomLocale customLocale)
+    /// <summary>
+    /// Changes the texts of every language, the one the game is set to can be different from the one of the server.
+    /// They're only loaded when needed and can be loaded again at any time, so this is called for each of them whenever that happens
+    /// </summary>
+    public static void ChangeTexts(Context context, Action<string, Dictionary<string, string>> change)
     {
-        AddToLocale(context, id, customLocale.Name, customLocale.ShortName, customLocale.Description);
-    }
-
-    public static void AddToLocale(
-        Context context,
-        string id,
-        string name,
-        string shortname,
-        string description)
-    {
-        // Every language, the one the game is set to can be different from the one of the server
-        foreach (var language in context.tables.Locales.Global.Values)
+        foreach (var (language, lazyTexts) in context.tables.Locales.Global)
         {
-            language.AddTransformer(locale =>
+            lazyTexts.AddTransformer(texts =>
             {
-                if (locale is null) return locale;
-
-                locale[$"{id} Name"] = name;
-                locale[$"{id} ShortName"] = shortname;
-                locale[$"{id} Description"] = description;
-
-                return locale;
+                if (texts is not null) change(language, texts);
+                return texts;
             });
         }
+    }
+
+    public static void AddToLocale(Context context, string id, string name, string shortName, string description)
+    {
+        ChangeTexts(context, (_, texts) =>
+        {
+            texts[$"{id} Name"] = name;
+            texts[$"{id} ShortName"] = shortName;
+            texts[$"{id} Description"] = description;
+        });
+    }
+
+    // ---------------------------------------------
+    // STARTING PROFILES
+    // ---------------------------------------------
+
+    /// <summary>What new characters start with, for both sides of every edition of the game</summary>
+    public static IEnumerable<TemplateSide> StartingSides(Context context)
+    {
+        return context.tables.Templates.Profiles.Values.SelectMany(edition => new[] { edition.Bear, edition.Usec }).OfType<TemplateSide>();
     }
 
     // ---------------------------------------------
@@ -473,7 +196,7 @@ public static class Utils
             return false;
 
         if (c.devideNicheByQuestLock &&
-            IsQuestLocked(a, aTrader, context) != IsQuestLocked(b, bTrader, context))
+            IsQuestLocked(a, aTrader) != IsQuestLocked(b, bTrader))
             return false;
 
         return true;
@@ -485,8 +208,7 @@ public static class Utils
 
     public static int LoyaltyFromScore(double score, bool capToMax, Context context)
     {
-        int max = capToMax ? 4 : 999;
-        return Math.Max(1, Math.Min(max, Round(score, context.config.algorithmicalRebalancing.scoreRounding)));
+        return Math.Clamp(Round(score, context.config.algorithmicalRebalancing.scoreRounding), 1, capToMax ? 4 : 999);
     }
 
     private static int Round(double score, ScoreRounding rounding)
@@ -517,64 +239,22 @@ public static class Utils
 
     public static bool IsBarterTrade(Item trade, Trader trader)
     {
-        if (!trader.Assort.BarterScheme.TryGetValue(trade.Id, out var schemes))
-            return false;
-
-        foreach (var group in schemes)
-        {
-            foreach (var ask in group)
-            {
-                if (!Currencies.Contains(ask.Template))
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+        return trader.Assort.BarterScheme.TryGetValue(trade.Id, out var schemes) && schemes.Any(asks => asks.Any(ask => !IsCurrency(ask.Template)));
     }
 
-    public static bool IsQuestLocked(
-        Item trade,
-        Trader trader,
-        Context context)
-    {
-        return IsLockedByAny(QuestLockStates, trade, trader);
-    }
+    public static bool IsQuestLocked(Item trade, Trader trader) => IsLockedByAny(QuestLockStates, trade, trader);
 
     //Some offers are locked behind an achievement instead of a quest, the game lists them together with the quest locks
-    public static bool IsAchievementLocked(Item trade, Trader trader)
-    {
-        return IsLockedByAny(AchievementLockStates, trade, trader);
-    }
+    public static bool IsAchievementLocked(Item trade, Trader trader) => IsLockedByAny(AchievementLockStates, trade, trader);
 
+    //Some modded traders don't define all of these lists
     private static bool IsLockedByAny(string[] states, Item trade, Trader trader)
     {
-        if (trader.QuestAssort is null) return false;
-
-        //Some modded traders don't define all of these lists, each one has to be checked on its own
-        foreach (var state in states)
-        {
-            if (trader.QuestAssort.TryGetValue(state, out var locks) && locks is not null && locks.ContainsKey(trade.Id))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return trader.QuestAssort is { } locks && states.Any(state => locks.GetValueOrDefault(state)?.ContainsKey(trade.Id) == true);
     }
 
     private static readonly string[] QuestLockStates = ["success", "started", "fail"];
     private static readonly string[] AchievementLockStates = ["achievement"];
-
-    // ---------------------------------------------
-    // PATHS
-    // ---------------------------------------------
-
-    public static string GetModFolder()
-    {
-        return System.IO.Path.Combine(AppContext.BaseDirectory, "..");
-    }
 
     // ---------------------------------------------
     // FIREMODE
@@ -582,51 +262,12 @@ public static class Utils
 
     public static string BestFiremode(TemplateItem item)
     {
-        return PickBestFiremode(
-            item.Properties.WeapFireType.ToArray<string>(),
-            (item.Properties.BoltAction ?? false) || (!item.Properties.CanQueueSecondShot ?? false));
-    }
+        var modes = item.Properties!.WeapFireType ?? [];
+        bool isManual = item.Properties.BoltAction == true || item.Properties.CanQueueSecondShot == false;
 
-    public static string PickBestFiremode(
-        string[] modes,
-        bool isManual)
-    {
-        if (modes == null)
-            return "";
-
-        Dictionary<string, int> ranks = new()
-        {
-            ["none"] = -9999,
-            ["manual"] = 0,
-            ["doublet"] = 1,
-            ["semiauto"] = 1,
-            ["doubleaction"] = 1,
-            ["single"] = isManual ? -100 : 1,
-            ["burst"] = 2,
-            ["fullauto"] = 3
-        };
-
-        string best = "none";
-
-        foreach (var mode in modes)
-        {
-            if (ranks[best] < ranks[mode])
-            {
-                best = mode;
-            }
-        }
-
-        if (isManual && ranks[best] < ranks["manual"])
-        {
-            best = "manual";
-        }
-
-        if (best == "manual" || best == "pumpaction" || (isManual && best == "single"))
-            return "manual";
-
-        if (best == "single" || best == "doubleaction" || best == "doublet")
-            return "semiauto";
-
-        return best;
+        if (modes.Contains("fullauto")) return "fullauto";
+        if (modes.Contains("burst")) return "burst";
+        if (modes.Any(mode => mode is "semiauto" or "doublet" or "doubleaction" || (mode == "single" && !isManual))) return "semiauto";
+        return isManual || modes.Contains("manual") ? "manual" : "none";
     }
 }

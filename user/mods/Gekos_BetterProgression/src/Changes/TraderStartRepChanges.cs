@@ -1,34 +1,20 @@
-using SPTarkov.Server.Core.Models.Eft.Common.Tables;
-
 namespace GekosBetterProgression.Changes;
 
 public static class TraderStartRepChanges
-{ 
-    public static bool Apply(Context context)
+{
+    public static void Apply(Context context)
     {
         var config = context.config.overrideInitialStanding;
 
-        foreach (KeyValuePair<string, ProfileSides> item in context.tables.Templates.Profiles)
+        foreach (var side in Utils.StartingSides(context))
         {
-            foreach (var template in new TemplateSide[] { item.Value.Bear, item.Value.Usec })
+            var standing = side.Trader!.InitialStanding!;
+            if (config.changeDefault)
             {
-                if (config.changeDefault)
-                {
-                    template.Trader.InitialStanding["default"] = config.defaultOverride;
-
-                    foreach (var traderId in context.tables.Traders.Keys)
-                    {
-                        template.Trader.InitialStanding[traderId] = config.defaultOverride;
-                    }
-                }
-
-                foreach (var traderStanding in config.individualOverrides)
-                {
-                    template.Trader.InitialStanding[traderStanding.Key] = traderStanding.Value;
-                }
+                standing["default"] = config.defaultOverride;
+                foreach (var trader in context.tables.Traders.Keys) standing[trader] = config.defaultOverride;
             }
+            foreach (var (trader, value) in config.individualOverrides) standing[trader] = value;
         }
-
-        return true;
     }
 }

@@ -5,7 +5,7 @@ public static class FleaLevelChanges
     //Categories and items from this level on are never meant to be traded, the game uses 99
     private const int NEVER_UNLOCKS = 80;
 
-    public static bool Apply(Context context)
+    public static void Apply(Context context)
     {
         var config = context.config.fleaMarketChanges;
         var ragfair = context.tables.Globals.Configuration.RagFair;
@@ -15,7 +15,7 @@ public static class FleaLevelChanges
         int shift = level - (context.svm?.FleaLevelBefore ?? (int)ragfair.MinUserLevel);
         ragfair.MinUserLevel = level;
 
-        if (shift == 0 && config.categoriesUnlockLater) return true;
+        if (shift == 0 && config.categoriesUnlockLater) return;
 
         int NewLevel(int level) => ShiftLevel(level, shift, config);
 
@@ -28,8 +28,6 @@ public static class FleaLevelChanges
         {
             if (item.Properties?.RagfairLevelToTrade is not null) item.Properties.RagfairLevelToTrade = NewLevel((int)item.Properties.RagfairLevelToTrade);
         }
-
-        return true;
     }
 
     public static int ShiftLevel(int level, int shift, GekoConfig.FleaMarketChanges config)

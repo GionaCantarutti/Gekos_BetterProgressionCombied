@@ -19,7 +19,6 @@ public record NamedId(string Id, string Name, string Detail);
 [Injectable(InjectionType.Singleton)]
 public partial class NameService(Context context, LocaleService localeService, Seasons.SeasonalCharacterMod seasonalCharacter, SPTarkov.Server.Core.Models.Spt.Tables.SeasonTable seasons, IReadOnlyList<SPTarkov.Server.Core.Models.Spt.Mod.SptMod> mods, BotConfig bots)
 {
-    private const string SECURE_CONTAINER = "5448bf274bdc2dfc2f8b456a";
     private static readonly string[] FIRE_MODES = ["manual", "semiauto", "burst", "fullauto"];
 
     //The ones that are known by something else than their size
@@ -69,7 +68,7 @@ public partial class NameService(Context context, LocaleService localeService, S
             string name = Text($"{id} Name") ?? item.Name ?? id;
             Add(id, name, id, IdKind.Item, IdKind.ItemOrCategory);
             if (item.Properties?.Grids?.Any() == true) Add(id, name, id, IdKind.Container);
-            if (item.Parent == SECURE_CONTAINER) Add(id, name, id, IdKind.SecureContainer);
+            if (item.Parent == BaseClasses.MOB_CONTAINER) Add(id, name, id, IdKind.SecureContainer);
 
             if (item.Properties?.WeapClass is { Length: > 0 } weaponClass && context.itemHelper.IsOfBaseclass(id, BaseClasses.WEAPON))
             {

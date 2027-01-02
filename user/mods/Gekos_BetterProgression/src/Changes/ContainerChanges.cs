@@ -2,7 +2,7 @@ namespace GekosBetterProgression.Changes;
 
 internal class ContainerChanges()
 {
-    public static bool Apply(Context context)
+    public static void Apply(Context context)
     {
         foreach (KeyValuePair<string, int[]> item in context.config.misc.containerSizeChanges.changes)
         {
@@ -31,7 +31,5 @@ internal class ContainerChanges()
                 containerProps.CellsV = item.Value[1];
             }
         }
-
-        return true;
     }
 }

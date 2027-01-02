@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Eft.Common;
 
@@ -55,10 +53,7 @@ public static class OwnModifiers
     public static bool Has(PmcData? pmc, OwnModifier modifier) => pmc?.SeasonalPerks?.Contains(modifier.Id) == true;
 
     //Looks like one of the game's own IDs and is always the same for the same modifier
-    public static MongoId IdOf(string key)
-    {
-        return new MongoId(Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes("gekosbetterprogression:" + key)))[..24]);
-    }
+    public static MongoId IdOf(string key) => Ids.From("gekosbetterprogression:" + key);
 
     private static string Count(int count, string what) => count == 1 ? $"one {what}" : $"{count} {what}s";
     private static string Levels(int levels) => levels == 1 ? "one loyalty level" : $"{levels} loyalty levels";

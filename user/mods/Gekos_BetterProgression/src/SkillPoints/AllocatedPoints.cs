@@ -39,14 +39,13 @@ public class AllocatedPoints(Context context, SaveServer saves)
         var profile = saves.GetProfile(session);
         if (profile.SptData is null || profile.CharacterData?.PmcData?.Id?.ToString() is not { } character) return;
 
-        profile.SptData.ExtensionData ??= [];
-        profile.SptData.ExtensionData[ALLOCATED] = new Saved(character, points);
+        profile.WriteNote(ALLOCATED, new Saved(character, points));
         Remember(character, points);
     }
 
     public static void Load(SptProfile profile)
     {
-        if (profile.SptData?.ExtensionData?.TryGetValue(ALLOCATED, out var raw) != true || raw is null) return;
+        if (profile.ReadNote(ALLOCATED) is not { } raw) return;
         var saved = raw as Saved ?? JsonSerializer.Deserialize<Saved>(raw is JsonElement json ? json.GetRawText() : raw.ToString()!);
         if (saved?.points is not null) Remember(saved.character, saved.points);
     }
@@ -54,7 +53,9 @@ public class AllocatedPoints(Context context, SaveServer saves)
     private static void Remember(string character, Dictionary<string, int> points)
     {
         //Skills of other mods that the server doesn't know aren't used by it either
-        known[character] = points.Where(skill => skill.Value > 0 && Enum.TryParse<SkillTypes>(skill.Key, out _)).ToDictionary(skill => Enum.Parse<SkillTypes>(skill.Key), skill => skill.Value);
+        known[character] = points.Where(skill => skill.Value > 0)
+            .Select(skill => (isKnown: Enum.TryParse<SkillTypes>(skill.Key, out var id), id, skill.Value))
+            .Where(skill => skill.isKnown).ToDictionary(skill => skill.id, skill => skill.Value);
     }
 
     /// <summary>The same character with the levels it has in the game. Only meant for reading</summary>

@@ -31,23 +31,27 @@ public class Score
 /// <summary>How the loyalty level of an offer was decided. IsFixed is for levels set by hand, which skip the calculation</summary>
 public record ScoredOffer(Score Score, bool IsFixed);
 
-public class ChangedItem
+/// <summary>An offer that's about to get a new loyalty level</summary>
+public class ChangedItem(Item trade, Score score, Trader trader, bool isWeapon = false, bool logChange = false)
 {
-    public Item trade;
-    public Score score;
-    public Trader trader;
-    public bool logChange;
-    public bool isWeapon;
+    public readonly Item trade = trade;
+    public readonly Score score = score;
+    public readonly Trader trader = trader;
+    public readonly bool isWeapon = isWeapon;
+    public readonly bool logChange = logChange;
 
     //How much of the score comes from the way this specific offer is sold, see Core.AddOfferAdjustments
     public double offerAdjustment;
-    
-    public ChangedItem(Item _trade, Score _score, Trader _trader, bool _logChange, bool _isWeapon)
+}
+
+/// <summary>The offers that are about to change, by the loyalty level they're going to have</summary>
+public class ChangesByLevel : Dictionary<int, List<ChangedItem>>
+{
+    public void Add(int level, ChangedItem change)
     {
-        this.trade = _trade;
-        this.score = _score;
-        this.trader = _trader;
-        this.logChange = _logChange;
-        this.isWeapon = _isWeapon;
+        if (!TryGetValue(level, out var changes)) this[level] = changes = [];
+        changes.Add(change);
     }
+
+    public Dictionary<string, ChangedItem> ById() => Values.SelectMany(changes => changes).ToDictionary(change => (string)change.trade.Id);
 }

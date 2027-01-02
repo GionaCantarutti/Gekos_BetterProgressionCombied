@@ -1,3 +1,4 @@
+using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Enums;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 using SPTarkov.Server.Core.Models.Eft.Hideout;
@@ -6,11 +7,18 @@ namespace GekosBetterProgression.AlgoRebalance;
 
 public static class Ammo
 {
-    public static Score CalculateAmmoLoyalty(Item item, Context context)
+    /// <summary>The item itself if it's ammo, or what's inside if it's a box of it. Null for everything else</summary>
+    public static TemplateItem? SoldAs(TemplateItem item, Context context)
     {
-        var itemTemplate = context.tables.Templates.Items[item.Template];
-        return ScoreAmmo(itemTemplate, context);
+        if (context.itemHelper.IsOfBaseclass(item.Id, BaseClasses.AMMO)) return item;
+        if (!context.itemHelper.IsOfBaseclass(item.Id, BaseClasses.AMMO_BOX)) return null;
+        if (InBox(item.Properties) is { } inside && context.tables.Templates.Items.TryGetValue(inside, out var ammo)) return ammo;
+
+        context.logger.Warning($"Could not tell what ammo is inside the ammo box {item.Id}, leaving it where it is");
+        return null;
     }
+
+    public static MongoId? InBox(TemplateItemProperties? box) => box?.StackSlots?.FirstOrDefault()?.Properties?.Filters?.FirstOrDefault()?.Filter?.FirstOrDefault();
 
     public static Score ScoreAmmo(TemplateItem itemTemplate, Context context)
     {

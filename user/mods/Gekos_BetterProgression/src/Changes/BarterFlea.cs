@@ -49,7 +49,7 @@ public static class BarterFlea
     public static bool CanBarter { get; private set; }
 
     //Has to run before FleaChanges, which marks almost everything as not tradable on the flea market
-    public static bool Apply(Context context, RagfairConfig ragfairConfig, RagfairPriceService ragfairPriceService, RandomUtil randomUtil, bool hasBetterFlea)
+    public static void Apply(Context context, RagfairConfig ragfairConfig, RagfairPriceService ragfairPriceService, RandomUtil randomUtil, bool hasBetterFlea)
     {
         Prepare(context, ragfairConfig, ragfairPriceService, randomUtil);
         if (!CanBarter) throw new Exception("There are no items that barters could ask for");
@@ -100,8 +100,6 @@ public static class BarterFlea
                 if (!context.itemHelper.IsOfBaseclasses(id, offered)) item.Properties.CanSellOnRagfair = false;
             }
         }
-
-        return true;
     }
 
     private static List<MongoId> RequestableItems(Context context, RagfairConfig ragfairConfig)

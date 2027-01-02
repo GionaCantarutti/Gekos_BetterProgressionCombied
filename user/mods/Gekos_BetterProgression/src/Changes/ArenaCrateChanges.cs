@@ -8,7 +8,6 @@ using SPTarkov.Server.Core.Models.Eft.Common;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 using SPTarkov.Server.Core.Models.Eft.Hideout;
 using SPTarkov.Server.Core.Models.Eft.Inventory;
-using SPTarkov.Server.Core.Models.Eft.ItemEvent;
 using SPTarkov.Server.Core.Models.Enums;
 using SPTarkov.Server.Core.Servers;
 
@@ -41,7 +40,7 @@ public static class ArenaCrateChanges
     /// The game decides what can be done with an item by what kind of item it is. Making locked crates the same kind as unlocked ones
     /// gives them the action that opens them, and the server then treats them as if they had been unlocked
     /// </summary>
-    public static bool ApplyInstantUnlock(Context context)
+    public static void ApplyInstantUnlock(Context context)
     {
         var items = context.tables.Templates.Items;
 
@@ -68,7 +67,6 @@ public static class ArenaCrateChanges
         }
 
         new OpenLockedCratePatch().Enable();
-        return true;
     }
 
     /// <summary>Crafts that are still running need their recipe to finish, so those stay until the next time the server starts</summary>

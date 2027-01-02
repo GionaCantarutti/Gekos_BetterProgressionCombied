@@ -29,26 +29,10 @@ public static class Magazines
         var magazineOffers = new List<(Item offer, Trader trader)>();
         var weaponOffers = new List<(Item offer, int level)>();
 
-        foreach (var trader in context.tables.Traders.Values)
+        foreach (var (offer, trader) in Core.Offers(context))
         {
-            if (trader?.Base is null || trader.Assort?.Items is null || trader.Assort.LoyalLevelItems is null) continue;
-            if (cfg.excludeTraders.Contains(trader.Base.Id)) continue;
-
-            foreach (var offer in trader.Assort.Items)
-            {
-                if (!Utils.IsOffer(offer) || !context.tables.Templates.Items.ContainsKey(offer.Template)) continue;
-
-                if (context.itemHelper.IsOfBaseclass(offer.Template, BaseClasses.MAGAZINE))
-                {
-                    magazineOffers.Add((offer, trader));
-                }
-                else if (context.itemHelper.IsOfBaseclass(offer.Template, BaseClasses.WEAPON)
-                    && !context.itemHelper.IsOfBaseclass(offer.Template, BaseClasses.SPECIAL_WEAPON)
-                    && trader.Assort.LoyalLevelItems.TryGetValue(offer.Id, out var level))
-                {
-                    weaponOffers.Add((offer, level));
-                }
-            }
+            if (context.itemHelper.IsOfBaseclass(offer.Template, BaseClasses.MAGAZINE)) magazineOffers.Add((offer, trader));
+            else if (Core.IsWeapon(offer.Template, context) && trader.Assort.LoyalLevelItems.TryGetValue(offer.Id, out var level)) weaponOffers.Add((offer, level));
         }
 
         var capacities = new Dictionary<string, int>();
@@ -149,8 +133,7 @@ public static class Magazines
             score.Add("Better than others of its size", shifted - initialScore);
             Core.AddTradeAdjustments(score, offer, trader, context);
 
-            bool clamp = cfg.clampToMaxLevel
-                || (cfg.forceClampingOfQuestlockedItems && Utils.IsQuestLocked(offer, trader, context));
+            bool clamp = Core.IsCapped(offer, trader, context);
 
             if (context.config.dev.logMagazineLevels)
             {

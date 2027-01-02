@@ -63,7 +63,7 @@ public class ChangeSteps(
             "Failed to make the flea market barter only!");
 
         //Has to come before the flea market is disabled, for the same reason as the barter only one
-        RunIf(cfg.seasonModifiers.enable && !cfg.fleaMarketChanges.barterOnly.enable, flea, () => { BarterFlea.Prepare(context, ragfairConfig, ragfairPriceService, randomUtil); return true; },
+        RunIf(cfg.seasonModifiers.enable && !cfg.fleaMarketChanges.barterOnly.enable, flea, () => BarterFlea.Prepare(context, ragfairConfig, ragfairPriceService, randomUtil),
             null, "Failed to work out what barters can ask for!");
 
         RunIf(cfg.fleaMarketChanges.disableFleaMarket, flea, () => FleaChanges.Apply(context, ragfairConfig),
@@ -145,7 +145,7 @@ public class ChangeSteps(
             "Applying changes to Ref item purchasing...",
             "Failed to apply changes to Ref item purchasing!");
 
-        RunIf(cfg.misc.enableExtraQuestRewards, order.quests, () => AdditionalQuestRewardChanges.Apply(context),
+        RunIf(cfg.misc.enableExtraQuestRewards, order.quests, () => Utils.ApplyAdditionalQuestRewards(context, context.advancedConfig.additionalQuestRewards),
             "Adding additional quest rewards...",
             "Failed to add additional quest rewards!");
 
@@ -169,7 +169,7 @@ public class ChangeSteps(
         });
     }
 
-    private void RunIf(bool condition, LoadMoment when, Func<bool> action, string? progressMessage, string failMessage)
+    private void RunIf(bool condition, LoadMoment when, Action action, string? progressMessage, string failMessage)
     {
         if (!condition || when != now) return;
 
@@ -181,12 +181,7 @@ public class ChangeSteps(
         catch (Exception ex)
         {
             context.logger.Error(failMessage);
-
-            if (context.config.dev.showFullError)
-            {
-                context.logger.Error($"Error Details: {ex.Message}");
-                context.logger.Error($"Stack Trace:\n{ex.StackTrace}");
-            }
+            if (context.config.dev.showFullError) context.logger.Error($"Error Details: {ex}");
         }
     }
 }

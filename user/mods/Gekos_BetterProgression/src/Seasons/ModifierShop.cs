@@ -60,7 +60,7 @@ public class ModifierShop(Context context, SeasonalCharacterMod mod, SeasonTable
     /// <summary>What the character paid for each modifier. The ones that something else took away don't count anymore</summary>
     private static Dictionary<string, Purchase> Bought(SptProfile profile)
     {
-        if (profile.SptData?.ExtensionData?.TryGetValue(BOUGHT, out var note) != true || note?.ToString() is not { Length: > 0 } text) return [];
+        if (profile.ReadNote(BOUGHT)?.ToString() is not { Length: > 0 } text) return [];
         var has = (profile.CharacterData?.PmcData?.SeasonalPerks ?? []).Select(id => id.ToString()).ToHashSet();
         return JsonSerializer.Deserialize<Dictionary<string, Purchase>>(text)!.Where(entry => has.Contains(entry.Key)).ToDictionary();
     }
@@ -73,7 +73,7 @@ public class ModifierShop(Context context, SeasonalCharacterMod mod, SeasonTable
         var pmc = profile.CharacterData?.PmcData;
         var bought = Bought(profile);
         var buying = Config.seasonModifiers.buying;
-        var skillPoints = Config.skillChanges.enable && Config.skillChanges.skillPointsSystem.enable;
+        var skillPoints = SkillPoints.AllocatedPoints.IsEnabled(Config);
 
         var mine = seasons.Perks.Common.Concat(Known).Where(modifier => pmc?.SeasonalPerks?.Contains(modifier.Id) == true).ToList();
         var limiting = Config.seasonModifiers.limitPointsToSkillCaps ? mine : [];
@@ -267,11 +267,7 @@ public class ModifierShop(Context context, SeasonalCharacterMod mod, SeasonTable
         return reply;
     }
 
-    private static void Note(SptProfile profile, Dictionary<string, Purchase> bought)
-    {
-        profile.SptData!.ExtensionData ??= [];
-        profile.SptData.ExtensionData[BOUGHT] = JsonSerializer.Serialize(bought);
-    }
+    private static void Note(SptProfile profile, Dictionary<string, Purchase> bought) => profile.WriteNote(BOUGHT, JsonSerializer.Serialize(bought));
 
     private static JsonObject Error(string why) => new() { ["error"] = why };
 

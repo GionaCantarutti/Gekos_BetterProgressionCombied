@@ -210,11 +210,9 @@ public class SettingsDraft
 
     public bool IsDirty => !Presets.SequenceEqual(savedPresets) || !JsonNode.DeepEquals(saved, Current);
 
-    public int UnsavedChanges => Count(ConfigMerger.Difference(saved, Current, typeof(GekoConfig))) + (Presets.SequenceEqual(savedPresets) ? 0 : 1);
+    public int UnsavedChanges => ConfigMerger.Count(ConfigMerger.Difference(saved, Current, typeof(GekoConfig))) + (Presets.SequenceEqual(savedPresets) ? 0 : 1);
 
-    public int OwnChangesCount => Count(OwnChanges);
-
-    private static int Count(JsonObject changes) => changes.Count == 0 ? 0 : ConfigMerger.Count(changes);
+    public int OwnChangesCount => ConfigMerger.Count(OwnChanges);
 
     /// <summary>How many options of a section the player changed</summary>
     public int OwnChangesIn(IReadOnlyList<string> path, Func<string, bool> includes)
@@ -222,7 +220,7 @@ public class SettingsDraft
         JsonNode? changes = OwnChanges;
         foreach (string name in path) changes = (changes as JsonObject)?[name];
         if (changes is not JsonObject section) return changes is null ? 0 : 1;
-        return section.Where(option => includes(option.Key)).Sum(option => ConfigMerger.Count(option.Value));
+        return section.Where(option => includes(option.Key)).Sum(option => ConfigMerger.CountOption(option.Value));
     }
 
     /// <summary>True if what's saved is not what the server is running with</summary>

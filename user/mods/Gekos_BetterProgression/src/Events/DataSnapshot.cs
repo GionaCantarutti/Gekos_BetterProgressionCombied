@@ -1,7 +1,6 @@
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using SPTarkov.Server.Core.Utils.Json;
 
 namespace GekosBetterProgression.Events;

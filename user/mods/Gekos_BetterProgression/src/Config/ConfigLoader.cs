@@ -394,9 +394,9 @@ public class ConfigLoader(string folder, JsonSerializerOptions options, ILoggerW
                 MoveRenamed(defaults);
                 return ConfigMerger.Difference(defaults, old, typeof(GekoConfig));
             })
-            .MinBy(difference => difference.Count == 0 ? 0 : ConfigMerger.Count(difference))!;
+            .MinBy(ConfigMerger.Count)!;
 
-        int count = changes.Count == 0 ? 0 : ConfigMerger.Count(changes);
+        int count = ConfigMerger.Count(changes);
         changes.Insert(0, PRESETS, user?[PRESETS]?.DeepClone() ?? new JsonArray(DEFAULT_PRESET));
 
         //The old file is only moved away once its settings are safe

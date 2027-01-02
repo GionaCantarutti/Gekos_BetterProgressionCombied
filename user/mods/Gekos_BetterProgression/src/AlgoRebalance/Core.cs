@@ -1,3 +1,4 @@
+using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Enums;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 
@@ -6,68 +7,51 @@ namespace GekosBetterProgression.AlgoRebalance;
 public static class Core
 {
     //Main entrypoint
-    public static bool AlgorithmicallyRebalance(Context context)
+    public static void AlgorithmicallyRebalance(Context context)
     {
-        var traders = context.tables.Traders.Values;
+        var rules = context.config.algorithmicalRebalancing;
+        var changedItems = new ChangesByLevel();
 
-        var changedItems = new Dictionary<int, List<ChangedItem>>();
-
-        foreach (var trader in traders)
+        foreach (var (offer, trader) in Offers(context))
         {
-            ProcessTrader(trader, context, changedItems);
+            if (!HasOverride(offer, context) && ScoreOffer(offer, trader, context) is { } change) changedItems.Add(LevelOf(change.score, context), change);
         }
 
-        PostProcessChangedItems(changedItems, context);
+        if (rules.weaponRules.upshiftRules.enable) Weapon.WeaponShifting(changedItems, context);
+        if (rules.weaponRules.attachmentsFollowDefaultBuild) Weapon.FollowDefaultBuild(changedItems, context);
+        if (rules.weaponRules.advancedAttachmentsDelta != 0) Weapon.PenalizeAdvancedAttachments(changedItems, context);
 
         ApplyChanges(changedItems, context);
-
         ApplyOverrides(context);
 
         //Needs the final loyalty level of every weapon, so it has to come after everything that can move one
-        if (context.config.algorithmicalRebalancing.weaponRules.enable
-            && context.config.algorithmicalRebalancing.weaponRules.magazineRules.enable)
-        {
-            Magazines.Rebalance(context);
-        }
+        if (rules.weaponRules.enable && rules.weaponRules.magazineRules.enable) Magazines.Rebalance(context);
 
-        if (context.config.algorithmicalRebalancing.ammoRules.craftSettings.enable) Ammo.RebalanceAmmoCrafts(context);
-
-        return true;
+        if (rules.ammoRules.craftSettings.enable) Ammo.RebalanceAmmoCrafts(context);
     }
 
-    private static void ProcessTrader(Trader trader, Context context, Dictionary<int, List<ChangedItem>> changedItems)
+    /// <summary>Everything that is sold by the traders that get rebalanced. Parts that come with an offer, such as the attachments of a gun, aren't offers themselves</summary>
+    public static IEnumerable<(Item offer, Trader trader)> Offers(Context context)
     {
-        var cfg = context.config.algorithmicalRebalancing;
+        return context.tables.Traders.Values
+            .Where(trader => trader?.Base is not null && trader.Assort?.Items is not null && trader.Assort.LoyalLevelItems is not null)
+            .Where(trader => !context.config.algorithmicalRebalancing.excludeTraders.Contains(trader.Base.Id))
+            .SelectMany(trader => trader.Assort.Items.Where(Utils.IsOffer).Select(offer => (offer, trader)))
+            .Where(entry => context.tables.Templates.Items.ContainsKey(entry.offer.Template));
+    }
 
-        if (trader is null || trader.Base is null) return;
-        var loyaltyLevels = trader.Assort?.LoyalLevelItems;
-        if (loyaltyLevels is null) return;
+    public static bool IsWeapon(MongoId template, Context context)
+    {
+        return context.itemHelper.IsOfBaseclass(template, BaseClasses.WEAPON) && !context.itemHelper.IsOfBaseclass(template, BaseClasses.SPECIAL_WEAPON);
+    }
 
-        var itemsForSale = trader.Assort?.Items;
-        if (itemsForSale is null) return;
+    public static int LevelOf(Score score, Context context) => Utils.LoyaltyFromScore(score.Value, context.config.algorithmicalRebalancing.clampToMaxLevel, context);
 
-        if (cfg.excludeTraders.Contains(trader.Base.Id)) return;
-
-        foreach (var item in itemsForSale)
-        {
-            //Parts that come with an offer (such as the attachments of a gun) aren't offers themselves
-            if (!Utils.IsOffer(item)) continue;
-            if (!context.tables.Templates.Items.ContainsKey(item.Template)) continue;
-            if (HasOverride(item, context)) continue;
-
-            var changed = CreateChangedItemForItem(item, trader, itemsForSale, context);
-            if (changed is null) continue;
-
-            // Final modifications
-            double before = changed.score.Value;
-            AddOfferAdjustments(changed.score, changed.trade, changed.trader, context);
-            changed.offerAdjustment = changed.score.Value - before;
-            AddItemAdjustment(changed.score, changed.trade, context);
-
-            var level = Utils.LoyaltyFromScore(changed.score.Value, cfg.clampToMaxLevel, context);
-            if (!changedItems.ContainsKey(level)) changedItems[level] = new List<ChangedItem>();
-            changedItems[level].Add(changed);
-        }
+    //Offers behind a quest can be kept within the levels that exist even if the other ones aren't
+    public static bool IsCapped(Item offer, Trader trader, Context context)
+    {
+        var rules = context.config.algorithmicalRebalancing;
+        return rules.clampToMaxLevel || (rules.forceClampingOfQuestlockedItems && Utils.IsQuestLocked(offer, trader));
     }
 
     public static bool HasOverride(Item item, Context context)
@@ -93,18 +77,14 @@ public static class Core
     private static void AddOfferAdjustments(Score score, Item trade, Trader trader, Context context)
     {
         var cfg = context.config.algorithmicalRebalancing;
-        bool log = context.config.dev.logBartersAndQuestLocks;
 
-        if (Utils.IsQuestLocked(trade, trader, context))
-        {
-            score.Add("Quest locked", cfg.questLockDelta);
-            if (log) context.logger.Info(context.tables.Templates.Items[trade.Template].Name + " is a quest-locked item\t(Trade ID: " + trade.Id + ")");
-        }
+        if (Utils.IsQuestLocked(trade, trader)) Adjust("Quest locked", cfg.questLockDelta, "quest-locked");
+        if (Utils.IsBarterTrade(trade, trader)) Adjust("Barter", cfg.barterDelta, "bartered");
 
-        if (Utils.IsBarterTrade(trade, trader))
+        void Adjust(string reason, double delta, string kind)
         {
-            score.Add("Barter", cfg.barterDelta);
-            if (log) context.logger.Info(context.tables.Templates.Items[trade.Template].Name + " is a bartered item\t(Trade ID: " + trade.Id + ")");
+            score.Add(reason, delta);
+            if (context.config.dev.logBartersAndQuestLocks) context.logger.Info($"{context.tables.Templates.Items[trade.Template].Name} is a {kind} item\t(Trade ID: {trade.Id})");
         }
 
         if (cfg.deltaByTrader.TryGetValue(trader.Base.Id, out var traderD)) score.Add("Sold by", traderD, trader.Base.Id);
@@ -112,122 +92,51 @@ public static class Core
         if (cfg.explicitLoyaltyDelta.trades.TryGetValue(trade.Id, out var tradeD)) score.Add("Exception for this offer", tradeD);
     }
 
-    private static ChangedItem? CreateChangedItemForItem(Item item, Trader trader, IEnumerable<Item> itemsForSale, Context context)
+    //Null for everything that the rules aren't about
+    private static ChangedItem? ScoreOffer(Item offer, Trader trader, Context context)
     {
         var cfg = context.config.algorithmicalRebalancing;
-        var itemHelper = context.itemHelper;
+        var template = context.tables.Templates.Items[offer.Template];
+        ChangedItem change;
 
-        ChangedItem? thisItem = null;
-
-        // AMMO
-        if (cfg.ammoRules.enable)
+        if (cfg.ammoRules.enable && Ammo.SoldAs(template, context) is { Properties.Caliber: { } caliber } ammo && !cfg.ammoRules.ignoreCalibers.Contains(caliber))
         {
-            bool ammoOrBox = false;
-            string? ammo = null;
-            var loyaltyScore = new Score();
-
-            if (itemHelper.IsOfBaseclass(item.Template, BaseClasses.AMMO))
-            {
-                loyaltyScore = Ammo.CalculateAmmoLoyalty(item, context);
-                ammo = item.Template;
-                ammoOrBox = true;
-            }
-            else if (itemHelper.IsOfBaseclass(item.Template, BaseClasses.AMMO_BOX))
-            {
-                var content = context.tables.Templates.Items[item.Template].Properties?
-                    .StackSlots?.FirstOrDefault()?.Properties?
-                    .Filters?.FirstOrDefault()?.Filter?.FirstOrDefault();
-
-                if (content is { } boxedAmmo && context.tables.Templates.Items.TryGetValue(boxedAmmo, out var boxedTemplate))
-                {
-                    ammo = boxedAmmo;
-                    loyaltyScore = Ammo.ScoreAmmo(boxedTemplate, context);
-                    ammoOrBox = true;
-                }
-                else
-                {
-                    context.logger.Warning($"Could not tell what ammo is inside the ammo box {item.Template}, leaving it where it is");
-                }
-            }
-
-            if (ammoOrBox && ammo != null)
-            {
-                if (context.tables.Templates.Items.TryGetValue(ammo, out var tpl) && tpl.Properties != null)
-                {
-                    if (tpl.Properties.Caliber != null && !cfg.ammoRules.ignoreCalibers.Contains(tpl.Properties.Caliber))
-                    {
-                        thisItem = new ChangedItem(item, loyaltyScore, trader, context.config.dev.logAmmoLevels, false);
-                    }
-                }
-            }
+            change = new ChangedItem(offer, Ammo.ScoreAmmo(ammo, context), trader, false, context.config.dev.logAmmoLevels);
         }
-
-        // WEAPONS
-        if (cfg.weaponRules.enable
-            && itemHelper.IsOfBaseclass(item.Template, BaseClasses.WEAPON)
-            && !itemHelper.IsOfBaseclass(item.Template, BaseClasses.SPECIAL_WEAPON)
-            && !cfg.weaponRules.ignoreCalibers.Contains(context.tables.Templates.Items[item.Template].Properties?.AmmoCaliber ?? ""))
+        else if (cfg.weaponRules.enable && IsWeapon(offer.Template, context) && !cfg.weaponRules.ignoreCalibers.Contains(template.Properties?.AmmoCaliber ?? ""))
         {
-            var loyaltyScore = Weapon.CalculateWeaponLoyalty(item, itemsForSale.ToList(), context);
-            thisItem = new ChangedItem(item, loyaltyScore, trader, context.config.dev.logWeaponLevels, true);
+            change = new ChangedItem(offer, Weapon.ScoreWeapon(template, context), trader, true, context.config.dev.logWeaponLevels);
         }
+        else return null;
 
-        return thisItem;
+        double before = change.score.Value;
+        AddOfferAdjustments(change.score, offer, trader, context);
+        change.offerAdjustment = change.score.Value - before;
+        AddItemAdjustment(change.score, offer, context);
+        return change;
     }
 
-    private static void PostProcessChangedItems(Dictionary<int, List<ChangedItem>> changedItems, Context context)
+    private static void ApplyChanges(ChangesByLevel changedItems, Context context)
     {
-        var cfg = context.config.algorithmicalRebalancing;
-
-        if (cfg.weaponRules.upshiftRules.enable) Weapon.WeaponShifting(changedItems, context);
-        if (cfg.weaponRules.attachmentsFollowDefaultBuild) Weapon.FollowDefaultBuild(changedItems, context);
-        if (cfg.weaponRules.advancedAttachmentsDelta != 0) Weapon.PenalizeAdvancedAttachments(changedItems, context);
-    }
-
-    private static void ApplyChanges(Dictionary<int, List<ChangedItem>> changedItems, Context context)
-    {
-        var cfg = context.config.algorithmicalRebalancing;
-
-        foreach (var changesInLevel in changedItems.Values)
+        foreach (var change in changedItems.Values.SelectMany(changes => changes))
         {
-            if (changesInLevel == null || changesInLevel.Count == 0) continue;
-            foreach (var changedItem in changesInLevel)
-            {
-                bool doClamp = cfg.clampToMaxLevel;
-                if (cfg.forceClampingOfQuestlockedItems && Utils.IsQuestLocked(changedItem.trade, changedItem.trader, context)) doClamp = true;
-                if (changedItem.logChange) context.logger.Info($"Setting {context.tables.Templates.Items[changedItem.trade.Template].Name} at loyalty level {Utils.LoyaltyFromScore(changedItem.score.Value, doClamp, context)} ({changedItem.score.Value})");
-                Utils.SetLoyalty(changedItem.trade.Id, new ScoredOffer(changedItem.score, false), changedItem.trader, doClamp, context);
-            }
+            bool isCapped = IsCapped(change.trade, change.trader, context);
+            if (change.logChange) context.logger.Info($"Setting {context.tables.Templates.Items[change.trade.Template].Name} at loyalty level {Utils.LoyaltyFromScore(change.score.Value, isCapped, context)} ({change.score.Value})");
+            Utils.SetLoyalty(change.trade.Id, new ScoredOffer(change.score, false), change.trader, isCapped, context);
         }
     }
 
     private static void ApplyOverrides(Context context)
     {
         var cfg = context.config.algorithmicalRebalancing;
-        var traders = context.tables.Traders.Values;
 
-        foreach (var trader in traders)
+        foreach (var (offer, trader) in Offers(context))
         {
-            if (trader == null || trader.Base == null) continue;
-            var loyaltyLevels = trader.Assort?.LoyalLevelItems;
-            if (loyaltyLevels == null) continue;
+            if (!cfg.explicitLoyaltyOverride.trades.TryGetValue(offer.Id, out int level) && !cfg.explicitLoyaltyOverride.items.TryGetValue(offer.Template, out level)) continue;
 
-            var itemsForSale = trader.Assort?.Items;
-            if (itemsForSale == null) continue;
-
-            if (cfg.excludeTraders.Contains(trader.Base.Id)) continue;
-
-            foreach (var item in itemsForSale)
-            {
-                int? overrideVal = null;
-                if (cfg.explicitLoyaltyOverride.trades.TryGetValue(item.Id, out var t)) overrideVal = t;
-                if (overrideVal == null && cfg.explicitLoyaltyOverride.items.TryGetValue(item.Template, out var it)) overrideVal = it;
-                if (overrideVal == null) continue;
-
-                var score = new Score();
-                score.Add("Level set by hand", overrideVal.Value);
-                Utils.SetLoyalty(item.Id, new ScoredOffer(score, true), trader, cfg.clampToMaxLevel, context);
-            }
+            var score = new Score();
+            score.Add("Level set by hand", level);
+            Utils.SetLoyalty(offer.Id, new ScoredOffer(score, true), trader, cfg.clampToMaxLevel, context);
         }
     }
 }

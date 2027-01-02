@@ -1,18 +1,14 @@
-﻿using System.Security.Cryptography;
-using System.Text;
-using SPTarkov.Server.Core.Models.Eft.Common.Tables;
+﻿using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 
 namespace GekosBetterProgression.Changes;
 
 public class SecureContainerChanges()
 {
-    public static bool Apply(Context context)
+    public static void Apply(Context context)
     {
         if (context.config.secureContainerProgression.changeSizes) ApplySizeChanges(context);
         ApplyAdditionalQuestRewards(context);
         ApplyStarterContainer(context);
-
-        return true;
     }
 
     public static void ApplyAdditionalQuestRewards(Context context)
@@ -69,7 +65,7 @@ public class SecureContainerChanges()
             newGrids.Add(new Grid
             {
                 Name = name,
-                Id = GridId(containerId, i),
+                Id = Ids.From($"geko-grid:{containerId}:{i}"),
                 Parent = containerId,
                 Properties = new GridProperties
                 {
@@ -88,29 +84,12 @@ public class SecureContainerChanges()
         containerItem.Properties.Grids = newGrids;
     }
 
-    //Unique for every grid and identical between server restarts
-    private static string GridId(string containerId, int index)
-    {
-        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes($"geko-grid:{containerId}:{index}"));
-        return Convert.ToHexString(hash, 0, 12).ToLowerInvariant();
-    }
-
     public static void ApplyStarterContainer(Context context)
     {
-        Dictionary<string, ProfileSides> profileTemplates = context.tables.Templates.Profiles;
-        foreach (KeyValuePair<string, ProfileSides> item in profileTemplates)
+        foreach (var side in Utils.StartingSides(context))
         {
-            Item? bearContainer = item.Value.Bear?.Character?.Inventory?.Items?.Find((Item x) => (x.SlotId == "SecuredContainer"));
-            if (bearContainer is not null)
-            {
-                bearContainer.Template = context.config.secureContainerProgression.starterContainer;
-            }
-
-            Item? usecContainer = item.Value.Usec?.Character?.Inventory?.Items?.Find((Item x) => (x.SlotId == "SecuredContainer"));
-            if (usecContainer is not null)
-            {
-                usecContainer.Template = context.config.secureContainerProgression.starterContainer;
-            }
+            var container = side.Character?.Inventory?.Items?.Find(item => item.SlotId == "SecuredContainer");
+            if (container is not null) container.Template = context.config.secureContainerProgression.starterContainer;
         }
     }
 }

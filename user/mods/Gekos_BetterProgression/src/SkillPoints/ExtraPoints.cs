@@ -24,17 +24,9 @@ public class ExtraPoints(Context context, SaveServer saves)
         return FromCoins(profile) + FromAchievements(profile.CharacterData?.PmcData);
     }
 
-    private static int FromCoins(SptProfile profile)
-    {
-        return profile.SptData?.ExtensionData?.TryGetValue(FROM_COINS, out var points) == true && int.TryParse(points?.ToString(), out int known) ? known : 0;
-    }
+    private static int FromCoins(SptProfile profile) => int.TryParse(profile.ReadNote(FROM_COINS)?.ToString(), out int points) ? points : 0;
 
-    public static void AddFromCoin(SptProfile profile, int points)
-    {
-        int total = FromCoins(profile) + points;
-        profile.SptData!.ExtensionData ??= [];
-        profile.SptData.ExtensionData[FROM_COINS] = total;
-    }
+    public static void AddFromCoin(SptProfile profile, int points) => profile.WriteNote(FROM_COINS, FromCoins(profile) + points);
 
     private int FromAchievements(PmcData? pmc)
     {

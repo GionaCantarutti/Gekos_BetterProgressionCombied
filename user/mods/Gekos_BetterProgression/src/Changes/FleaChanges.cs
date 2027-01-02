@@ -7,7 +7,7 @@ namespace GekosBetterProgression.Changes;
 
 public class FleaChanges()
 {
-    public static bool Apply(Context context, RagfairConfig ragfairConfig)
+    public static void Apply(Context context, RagfairConfig ragfairConfig)
     {
         Dictionary<MongoId, TemplateItem> allItems = context.tables.Templates.Items;
 
@@ -34,8 +34,6 @@ public class FleaChanges()
         {
             context.logger.Warning("The flea market can't be disabled because another mod turned off the BSG flea blacklist. If you use SVM, check the \"Disable BSG Flea market blacklist\" option in its Flea Market section");
         }
-
-        return true;
 
     }
 }

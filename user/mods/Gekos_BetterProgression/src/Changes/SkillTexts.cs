@@ -10,20 +10,14 @@ public static class SkillTexts
 {
     public static bool IsNeeded(GekoConfig config) => config.skillChanges.enable && config.skillChanges.improvements.enable;
 
-    public static bool Apply(Context context)
+    public static void Apply(Context context)
     {
         var (texts, english) = TextsFor(context.config);
-        foreach (var (language, locale) in context.tables.Locales.Global)
+        Utils.ChangeTexts(context, (language, known) =>
         {
-            locale.AddTransformer(known =>
-            {
-                if (known is null) return known;
-                foreach (var (key, text) in texts) known[key] = text;
-                if (language == "en") foreach (var (key, text) in english) known[key] = text;
-                return known;
-            });
-        }
-        return true;
+            foreach (var (key, text) in texts) known[key] = text;
+            if (language == "en") foreach (var (key, text) in english) known[key] = text;
+        });
     }
 
     //The second ones only replace descriptions in English, the other languages keep the ones of the game

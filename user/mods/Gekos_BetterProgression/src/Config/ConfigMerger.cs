@@ -176,10 +176,9 @@ public static class ConfigMerger
         }
     }
 
-    public static int Count(JsonNode? changes)
-    {
-        return changes is JsonObject section && section.Count > 0 ? section.Sum(entry => Count(entry.Value)) : 1;
-    }
+    public static int Count(JsonObject changes) => changes.Sum(entry => CountOption(entry.Value));
+
+    public static int CountOption(JsonNode? change) => change is JsonObject { Count: > 0 } section ? Count(section) : 1;
 
     private static bool IsDictionary(Type type) => typeof(IDictionary).IsAssignableFrom(type);
 

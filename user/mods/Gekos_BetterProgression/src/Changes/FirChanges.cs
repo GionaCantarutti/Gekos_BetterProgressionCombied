@@ -23,7 +23,7 @@ public class FirChanges
         }
     }
 
-    public static bool ApplyToQuests(Context context)
+    public static void ApplyToQuests(Context context)
     {
         var rules = context.config.misc.foundInRaid;
         var notRequired = new HashSet<string>();
@@ -61,42 +61,29 @@ public class FirChanges
             foreach (var texts in quest.Localization.Values) RemoveInRaid(texts, texts.Keys.Where(key => !key.Contains(' ')).ToList());
         }
 
-        if (notRequired.Count == 0) return true;
-
-        // Locales are lazy loaded and their cache can be cleared at any time, so edits have to be registered as transformers
-        foreach (var lang in context.tables.Locales.Global.Values)
-        {
-            lang.AddTransformer(locale =>
-            {
-                if (locale is not null) RemoveInRaid(locale, notRequired);
-                return locale;
-            });
-        }
-
-        return true;
+        if (notRequired.Count > 0) Utils.ChangeTexts(context, (_, texts) => RemoveInRaid(texts, notRequired));
     }
 
     private static bool IsMoney(QuestCondition condition)
     {
         var target = condition.Target;
-        return target is not null && (target.IsList ? target.List ?? [] : [target.Item ?? ""]).Any(item => Utils.Currencies.Contains(item));
+        return target is not null && (target.IsList ? target.List ?? [] : [target.Item ?? ""]).Any(item => Utils.IsCurrency(item));
     }
 
-    public static bool ApplyToFlea(Context context)
+    public static void ApplyToFlea(Context context)
     {
         FirRule rule = context.config.misc.foundInRaid.flea;
         if (rule != FirRule.leaveAsIs) context.tables.Globals.Configuration.RagFair.IsOnlyFoundInRaidAllowed = rule == FirRule.required;
-        return true;
     }
 
-    public static bool ApplyToHideout(Context context)
+    public static void ApplyToHideout(Context context)
     {
         FirRule rule = context.config.misc.foundInRaid.hideout;
-        if (rule == FirRule.leaveAsIs) return true;
+        if (rule == FirRule.leaveAsIs) return;
 
         foreach (var area in context.tables.Hideout.Areas)
         {
-            foreach (var stage in area.Stages.Values)
+            foreach (var stage in area.Stages!.Values)
             {
                 if (!context.IsFirstChange(stage)) continue;
                 foreach (var requirement in stage.Requirements ?? [])
@@ -105,20 +92,16 @@ public class FirChanges
                 }
             }
         }
-
-        return true;
     }
 
-    public static bool ApplyToRepeatables(Context context)
+    public static void ApplyToRepeatables(Context context)
     {
         FirRule rule = context.config.misc.foundInRaid.dailyAndWeeklyTasks;
-        if (rule == FirRule.leaveAsIs) return true;
+        if (rule == FirRule.leaveAsIs) return;
 
         foreach (var repeatable in context.questConfig.RepeatableQuests)
         {
             foreach (var completion in repeatable.QuestConfig.CompletionConfig) completion.RequiredItemsAreFiR = rule == FirRule.required;
         }
-
-        return true;
     }
 }

@@ -5,11 +5,10 @@ namespace GekosBetterProgression.AlgoRebalance;
 
 public static class Weapon
 {
-    public static Score CalculateWeaponLoyalty(Item item, List<Item> assort, Context context)
+    public static Score ScoreWeapon(TemplateItem itemTemplate, Context context)
     {
         var config = context.config.algorithmicalRebalancing.weaponRules;
 
-        var itemTemplate = context.tables.Templates.Items[item.Template];
         var fireMode = Utils.BestFiremode(itemTemplate);
         var fireRate = itemTemplate.Properties.BFirerate;
         double baseLoyalty = config.defaultBaseLoyalty;
@@ -49,10 +48,9 @@ public static class Weapon
 
     // Move attachments that are part of some default build to the same tier of the weapon they are part of the build for.
     // Quests and achievements only unlock the weapon and not its parts, so parts that only come with those weapons are left where they are
-    public static void FollowDefaultBuild(Dictionary<int, List<ChangedItem>> changedItems, Context context)
+    public static void FollowDefaultBuild(ChangesByLevel changedItems, Context context)
     {
-        var cfg = context.config.algorithmicalRebalancing;
-        var changesById = Utils.IndexById(changedItems);
+        var changesById = changedItems.ById();
 
         //First find the lowest score among all the weapons that come with each part
         var partScores = new Dictionary<string, (double score, string weapon)>();
@@ -60,7 +58,7 @@ public static class Weapon
         foreach (var weaponChange in changesById.Values)
         {
             if (!weaponChange.isWeapon) continue;
-            if (Utils.IsQuestLocked(weaponChange.trade, weaponChange.trader, context)
+            if (Utils.IsQuestLocked(weaponChange.trade, weaponChange.trader)
                 || Utils.IsAchievementLocked(weaponChange.trade, weaponChange.trader)) continue;
 
             //A weapon being cheaper to get as a barter or from a certain trader says nothing about its parts
@@ -82,145 +80,79 @@ public static class Weapon
         }
 
         //Then move every offer of those parts, keeping what's specific to each offer
-        foreach (var trader in context.tables.Traders.Values)
+        foreach (var (offer, trader) in Core.Offers(context))
         {
-            if (trader?.Base is null || trader.Assort?.Items is null || trader.Assort.LoyalLevelItems is null) continue;
-            if (cfg.excludeTraders.Contains(trader.Base.Id)) continue;
+            if (Core.HasOverride(offer, context) || !partScores.TryGetValue(offer.Template, out var partScore)) continue;
 
-            foreach (var offer in trader.Assort.Items)
+            var score = new Score();
+            score.Add("Comes with", partScore.score, partScore.weapon);
+            Core.AddTradeAdjustments(score, offer, trader, context);
+            int level = Core.LevelOf(score, context);
+
+            if (changesById.TryGetValue(offer.Id, out var oldChange))
             {
-                if (!Utils.IsOffer(offer) || Core.HasOverride(offer, context)) continue;
-                if (!partScores.TryGetValue(offer.Template, out var partScore)) continue;
-
-                var score = new Score();
-                score.Add("Comes with", partScore.score, partScore.weapon);
-                Core.AddTradeAdjustments(score, offer, trader, context);
-                int level = Utils.LoyaltyFromScore(score.Value, cfg.clampToMaxLevel, context);
-
-                if (changesById.TryGetValue(offer.Id.ToString(), out var oldChange))
-                {
-                    int oldLevel = Utils.LoyaltyFromScore(oldChange.score.Value, cfg.clampToMaxLevel, context);
-                    if (oldLevel <= level) continue;
-
-                    if (changedItems.TryGetValue(oldLevel, out var oldList)) oldList.Remove(oldChange);
-                }
-
-                if (!changedItems.ContainsKey(level)) changedItems[level] = new List<ChangedItem>();
-                changedItems[level].Add(new ChangedItem(offer, score, trader, false, false));
+                int oldLevel = Core.LevelOf(oldChange.score, context);
+                if (oldLevel <= level) continue;
+                changedItems[oldLevel].Remove(oldChange);
             }
+
+            changedItems.Add(level, new ChangedItem(offer, score, trader));
         }
     }
 
-    public static void PenalizeAdvancedAttachments(Dictionary<int, List<ChangedItem>> changedItems, Context context)
+    public static void PenalizeAdvancedAttachments(ChangesByLevel changedItems, Context context)
     {
-        var config = context.config.algorithmicalRebalancing;
-        var toPenalize = new List<(ChangedItem change, int tier)>();
+        var offers = new Offers(context);
+        var changesById = changedItems.ById();
 
-        foreach (var kvp in changedItems)
+        var toPenalize = changedItems
+            .SelectMany(level => level.Value.Select(change => (level: level.Key, change)))
+            .Where(entry => entry.change.isWeapon && !offers.ArePartsSold(entry.change.trade, entry.level, changesById)).ToList();
+
+        foreach (var (level, change) in toPenalize)
         {
-            var tier = kvp.Key;
-            var changes = kvp.Value;
-            if (changes == null) continue;
-
-            for (int i = 0; i < changes.Count; i++)
-            {
-                var change = changes[i];
-                if (!change.isWeapon) continue;
-
-                if (!Utils.CanAllAttachmentsBePurchased(
-                    change.trade,
-                    change.trader.Assort.Items,
-                    true,
-                    true,
-                    tier,
-                    Utils.GetDefaultAttachments(change.trade.Template, context),
-                    Utils.IndexById(changedItems),
-                    context))
-                {
-                    toPenalize.Add((change, tier));
-                }
-            }
-        }
-
-        foreach (var entry in toPenalize)
-        {
-            var change = entry.change;
-            var tier = entry.tier;
-
-            if (changedItems.ContainsKey(tier))
-            {
-                changedItems[tier] = changedItems[tier].Where(item => item.trade.Id != change.trade.Id).ToList();
-            }
-
-            change.score.Add("Has parts that are only sold at a higher level", config.weaponRules.advancedAttachmentsDelta);
-            var newLevel = Utils.LoyaltyFromScore(change.score.Value, config.clampToMaxLevel, context);
-            if (!changedItems.ContainsKey(newLevel)) changedItems[newLevel] = new List<ChangedItem>();
-            changedItems[newLevel].Add(change);
+            change.score.Add("Has parts that are only sold at a higher level", context.config.algorithmicalRebalancing.weaponRules.advancedAttachmentsDelta);
+            Move(change, level, changedItems, context);
         }
     }
 
-    public static void WeaponShifting(Dictionary<int, List<ChangedItem>> changedItems, Context context)
+    private static void Move(ChangedItem change, int from, ChangesByLevel changedItems, Context context)
     {
-        var config = context.config.algorithmicalRebalancing;
-        var reverse = config.weaponRules.upshiftRules.shiftDownInstead;
+        changedItems[from].Remove(change);
+        changedItems.Add(Core.LevelOf(change.score, context), change);
+    }
 
-        int? previousLevel = null;
+    public static void WeaponShifting(ChangesByLevel changedItems, Context context)
+    {
+        var rules = context.config.algorithmicalRebalancing.weaponRules.upshiftRules;
+        bool reverse = rules.shiftDownInstead;
+        int? level = null;
 
-        while (true)
+        //Looked up again every time because shifting can create levels that weren't there before and those need processing too
+        while (changedItems.Keys.Where(key => level is null || (reverse ? key < level : key > level)).ToList() is { Count: > 0 } remaining)
         {
-            //Looked up again every time because shifting can create levels that weren't there before and those need processing too
-            var remaining = changedItems.Keys
-                .Where(k => previousLevel is null || (reverse ? k < previousLevel : k > previousLevel))
-                .ToList();
-            if (remaining.Count == 0) break;
+            level = reverse ? remaining.Max() : remaining.Min();
 
-            var levelKey = reverse ? remaining.Max() : remaining.Min();
-            previousLevel = levelKey;
-            var changesInLevel = changedItems[levelKey];
+            var weapons = changedItems[level.Value].Where(change => change.isWeapon && rules.powerLevels.ContainsKey(change.trade.Template)).ToList();
+            var toShift = new HashSet<ChangedItem>();
 
-            if (changesInLevel == null || changesInLevel.Count == 0) continue;
-
-            var toShift = new HashSet<int>();
-
-            for (int i = 0; i < changesInLevel.Count; i++)
+            for (int i = 0; i < weapons.Count; i++)
             {
-                if (toShift.Contains(i)) continue;
-                if (!changesInLevel[i].isWeapon) continue;
-                for (int j = i + 1; j < changesInLevel.Count; j++)
+                var a = weapons[i];
+                if (toShift.Contains(a)) continue;
+
+                foreach (var b in weapons.Skip(i + 1))
                 {
-                    if (toShift.Contains(j)) continue;
-                    if (!changesInLevel[j].isWeapon) continue;
-
-                    var a = changesInLevel[i];
-                    var b = changesInLevel[j];
-
-                    if (Utils.ShareSameNiche(a.trade, b.trade, a.trader, b.trader, context))
-                    {
-                        if (!config.weaponRules.upshiftRules.powerLevels.TryGetValue(a.trade.Template, out var aPowerLevel)) continue;
-                        if (!config.weaponRules.upshiftRules.powerLevels.TryGetValue(b.trade.Template, out var bPowerLevel)) continue;
-                        if (aPowerLevel == bPowerLevel) continue;
-
-                        if (aPowerLevel < bPowerLevel)
-                        {
-                            toShift.Add(reverse ? i : j);
-                        }
-                        else
-                        {
-                            toShift.Add(reverse ? j : i);
-                        }
-                    }
+                    int aPower = rules.powerLevels[a.trade.Template], bPower = rules.powerLevels[b.trade.Template];
+                    if (toShift.Contains(b) || aPower == bPower || !Utils.ShareSameNiche(a.trade, b.trade, a.trader, b.trader, context)) continue;
+                    toShift.Add(aPower < bPower == reverse ? a : b);
                 }
             }
 
-            foreach (var shiftIndex in toShift.OrderBy(x => x))
+            foreach (var change in weapons.Where(toShift.Contains))
             {
-                if (shiftIndex < 0 || shiftIndex >= changesInLevel.Count) continue;
-                var change = changesInLevel[shiftIndex];
-                change.score.Add(reverse ? "Weaker than others in its niche" : "Better than others in its niche", config.weaponRules.upshiftRules.shiftAmount * (reverse ? -1 : 1));
-                var newLevel = Utils.LoyaltyFromScore(change.score.Value, config.clampToMaxLevel, context);
-                changedItems[levelKey] = changedItems[levelKey].Where(item => item.trade.Id != change.trade.Id).ToList();
-                if (!changedItems.ContainsKey(newLevel)) changedItems[newLevel] = new List<ChangedItem>();
-                changedItems[newLevel].Add(change);
+                change.score.Add(reverse ? "Weaker than others in its niche" : "Better than others in its niche", reverse ? -rules.shiftAmount : rules.shiftAmount);
+                Move(change, level.Value, changedItems, context);
             }
         }
     }

@@ -1,10 +1,8 @@
-using SPTarkov.Server.Core.Models.Eft.Common.Tables;
-
 namespace GekosBetterProgression.Changes;
 
 public static class AdditionalTradesChanges 
 {
-    public static bool Apply(Context context)
+    public static void Apply(Context context)
     {
         foreach (var (traderId, trades) in context.advancedConfig.customTrades)
         {
@@ -20,8 +18,6 @@ public static class AdditionalTradesChanges
                 }
             }
         }
-
-        return true;
     }
 
     private static void AddTrade(Context context, string traderId, AdvancedConfig.CustomTrade trade)
