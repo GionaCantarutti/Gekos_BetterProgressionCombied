@@ -178,7 +178,7 @@ public static class SettingsStyle
 
         .gk fieldset { border:none; margin:0; padding:0; min-width:0; } .gk fieldset:disabled { opacity:.45; }
         .gk .mod-links { white-space:nowrap; } .gk .mod-links a { color:var(--accent); } .gk .mod-links a + a { margin-left:10px; }
-        .gk [data-known-mods] td { padding:8px 14px; } .gk [data-known-mods] td:nth-child(2) { white-space:nowrap; }
+        .gk [data-known-mods] tr td { padding:8px 14px; } .gk [data-known-mods] td:nth-child(2) { white-space:nowrap; }
         .gk .companions header { display:flex; align-items:flex-start; gap:12px; justify-content:space-between; } .gk .companions ul { margin:6px 0 2px; } .gk .notice a { color:var(--accent); }
         .gk .modifiers { width:100%; } .gk .modifiers th { padding:8px 14px 6px; } .gk .modifiers td { padding:7px 14px; border-top:1px solid #23272e; vertical-align:top; }
         .gk .modifiers .number { white-space:nowrap; font-variant-numeric:tabular-nums; } .gk .modifiers .note { display:block; color:var(--accent); font-size:12.5px; }

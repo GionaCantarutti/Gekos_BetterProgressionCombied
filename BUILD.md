@@ -46,7 +46,21 @@ A build without warnings only proves that the hooks run, not that the game still
 - `ItemOptionsHook` in `Game/ItemMenuHooks.cs`: that `ItemUiContext.UnpackItem` works with items that aren't crates.
 - `SpeedCalculation` in `Game/MovementHooks.cs`: that speed comes from the level of Strength and is calculated in those three methods.
 - `Game/Modifiers/`: the layout of the Modifiers tab and of the character creation screen, where the bars of the shop, the prestige theme page and the notes on the cards are added.
+- `Game/SearchHook.cs`: that searching still goes through the same steps, this replaces the waits between them with its own.
+- `Game/SoundHooks.cs`: that the sounds of the player's steps only matter for the speakers, and that bots still have a hearing range of 1.
+- `QuickThrowHook` in `Game/GrenadeHooks.cs`: that the grenade key still ends up in `Player.SetItemInHands`, and that the callback it uses does nothing.
+- `SkillBonusMultipliers.cs`: which bonuses the game subtracts from 1. Those can't go past 100%.
 - `AthleticsSkill.cs`: that the game still doesn't use the skill and bonus IDs that Athletics takes over. They are also in `AthleticsChanges.cs` on the server.
+- `SkillImprovements.cs`: same as above for the improved skills. Their texts are in `SkillTexts.cs` on the server.
+
+## Loading and other mods
+
+`Loading/ChangeSteps.cs` on the server has everything the mod changes, in order, and when each part happens. To add a change put it there instead of making a new loader. A part that fails doesn't stop the others, and things that other mods add later get changed at the end without touching anything twice.
+
+- `Loading/SvmChanges.cs` compares the data from before and after SVM, so it knows what SVM changed without a list of its options.
+- `Loading/KnownMods.cs` tells which of the mods in "Other mods" are installed, by their ID.
+- `SkillPoints/AllocatedPoints.cs` makes skill points count for what the server calculates. The client sends them, and they're saved in the profile.
+- `Changes/ServerBonuses.cs` has the skill bonuses that the server calculates, and keeps them from going past 100%.
 
 ## Season modifiers and Seasonal Character
 
