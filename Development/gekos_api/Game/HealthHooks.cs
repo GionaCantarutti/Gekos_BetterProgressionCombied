@@ -95,25 +95,18 @@ namespace gekos_api.Game
             return new Limb { Health = state.Health.Current, Maximum = state.Health.Maximum, Destroyed = state.IsDestroyed };
         }
 
-        public static void Heal(this Player player, EBodyPart part, float health)
+        //The game has its own Player.Heal, which doesn't add any health
+        public static void AddHealth(this Player player, EBodyPart part, float health)
         {
             if (health > 0f) player.ActiveHealthController.ChangeHealth(part, health, DamageHelper.Existence);
         }
 
-        public static void Heal(this Player player, float[] limbs)
+        public static void AddHealth(this Player player, float[] limbs)
         {
-            for (int i = 0; i < parts.Length; i++) player.Heal(parts[i], limbs[i]);
+            for (int i = 0; i < parts.Length; i++) player.AddHealth(parts[i], limbs[i]);
         }
 
-        //What the upgrades of the hideout add to health regeneration, in health per hour
-        public static float HideoutRegeneration(Profile pmc)
-        {
-            double total = 0;
-            foreach (Bonus bonus in pmc.Bonuses)
-            {
-                if (bonus != null && bonus.BonusType == EBonusType.HealthRegeneration) total += bonus.Value;
-            }
-            return (float)total;
-        }
+        //What the upgrades of the hideout turn a rate of health regeneration into
+        public static float HideoutRegeneration(Profile pmc, float rate) => (float)pmc.BonusController.Calculate(EBonusType.HealthRegeneration, rate);
     }
 }

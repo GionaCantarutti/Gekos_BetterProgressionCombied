@@ -16,9 +16,6 @@ namespace gekos_api.Logic
         //What a character regenerates in the hideout before any upgrades, in health per minute for the whole body
         public const float PER_MINUTE = 7.61f;
 
-        //The bonuses of the hideout are in health per hour
-        public static float PerSecond(float hideoutBonuses, float multiplier) => Math.Max(0f, (PER_MINUTE + hideoutBonuses / 60f) * multiplier) / 60f;
-
         //How much each one gets. If it isn't focused then every part gets the same and what healthy ones don't need is lost
         public static float[] Split(Limb[] limbs, float amount, bool focusOnHurtParts)
         {

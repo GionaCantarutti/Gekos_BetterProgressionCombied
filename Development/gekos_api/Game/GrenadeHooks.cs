@@ -6,33 +6,41 @@ using EFT.Settings;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
 
 namespace gekos_api.Game
 {
     //Lets a feature change how fast the animations of a grenade are, from taking it out to throwing it
-    class GrenadeSpeedHook : ModulePatch
+    static class GrenadeSpeed
     {
-        public static Func<Player, float> Speed;
+        public static Func<Player, float> Multiplier;
 
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(Player.BaseGrenadeHandsController), nameof(Player.BaseGrenadeHandsController.Spawn));
-        }
-
-        [PatchPrefix]
-        private static void Prefix(Player.BaseGrenadeHandsController __instance, ref float animationSpeed)
+        public static float Of(Player player)
         {
             try
             {
-                if (Speed != null && __instance._player.IsYourPlayer) animationSpeed *= Speed(__instance._player);
+                return Multiplier != null && player.IsYourPlayer ? Multiplier(player) : 1f;
             }
             catch (Exception e)
             {
                 Hooks.Failed("change the speed of a grenade throw", e);
+                return 1f;
             }
         }
+    }
+
+    class GrenadeSpeedHook : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(Player.GrenadeHandsController), nameof(Player.GrenadeHandsController.Spawn));
+        [PatchPrefix] private static void Prefix(Player.GrenadeHandsController __instance, ref float animationSpeed) => animationSpeed *= GrenadeSpeed.Of(__instance._player);
+    }
+
+    class QuickThrowSpeedHook : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(Player.QuickGrenadeThrowHandsController), nameof(Player.QuickGrenadeThrowHandsController.Spawn));
+        [PatchPrefix] private static void Prefix(Player.QuickGrenadeThrowHandsController __instance, ref float animationSpeed) => animationSpeed *= GrenadeSpeed.Of(__instance._player);
     }
 
     //Lets a feature add to the strength of throws. The game only looks at the bonus of Strength, so that one gets raised during the throw
@@ -69,14 +77,17 @@ namespace gekos_api.Game
         }
     }
 
-    //The player pressed the key that takes out a grenade. A feature can hold that back to see how long it stays pressed
+    enum GrenadeKeyReaction { TakeOut, Wait, ThrowRightAway }
+
+    //The player used the key that takes out a grenade. Depending on the key's settings this happens when it's pressed or once it's let go.
+    //A feature can hold it back to see how long it stays pressed
     class GrenadeKeyHook : ModulePatch
     {
-        //Returns true if it takes care of the key
-        public static Func<Player, bool> Pressed;
+        public static Func<Player, GrenadeKeyReaction> Used;
 
         private static PlayerInputTranslator translator;
-        private static bool released;
+        private static bool continuing;
+        private static KeyCode[][] keys;
 
         protected override MethodBase GetTargetMethod()
         {
@@ -86,16 +97,22 @@ namespace gekos_api.Game
         [PatchPrefix]
         private static bool Prefix(PlayerInputTranslator __instance)
         {
-            if (released || Pressed == null) return true;
+            if (continuing || Used == null) return true;
             try
             {
                 Player player = __instance._player;
                 //The game would take out another grenade in the middle of a quick throw
                 if (player.HandsController is Player.QuickGrenadeThrowHandsController) return false;
                 //With one already in hands the key switches to the next
-                if (player.HandsController?.Item is ThrowWeap || !IsHeld() || !Pressed(player)) return true;
+                if (player.HandsController?.Item is ThrowWeap) return true;
+
+                GrenadeKeyReaction reaction = Used(player);
+                //The player might have changed the key
+                keys = null;
+                if (reaction == GrenadeKeyReaction.TakeOut) return true;
 
                 translator = __instance;
+                if (reaction == GrenadeKeyReaction.ThrowRightAway) Continue(throwRightAway: true);
                 return false;
             }
             catch (Exception e)
@@ -112,7 +129,7 @@ namespace gekos_api.Game
             translator = null;
             if (waiting == null || !waiting._player.HealthController.IsAlive) return;
 
-            released = true;
+            continuing = true;
             QuickThrowHook.Active = throwRightAway;
             try
             {
@@ -120,32 +137,34 @@ namespace gekos_api.Game
             }
             finally
             {
-                released = false;
+                continuing = false;
                 QuickThrowHook.Active = false;
             }
         }
 
-        //False for keys that only react once they are let go, and for the mouse wheel
+        //Never true for the mouse wheel
         public static bool IsHeld()
         {
+            keys ??= FindKeys();
+            foreach (KeyCode[] combination in keys)
+            {
+                if (Array.TrueForAll(combination, Input.GetKey)) return true;
+            }
+            return false;
+        }
+
+        private static KeyCode[][] FindKeys()
+        {
+            var found = new List<KeyCode[]>();
             foreach (KeyGroup binding in Singleton<SettingsManager>.Instance.Control.Settings.GetAllKeyBindings())
             {
                 if (binding.keyName != EGameKey.PressThrowGrenade && binding.keyName != EGameKey.ThrowGrenade) continue;
                 foreach (InputSource variant in binding.variants)
                 {
-                    if (!variant.isAxis && IsHeld(variant)) return true;
+                    if (!variant.isAxis && variant.keyCode.Count > 0) found.Add(variant.keyCode.ToArray());
                 }
             }
-            return false;
-        }
-
-        private static bool IsHeld(InputSource variant)
-        {
-            foreach (KeyCode key in variant.keyCode)
-            {
-                if (!Input.GetKey(key)) return false;
-            }
-            return variant.keyCode.Count > 0;
+            return found.ToArray();
         }
     }
 

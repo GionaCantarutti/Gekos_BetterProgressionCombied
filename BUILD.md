@@ -49,6 +49,8 @@ A build without warnings only proves that the hooks run, not that the game still
 - `Game/SearchHook.cs`: that searching still goes through the same steps, this replaces the waits between them with its own.
 - `Game/SoundHooks.cs`: that the sounds of the player's steps only matter for the speakers, and that bots still have a hearing range of 1.
 - `QuickThrowHook` in `Game/GrenadeHooks.cs`: that the grenade key still ends up in `Player.SetItemInHands`, and that the callback it uses does nothing.
+- `GrenadeSpeed` in `Game/GrenadeHooks.cs`: that `Spawn` of the two grenade controllers still gets the speed of the animations. The one they are based on never gets reached.
+- Helpers that extend the game's own classes, such as `Player.AddHealth`: if the game adds a method with the same name and parameters, then that one gets called instead without any warning.
 - `SkillBonusMultipliers.cs`: which bonuses the game subtracts from 1. Those can't go past 100%.
 - `AthleticsSkill.cs`: that the game still doesn't use the skill and bonus IDs that Athletics takes over. They are also in `AthleticsChanges.cs` on the server.
 - `SkillImprovements.cs`: same as above for the improved skills. Their texts are in `SkillTexts.cs` on the server.

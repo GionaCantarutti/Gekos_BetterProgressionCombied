@@ -16,7 +16,7 @@ namespace gekos_api.Features.Improvements
             {
                 if (!IsElite(player)) return;
                 Limb limb = player.Limb(part);
-                player.Heal(part, limb.Maximum * share - limb.Health);
+                player.AddHealth(part, limb.Maximum * share - limb.Health);
             };
             Hooks.Enable(new LimbRestoredHook());
 

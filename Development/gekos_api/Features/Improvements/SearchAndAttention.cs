@@ -18,6 +18,8 @@ namespace gekos_api.Features.Improvements
             SearchHook.Pace = Pace;
             Hooks.Enable(new SearchHook());
             Plugin.Instance.AddComponent<Searches>();
+            //The game stops showing how much faster Search is at elite level, even though it still is
+            SkillsCreatedHook.Created += skills => skills.SearchBuffSpeed.BuffType = SkillManager.EBuffType.Simple;
 
             if (separateRoles && config.instantItemChancePerLevel > 0)
             {

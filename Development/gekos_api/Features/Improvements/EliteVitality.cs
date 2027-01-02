@@ -39,8 +39,9 @@ namespace gekos_api.Features.Improvements
                 if (player == null || !player.Skills.VitalityBuffRegeneration.Value || player.IsBleeding()) return;
 
                 Profile pmc = config.useHideoutBonuses ? Characters.Pmc() : null;
-                float rate = Regeneration.PerSecond(pmc == null ? 0f : Health.HideoutRegeneration(pmc), config.healingMultiplier);
-                player.Heal(Regeneration.Split(player.Limbs(), rate * seconds, config.focusOnHurtParts));
+                float rate = Regeneration.PER_MINUTE / 60f;
+                if (pmc != null) rate = Health.HideoutRegeneration(pmc, rate);
+                player.AddHealth(Regeneration.Split(player.Limbs(), rate * Math.Max(0f, config.healingMultiplier) * seconds, config.focusOnHurtParts));
                 reportedFailure = false;
             }
             catch (Exception e)

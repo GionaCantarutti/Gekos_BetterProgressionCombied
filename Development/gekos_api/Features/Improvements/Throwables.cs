@@ -10,9 +10,14 @@ namespace gekos_api.Features.Improvements
     //Tapping the grenade key at elite level throws one right away, which needs to wait and see if the key is let go
     public class Throwables : MonoBehaviour
     {
+        //How long ago the key can have been let go when the game reacts to it
+        private const float RELEASED_JUST_NOW = 0.25f;
+
         private static float longestTap;
-        private static float pressedFor;
+        private static float pressedAt, lastHeldAt = float.NegativeInfinity;
+        private static bool wasHeld;
         private static bool waiting;
+        private static bool reportedFailure;
 
         public Throwables(IntPtr pointer) : base(pointer) { }
 
@@ -20,8 +25,8 @@ namespace gekos_api.Features.Improvements
         {
             if (config.throwSpeedPerLevel > 0)
             {
-                GrenadeSpeedHook.Speed = player => 1f + player.Skills.ThrowingSpeedBuff.Value;
-                Hooks.Enable(new GrenadeSpeedHook());
+                GrenadeSpeed.Multiplier = player => 1f + player.Skills.ThrowingSpeedBuff.Value;
+                Hooks.Enable(new GrenadeSpeedHook(), new QuickThrowSpeedHook());
                 SkillImprovements.Add(skills => skills.Throwing, EBuffId.ThrowingStrengthBuff, SkillImprovements.THROW_SPEED,
                     skills => skills.ThrowingSpeedBuff.PerLevel(SkillImprovements.Percent(config.throwSpeedPerLevel)));
             }
@@ -34,28 +39,46 @@ namespace gekos_api.Features.Improvements
 
             if (!config.quickThrow) return;
             longestTap = config.quickThrowMaxSeconds;
-            GrenadeKeyHook.Pressed = KeyPressed;
+            GrenadeKeyHook.Used = KeyUsed;
             Hooks.Enable(new GrenadeKeyHook(), new QuickThrowHook());
             Plugin.Instance.AddComponent<Throwables>();
             SkillImprovements.Add(skills => skills.Throwing, EBuffId.ThrowingStrengthBuff, SkillImprovements.QUICK_THROW, _ => AddedSkills.NewEliteBonus(SkillImprovements.QUICK_THROW));
         }
 
-        private static bool KeyPressed(Player player)
+        private static float PressedFor => lastHeldAt - pressedAt;
+
+        private static GrenadeKeyReaction KeyUsed(Player player)
         {
-            if (!player.IsYourPlayer || !player.Skills.Throwing.HasEliteBonus(SkillImprovements.QUICK_THROW)) return false;
-            waiting = true;
-            pressedFor = 0f;
-            return true;
+            if (!player.IsYourPlayer || !player.Skills.Throwing.HasEliteBonus(SkillImprovements.QUICK_THROW)) return GrenadeKeyReaction.TakeOut;
+            if (UpdateKey())
+            {
+                waiting = true;
+                return GrenadeKeyReaction.Wait;
+            }
+            bool tapped = Time.unscaledTime - lastHeldAt < RELEASED_JUST_NOW && PressedFor < longestTap;
+            return tapped ? GrenadeKeyReaction.ThrowRightAway : GrenadeKeyReaction.TakeOut;
+        }
+
+        //Returns true while the key is held
+        private static bool UpdateKey()
+        {
+            bool held = GrenadeKeyHook.IsHeld();
+            if (held)
+            {
+                if (!wasHeld) pressedAt = Time.unscaledTime;
+                lastHeldAt = Time.unscaledTime;
+            }
+            wasHeld = held;
+            return held;
         }
 
         private void Update()
         {
-            if (!waiting) return;
+            if (!Characters.InRaid) return;
             try
             {
-                pressedFor += Time.unscaledDeltaTime;
-                bool held = GrenadeKeyHook.IsHeld();
-                if (held && pressedFor < longestTap) return;
+                bool held = UpdateKey();
+                if (!waiting || (held && PressedFor < longestTap)) return;
 
                 waiting = false;
                 GrenadeKeyHook.Continue(throwRightAway: !held);
@@ -63,7 +86,8 @@ namespace gekos_api.Features.Improvements
             catch (Exception e)
             {
                 waiting = false;
-                Hooks.Failed("take out a grenade", e);
+                if (!reportedFailure) Hooks.Failed("take out a grenade", e);
+                reportedFailure = true;
             }
         }
     }
