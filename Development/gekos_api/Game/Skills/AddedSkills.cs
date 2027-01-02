@@ -83,6 +83,8 @@ namespace gekos_api.Game.Skills
         public static SkillManager.Buff NewBonus(EBuffId id, float perLevel) => new SkillManager.FloatBuff { Id = id }.PerLevel(perLevel);
         public static SkillManager.Buff NewEliteBonus(EBuffId id) => new SkillManager.BooleanBuff { Id = id, BuffType = SkillManager.EBuffType.Elite };
 
+        public static void AddBonus(this Skill skill, SkillManager.Buff bonus) => skill.Buffs = skill.Buffs.Append(bonus).ToArray();
+
         //Keeps the bonus as it is, only the level it goes by changes
         public static void TakeBonus(this Skill skill, SkillManager.Buff bonus)
         {

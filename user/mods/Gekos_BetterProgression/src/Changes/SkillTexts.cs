@@ -36,6 +36,8 @@ public static class SkillTexts
         if (improvements.searchAndAttention.separateRoles)
         {
             texts["AttentionLootSpeed"] = "Increases the speed of opening containers and bodies by [{0:0.#%}]";
+            //The game has no text for this one
+            texts["SearchSpeed"] = "Increases the speed of finding items in containers and bodies by [{0:0.#%}]";
             texts["CharismaBuff2"] = "Each item has a chance of [{0:0.#%}] to be found instantly";
             english["AttentionDescription"] = "Attention allows you to open containers and bodies faster, and sometimes you notice an item right away.";
             english["SearchDescription"] = "The Search skill allows you to find the items in bodies and containers faster.";

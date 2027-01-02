@@ -8,8 +8,11 @@ namespace gekos_api.Game
     //See "Updating to a new version of the game" in BUILD.md
     static class Hooks
     {
+        private static readonly HashSet<Type> active = new HashSet<Type>();
+
         //Hooks that only make sense together. If the game changed and one of them can't be applied then none are,
-        //because half a feature can do damage (skill XP counted with the wrong level, for example)
+        //because half a feature can do damage (skill XP counted with the wrong level, for example).
+        //More than one feature can need the same hook, it's only applied once
         public static void Enable(params ModulePatch[] hooks)
         {
             var enabled = new List<ModulePatch>();
@@ -17,8 +20,10 @@ namespace gekos_api.Game
             {
                 foreach (ModulePatch hook in hooks)
                 {
+                    if (active.Contains(hook.GetType())) continue;
                     hook.Enable();
                     enabled.Add(hook);
+                    active.Add(hook.GetType());
                 }
             }
             catch
@@ -31,6 +36,7 @@ namespace gekos_api.Game
 
         private static void Undo(ModulePatch hook)
         {
+            active.Remove(hook.GetType());
             try
             {
                 hook.Disable();

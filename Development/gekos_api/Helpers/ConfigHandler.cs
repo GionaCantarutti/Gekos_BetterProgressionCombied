@@ -30,6 +30,12 @@ namespace gekos_api.Helpers
 
         public static AthleticsConfig GetAthleticsConfig() => athletics.Value;
 
+        //How many points the player put into each skill, the server needs them for the bonuses that it works out by itself
+        public static void SendAllocatedPoints(Dictionary<string, float> points)
+        {
+            RequestHandler.PostJson("/gekos-better-progression/skillpoints/allocated", JsonSerializer.Serialize(new { points }));
+        }
+
         //These depend on the character
         public static ModifiersInfo GetModifiers() => Get<ModifiersInfo>("/gekos-better-progression/modifiers");
 
@@ -67,6 +73,86 @@ namespace gekos_api.Helpers
 
         [JsonPropertyName("skillBuffMultipliers")]
         public Dictionary<string, float> BuffMultis { get; set; } = new Dictionary<string, float>();
+
+        public bool showEliteEffects { get; set; }
+        public ImprovementsConfig improvements { get; set; } = new ImprovementsConfig();
+        public SkillsExtendedConfig skillsExtended { get; set; } = new SkillsExtendedConfig();
+        public ClassicMovementConfig classicMovement { get; set; } = new ClassicMovementConfig();
+    }
+
+    //What each of these does is explained in the config.json5 of the server. Everything that's per level is in percent
+    public class ImprovementsConfig
+    {
+        public bool enable { get; set; }
+        public SearchConfig searchAndAttention { get; set; } = new SearchConfig();
+        public PerceptionConfig perception { get; set; } = new PerceptionConfig();
+        public VitalityConfig vitality { get; set; } = new VitalityConfig();
+        public SurgeryConfig surgery { get; set; } = new SurgeryConfig();
+        public ThrowablesConfig throwables { get; set; } = new ThrowablesConfig();
+        public TroubleshootingConfig troubleshootingSkill { get; set; } = new TroubleshootingConfig();
+    }
+
+    public class SearchConfig
+    {
+        public bool separateRoles { get; set; }
+        public float instantItemChancePerLevel { get; set; }
+        public bool searchAffectsContainers { get; set; }
+    }
+
+    public class PerceptionConfig
+    {
+        public bool enable { get; set; }
+        public float hearingRangePerLevel { get; set; }
+        public float quieterOwnStepsPerLevel { get; set; }
+    }
+
+    public class VitalityConfig
+    {
+        public bool enable { get; set; }
+        public float healingMultiplier { get; set; }
+        public bool useHideoutBonuses { get; set; }
+        public bool focusOnHurtParts { get; set; }
+    }
+
+    public class SurgeryConfig
+    {
+        public bool enable { get; set; }
+        public float limbHealthPercent { get; set; }
+        public bool canMove { get; set; }
+    }
+
+    public class ThrowablesConfig
+    {
+        public bool enable { get; set; }
+        public float throwSpeedPerLevel { get; set; }
+        public bool throwStrengthWorks { get; set; }
+        public bool quickThrow { get; set; }
+        public float quickThrowMaxSeconds { get; set; }
+    }
+
+    public class TroubleshootingConfig
+    {
+        public bool enable { get; set; }
+        public float fewerMalfunctionsPerLevel { get; set; }
+        public bool elitePrevention { get; set; }
+        public float minutesBetweenPreventions { get; set; }
+        public float secondsWithoutMalfunctions { get; set; }
+        public bool noHeatMeanwhile { get; set; }
+        public bool showNotification { get; set; }
+    }
+
+    //The server sends these as numbers, the order has to be the same as there
+    public enum SprintSpeedRule { skillsExtended, thisMod, both }
+    public enum InertiaChoice { automatic, always, never }
+
+    public class SkillsExtendedConfig
+    {
+        public SprintSpeedRule whoseSprintSpeed { get; set; }
+    }
+
+    public class ClassicMovementConfig
+    {
+        public InertiaChoice athleticsChangesInertia { get; set; }
     }
 
     public class PointsConfig

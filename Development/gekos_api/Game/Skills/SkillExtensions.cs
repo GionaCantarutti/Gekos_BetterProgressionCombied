@@ -1,6 +1,5 @@
 using EFT;
 using System;
-using System.Collections.Generic;
 
 namespace gekos_api.Game.Skills
 {
@@ -28,8 +27,8 @@ namespace gekos_api.Game.Skills
         //the same one can only be compared by their pointer
         public static IntPtr OwnerPointer(this Skill skill) => skill.SkillManager?.Pointer ?? IntPtr.Zero;
 
-        //Multiplies the bonuses that have a multiplier. Only correct right after the game calculated them
-        public static void MultiplyBonuses(this Skill skill, Dictionary<EBuffId, float> multipliers)
+        //Lets a feature change the bonuses. Only correct right after the game calculated them
+        public static void ChangeBonuses(this Skill skill, Func<Skill, EBuffId, float, float> change)
         {
             if (skill.Buffs == null) return;
 
@@ -37,13 +36,18 @@ namespace gekos_api.Game.Skills
 
             foreach (SkillManager.Buff buff in skill.Buffs)
             {
-                if (buff == null || !multipliers.TryGetValue(buff.Id, out float multiplier)) continue;
                 if (!(buff is SkillManager.FloatBuff floatBuff)) continue;
 
-                //Buffs that weren't just recalculated still have the multiplier applied from before
+                //Buffs that weren't just recalculated still have the change applied from before
                 bool recalculated = floatBuff.BaseRuleFunc != null || (elite && floatBuff.EliteRuleFunc != null);
-                if (recalculated) floatBuff.Value *= multiplier;
+                if (recalculated) floatBuff.Value = change(skill, buff.Id, floatBuff.Value);
             }
+        }
+
+        //What the trader takes off the price of healing at the highest loyalty level, on top of the bonus of Charisma
+        public static float LoyaltyHealingDiscount(this Skill charisma)
+        {
+            return Math.Min(charisma.SummaryLevel, 50) * charisma.SkillManager.Settings.Charisma.BonusSettings.LevelBonusSettings.HealthRestoreTraderDiscount;
         }
 
         public static void RecalculateBonuses(this SkillManager manager)

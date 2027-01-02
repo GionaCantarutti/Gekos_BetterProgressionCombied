@@ -1710,7 +1710,7 @@
     },
 
     //How this mod gets along with other ones. Each of these only does something while that mod is installed
-    //The options for Seasonal Character are in seasonModifiers
+    //Season modifiers (seasonModifiers) have the options for Seasonal Character
     "otherMods": {
         //SVM (Server Value Modifier)
         "svm": {
@@ -1742,7 +1742,7 @@
     },
 
     //When each group of changes happens while the server starts. Only change this if this mod and another one don't get along
-    //normal is right for almost everyone. beforeTradersOpen is after nearly all other mods, and afterOtherMods is at the very end
+    //"Normal" is right for almost everyone. "Before traders open" (beforeTradersOpen) is after nearly all other mods, and "After other mods" (afterOtherMods) is at the very end
     //The later one of two mods usually wins. Within each group the order is always the same
     "loadOrder": {
         //Trader rebalancing, added trades, GPU trades, Ref and starting standing

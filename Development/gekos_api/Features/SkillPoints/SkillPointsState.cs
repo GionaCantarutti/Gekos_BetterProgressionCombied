@@ -17,6 +17,7 @@ namespace gekos_api.Features.SkillPoints
         public static PointsConfig Config;
         private static SaveStore store;
         private static bool athletics;
+        private static volatile bool serverIsBehind;
 
         //Never modified in place, it gets swapped out so that other threads can read it safely
         private static volatile Dictionary<ESkillId, float> allocatedPoints = new Dictionary<ESkillId, float>();
@@ -65,6 +66,7 @@ namespace gekos_api.Features.SkillPoints
             CharacterModifiers.Update();
             dirty |= RefundForbidden(pmc.Profile);
             if (dirty) Persist(pmc);
+            serverIsBehind = true;
 
             Plugin.LogSource.LogInfo("Skill points loaded for the current profile");
         }
@@ -94,6 +96,7 @@ namespace gekos_api.Features.SkillPoints
 
         private static void Persist(PmcSkills.Pmc pmc)
         {
+            serverIsBehind = true;
             try
             {
                 store.Save(pmc.Profile.Id, new ProfileSave
@@ -107,6 +110,21 @@ namespace gekos_api.Features.SkillPoints
             catch (Exception e)
             {
                 Plugin.LogSource.LogError($"Failed to save allocated skill points: {e}");
+            }
+        }
+
+        //The server calculates some bonuses by itself. Called every moment, so that putting many points into something only sends them once
+        public static void UpdateServer()
+        {
+            if (!serverIsBehind || PmcSkills.Current == null) return;
+            serverIsBehind = false;
+            try
+            {
+                ConfigHandler.SendAllocatedPoints(allocatedPoints.ToDictionary(p => p.Key.ToString(), p => p.Value));
+            }
+            catch (Exception e)
+            {
+                Plugin.LogSource.LogError($"Failed to tell the server about the allocated skill points, they won't count for things like insurance prices: {e}");
             }
         }
 

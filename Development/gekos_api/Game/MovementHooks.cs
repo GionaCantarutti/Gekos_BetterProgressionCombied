@@ -55,11 +55,30 @@ namespace gekos_api.Game
         [PatchFinalizer] private static void Finalizer(bool __state) => SpeedCalculation.Running = __state;
     }
 
+    //Remembers the speed that the game gives to a character, before other mods change it
+    class GameSpeedHook : ModulePatch
+    {
+        public static float Walk, Sprint;
+
+        protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(MovementContext), nameof(MovementContext.UpdateStrengthCurveCache));
+
+        [PatchPostfix]
+        [HarmonyPriority(Priority.First)]
+        private static void Postfix(MovementContext __instance)
+        {
+            Walk = __instance.MaxSpeed;
+            Sprint = __instance.SprintingSpeed;
+        }
+    }
+
     //Lets a feature change how much speed a character gains from its level. The game keeps the result until the level changes
     class SpeedGainHook : ModulePatch
     {
         //Gets the skills of the character
         public static Func<SkillManager, float> Multiplier;
+
+        //If true it starts from the speed of the game instead of the one that other mods have set
+        public static bool IgnoreOtherMods;
 
         //The game's walking speeds go from 0 to 1
         private const float MAX_WALK = 1f;
@@ -67,11 +86,18 @@ namespace gekos_api.Game
         protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(MovementContext), nameof(MovementContext.UpdateStrengthCurveCache));
 
         [PatchPostfix]
+        [HarmonyPriority(Priority.Last)]
         private static void Postfix(MovementContext __instance)
         {
             if (Multiplier == null) return;
             try
             {
+                if (IgnoreOtherMods)
+                {
+                    __instance.MaxSpeed = GameSpeedHook.Walk;
+                    __instance.SprintingSpeed = GameSpeedHook.Sprint;
+                }
+
                 Player player = __instance._player;
                 float multiplier = Multiplier(player.Skills);
                 if (multiplier == 1f)
