@@ -11,11 +11,15 @@ public class FirChanges
     //The game writes it as "Find X in raid", "Find in raid: X" or "Hand over the found in raid X". Only the English texts are changed
     private static readonly Regex foundInRaidRegex = new(@"\s*\bfound in raid\b|(?<=\bfind\b.*)\s+in raid\b", RegexOptions.IgnoreCase);
 
+    //Some objectives also have a hint about it
+    private static readonly Regex hintRegex = new(@"\bmust have (?=the found in raid mark\b)", RegexOptions.IgnoreCase);
+
     private static void RemoveInRaid(Dictionary<string, string> texts, IEnumerable<string> keys)
     {
         foreach (string key in keys)
         {
-            if (texts.TryGetValue(key, out string? text) && !string.IsNullOrEmpty(text)) texts[key] = foundInRaidRegex.Replace(text, "").TrimStart();
+            if (!texts.TryGetValue(key, out string? text) || string.IsNullOrEmpty(text)) continue;
+            texts[key] = hintRegex.IsMatch(text) ? hintRegex.Replace(text, "don't need ") : foundInRaidRegex.Replace(text, "").TrimStart();
         }
     }
 
