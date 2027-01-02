@@ -26,7 +26,7 @@ namespace gekos_api.Features.Improvements
             if (config.throwSpeedPerLevel > 0)
             {
                 GrenadeSpeed.Multiplier = player => 1f + player.Skills.ThrowingSpeedBuff.Value;
-                Hooks.Enable(new GrenadeSpeedHook(), new QuickThrowSpeedHook());
+                Hooks.Enable(new GrenadeSpeedHook(), new GrenadeThrowSpeedHook(), new QuickThrowSpeedHook());
                 SkillImprovements.Add(skills => skills.Throwing, EBuffId.ThrowingStrengthBuff, SkillImprovements.THROW_SPEED,
                     skills => skills.ThrowingSpeedBuff.PerLevel(SkillImprovements.Percent(config.throwSpeedPerLevel)));
             }

@@ -37,6 +37,19 @@ namespace gekos_api.Game
         [PatchPrefix] private static void Prefix(Player.GrenadeHandsController __instance, ref float animationSpeed) => animationSpeed *= GrenadeSpeed.Of(__instance._player);
     }
 
+    //Once the grenade is in the hands the game goes back to the normal speed, so throwing it needs it again. Low throws start here too
+    class GrenadeThrowSpeedHook : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(Player.GrenadeHandsController.HighThrowOperation), nameof(Player.GrenadeHandsController.HighThrowOperation.Start));
+
+        [PatchPostfix]
+        private static void Postfix(Player.GrenadeHandsController.HighThrowOperation __instance)
+        {
+            float speed = GrenadeSpeed.Of(__instance.Controller._player);
+            if (speed != 1f) __instance.Controller.FirearmsAnimator.SetAnimationSpeed(speed);
+        }
+    }
+
     class QuickThrowSpeedHook : ModulePatch
     {
         protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(Player.QuickGrenadeThrowHandsController), nameof(Player.QuickGrenadeThrowHandsController.Spawn));
